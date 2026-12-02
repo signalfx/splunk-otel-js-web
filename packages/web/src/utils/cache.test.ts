@@ -28,7 +28,6 @@ function makeEntry(overrides: Partial<PerformanceResourceTiming> = {}): Performa
 		connectStart: 0,
 		contentType: '',
 		decodedBodySize: 1000,
-		deliveryType: '',
 		domainLookupEnd: 0,
 		domainLookupStart: 0,
 		duration: 0,
