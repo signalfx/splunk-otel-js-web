@@ -32,11 +32,11 @@
 	"devDependencies": {
 		"@aws-sdk/client-cloudfront": "^3.1022.0",
 		"@aws-sdk/client-s3": "^3.1061.0",
+		"@eslint/js": "^10.0.1",
+		"@octokit/request": "^10.0.10",
 		"@opentelemetry/api": "catalog:",
 		"@opentelemetry/core": "catalog:",
 		"@opentelemetry/sdk-trace-base": "catalog:",
-		"@eslint/js": "^10.0.1",
-		"@octokit/request": "^10.0.10",
 		"@size-limit/file": "^14.3.0",
 		"@stylistic/eslint-plugin": "^5.10.0",
 		"@types/ws": "^8.18.0",
@@ -66,7 +66,7 @@
 		"typescript": "^5.9.3",
 		"typescript-eslint": "^8.60.1",
 		"vitest": "^5.0.5",
-		"ws": "^8.21.0"
+		"ws": "^8.23.1"
 	},
 	"packageManager": "pnpm@10.26.1",
 	"pnpm": {
