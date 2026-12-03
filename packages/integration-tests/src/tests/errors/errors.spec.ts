@@ -15,28 +15,71 @@
  * limitations under the License.
  *
  */
+import { SpanStatusCode } from '@opentelemetry/api'
 import { expect } from '@playwright/test'
 import type { ExportedTestSpan } from '@test-utils/test-span.js'
 
 import { BROWSER_NAVIGATION_ATTRIBUTES } from '../../utils/browser-navigation'
-import { test } from '../../utils/test'
+import { expectDefined, test } from '../../utils/test'
 
 test.describe('errors', () => {
-	test('DOM resource 4xx', async ({ recordPage }) => {
+	test('DOM resource 4xx is reported as an error and a failed resource span by default', async ({
+		browserName,
+		recordPage,
+	}) => {
 		await recordPage.goTo('/errors/views/resource-4xx.ejs')
 		await recordPage.waitForSpans(
-			(spans) => spans.filter((span) => span.name === 'eventListener.error').length === 1,
+			(spans) =>
+				spans.some((span) => span.name === 'eventListener.error') &&
+				spans.some(
+					(span) =>
+						span.name === 'resourceFetch' &&
+						String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+				),
 		)
 		const errorSpans = recordPage.receivedSpans.filter((span) => span.name === 'eventListener.error')
+		const resourceSpans = recordPage.receivedSpans.filter(
+			(span) => span.name === 'resourceFetch' && String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+		)
 
 		expect(errorSpans).toHaveLength(1)
-
 		expect(errorSpans[0]).toHaveSpanAttribute('component', 'error')
 		expect(errorSpans[0]).toHaveSpanAttribute('error.type', 'error')
 		expect(errorSpans[0]).toHaveSpanAttribute('target_element', 'IMG')
 		expect(errorSpans[0]).toHaveSpanAttribute('target_xpath', '//html/body/img')
 		expect(errorSpans[0]).toHaveSpanAttributeEndingWith('target_src', '/nonexistent.png')
 		expect(errorSpans[0]).toHaveSpanAttribute('error.message', 'Failed to load <img src="/nonexistent.png" />')
+		expect(resourceSpans.length).toBeGreaterThanOrEqual(1)
+		if (browserName !== 'webkit') {
+			expect(Number.parseInt(String(resourceSpans[0].attributes['http.status_code']))).toBe(404)
+			expect(resourceSpans[0].status.code).toBe(SpanStatusCode.ERROR)
+		}
+	})
+
+	test('DOM resource errors can be suppressed without suppressing the resource span', async ({
+		browserName,
+		recordPage,
+	}) => {
+		await recordPage.goTo('/errors/views/resource-4xx-suppressed.ejs')
+		await recordPage.waitForSpans((spans) =>
+			spans.some(
+				(span) =>
+					span.name === 'resourceFetch' && String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+			),
+		)
+		await recordPage.waitForTimeoutAndFlushData(500)
+
+		const errorSpans = recordPage.receivedSpans.filter((span) => span.name === 'eventListener.error')
+		const resourceSpans = recordPage.receivedSpans.filter(
+			(span) => span.name === 'resourceFetch' && String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+		)
+
+		expect(errorSpans).toHaveLength(0)
+		expect(resourceSpans.length).toBeGreaterThanOrEqual(1)
+		if (browserName !== 'webkit') {
+			expect(Number.parseInt(String(resourceSpans[0].attributes['http.status_code']))).toBe(404)
+			expect(resourceSpans[0].status.code).toBe(SpanStatusCode.ERROR)
+		}
 	})
 
 	test('JS syntax error', async ({ browserName, recordPage }) => {
@@ -147,6 +190,82 @@ test.describe('errors', () => {
 		}
 
 		expect(errorSpans[0]).toHaveSpanAttribute('error.stack', errorStackMap[browserName])
+	})
+
+	test('pre-load errors reference the pageLoad span', async ({ recordPage }) => {
+		await recordPage.goTo('/errors/views/splunkrum-reporterror.ejs')
+		await recordPage.waitForSpans(
+			(spans) =>
+				spans.some((span) => span.name === 'SplunkRum.reportError') &&
+				spans.some((span) => span.name === 'pageLoad'),
+		)
+
+		const pageLoadSpan = recordPage.receivedSpans.find((span) => span.name === 'pageLoad')
+		const errorSpan = recordPage.receivedSpans.find((span) => span.name === 'SplunkRum.reportError')
+
+		expectDefined(pageLoadSpan)
+		expectDefined(errorSpan)
+		expect(errorSpan).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.operation, 'documentLoad')
+		expect(errorSpan).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.pageSpanId, pageLoadSpan.spanId)
+		expect(errorSpan).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.pctRelevant, false)
+	})
+
+	test('errors reported immediately after delayed initialization reference the pageLoad span', async ({
+		recordPage,
+	}) => {
+		await recordPage.goTo('/errors/views/delayed-init-reporterror.ejs')
+		await recordPage.waitForSpans(
+			(spans) =>
+				spans.some((span) => span.name === 'pageLoad') &&
+				spans.some(
+					(span) =>
+						span.name === 'SplunkRum.reportError' &&
+						span.attributes['error.message'] === 'delayed init page span test',
+				),
+		)
+
+		const readyStateAtInit = await recordPage.evaluate(() => (window as any).readyStateAtInit)
+		const pageLoadSpan = recordPage.receivedSpans.find((span) => span.name === 'pageLoad')
+		const errorSpan = recordPage.receivedSpans.find(
+			(span) =>
+				span.name === 'SplunkRum.reportError' &&
+				span.attributes['error.message'] === 'delayed init page span test',
+		)
+
+		expect(readyStateAtInit).toBe('complete')
+		expectDefined(pageLoadSpan)
+		expectDefined(errorSpan)
+		expect(errorSpan).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.operation, 'documentLoad')
+		expect(errorSpan).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.pageSpanId, pageLoadSpan.spanId)
+		expect(errorSpan).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.pctRelevant, false)
+	})
+
+	test('error spans reference the active pageLoad span', async ({ recordPage }) => {
+		await recordPage.goTo('/errors/views/splunkrum-reporterror.ejs')
+		await recordPage.waitForSpans((spans) => spans.some((span) => span.name === 'pageLoad'))
+
+		await recordPage.evaluate(async () => {
+			await (window as any).SplunkRum.reportError(new Error('document load page span test'))
+		})
+		await recordPage.waitForSpans((spans) =>
+			spans.some(
+				(span) =>
+					span.name === 'SplunkRum.reportError' &&
+					span.attributes['error.message'] === 'document load page span test',
+			),
+		)
+
+		const pageLoadSpan = recordPage.receivedSpans.find((span) => span.name === 'pageLoad')
+		const errorSpan = recordPage.receivedSpans.find(
+			(span) =>
+				span.name === 'SplunkRum.reportError' &&
+				span.attributes['error.message'] === 'document load page span test',
+		)
+
+		expectDefined(pageLoadSpan)
+		expectDefined(errorSpan)
+		expect(errorSpan).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.pageSpanId, pageLoadSpan.spanId)
+		expect(errorSpan).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.pctRelevant, false)
 	})
 
 	test('module can be disabled', async ({ recordPage }) => {

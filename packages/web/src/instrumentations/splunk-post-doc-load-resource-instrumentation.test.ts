@@ -16,11 +16,12 @@
  *
  */
 
-import { context, ROOT_CONTEXT, type Span } from '@opentelemetry/api'
+import { context, ROOT_CONTEXT, type Span, SpanStatusCode } from '@opentelemetry/api'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { SplunkOtelWebConfig } from '../types'
 
+import { BROWSER_RESOURCE_CROSS_ORIGIN_TIMING_RESTRICTED_ATTRIBUTE } from '../utils/resource-timing'
 import {
 	SplunkPostDocLoadResourceInstrumentation,
 	type SplunkPostDocLoadResourceInstrumentationConfig,
@@ -127,6 +128,72 @@ describe('post document load resource instrumentation', () => {
 		expect(startSpan).toHaveBeenCalledWith('resourceFetch', expect.objectContaining({ startTime: 10 }), undefined)
 	})
 
+	it('sets error status when resource timing exposes a failing response status', () => {
+		const { instrumentation, setAttribute, setStatus } = createInstrumentation()
+
+		instrumentation._startPerformanceObserver()
+		MockPerformanceObserver.instances[0].emit([
+			createResourceEntry('img', 'https://example.test/missing.png', { responseStatus: 404 }),
+		])
+		vi.runAllTimers()
+
+		expect(setAttribute).toHaveBeenCalledWith('http.status_code', 404)
+		expect(setStatus).toHaveBeenCalledWith({ code: SpanStatusCode.ERROR })
+	})
+
+	it('adds render-blocking status attributes to post-document-load resource spans', () => {
+		const { instrumentation, setAttribute } = createInstrumentation()
+
+		instrumentation._startPerformanceObserver()
+		MockPerformanceObserver.instances[0].emit([
+			createResourceEntry('script', 'https://example.test/blocking.js', { renderBlockingStatus: 'blocking' }),
+			createResourceEntry('script', 'https://example.test/non-blocking.js', {
+				renderBlockingStatus: 'non-blocking',
+			}),
+		])
+		vi.runAllTimers()
+
+		expect(setAttribute).toHaveBeenCalledWith('resource.render_blocking', 'blocking')
+		expect(setAttribute).toHaveBeenCalledWith('resource.render_blocking', 'non-blocking')
+	})
+
+	it('classifies cross-origin resource timing and omits the attribute when it is ambiguous', () => {
+		const { instrumentation, setAttribute } = createInstrumentation()
+
+		instrumentation._startPerformanceObserver()
+		MockPerformanceObserver.instances[0].emit([
+			createResourceEntry('img', 'https://example.test/tao-missing.svg', {
+				decodedBodySize: 0,
+				encodedBodySize: 0,
+				requestStart: 0,
+				responseStart: 0,
+				transferSize: 0,
+			}),
+			createResourceEntry('img', 'https://example.test/tao-present.svg', {
+				decodedBodySize: 90,
+				encodedBodySize: 90,
+				requestStart: 12,
+				responseStart: 15,
+				transferSize: 120,
+			}),
+			createResourceEntry('img', new URL('/same-origin.svg', self.origin).toString(), {
+				decodedBodySize: 0,
+				encodedBodySize: 0,
+				requestStart: 0,
+				responseStart: 0,
+				transferSize: 0,
+			}),
+		])
+		vi.runAllTimers()
+
+		expect(setAttribute).toHaveBeenCalledWith(BROWSER_RESOURCE_CROSS_ORIGIN_TIMING_RESTRICTED_ATTRIBUTE, true)
+		expect(
+			setAttribute.mock.calls.filter(
+				([name]) => name === BROWSER_RESOURCE_CROSS_ORIGIN_TIMING_RESTRICTED_ATTRIBUTE,
+			),
+		).toHaveLength(1)
+	})
+
 	it('keeps arbitrary other resources disabled when only font is configured', () => {
 		const { instrumentation, setAttribute, startSpan } = createInstrumentation({
 			allowedInitiatorTypes: ['font'],
@@ -152,16 +219,19 @@ function createInstrumentation(
 ): {
 	instrumentation: TestableInstrumentation
 	setAttribute: ReturnType<typeof vi.fn>
+	setStatus: ReturnType<typeof vi.fn>
 	startSpan: ReturnType<typeof vi.fn>
 } {
 	vi.useFakeTimers()
 	vi.stubGlobal('PerformanceObserver', MockPerformanceObserver)
 
 	const setAttribute = vi.fn().mockReturnThis()
+	const setStatus = vi.fn().mockReturnThis()
 	const span = {
 		addEvent: vi.fn(),
 		end: vi.fn(),
 		setAttribute,
+		setStatus,
 	} as unknown as Span
 	const startSpan = vi.fn(() => span)
 	const instrumentation = new SplunkPostDocLoadResourceInstrumentation(
@@ -170,14 +240,23 @@ function createInstrumentation(
 	) as unknown as TestableInstrumentation
 	instrumentation._tracer = { startSpan }
 
-	return { instrumentation, setAttribute, startSpan }
+	return { instrumentation, setAttribute, setStatus, startSpan }
 }
 
-function createResourceEntry(initiatorType: string, name: string): PerformanceResourceTiming {
+type ResourceTimingTestOverrides = Partial<PerformanceResourceTiming> & {
+	readonly renderBlockingStatus?: string
+}
+
+function createResourceEntry(
+	initiatorType: string,
+	name: string,
+	overrides: ResourceTimingTestOverrides = {},
+): PerformanceResourceTiming {
 	return {
 		fetchStart: 10,
 		initiatorType,
 		name,
 		responseEnd: 20,
+		...overrides,
 	} as PerformanceResourceTiming
 }

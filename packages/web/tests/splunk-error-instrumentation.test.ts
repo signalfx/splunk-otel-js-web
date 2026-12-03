@@ -16,11 +16,32 @@
  *
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Span } from '@opentelemetry/api'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import SplunkOtelWeb, { SplunkRum } from '../src'
-import { SplunkErrorInstrumentationConfig, STACK_TRACE_URL_PATTER } from '../src/instrumentations'
+import {
+	SplunkErrorInstrumentation,
+	SplunkErrorInstrumentationConfig,
+	STACK_TRACE_URL_PATTER,
+} from '../src/instrumentations'
 import { deinit, SpanCapturer } from './utils'
+
+class TestableSplunkErrorInstrumentation extends SplunkErrorInstrumentation {
+	reportTestEvent(source: string, event: Event): Promise<void> {
+		return this.reportEvent(source, event, {})
+	}
+
+	setStartSpan(startSpan: ReturnType<typeof vi.fn>): void {
+		Object.defineProperty(this, '_tracer', { configurable: true, value: { startSpan } })
+	}
+}
+
+function createElementErrorEvent(target: Element): Event {
+	const event = new Event('error')
+	Object.defineProperty(event, 'target', { value: target })
+	return event
+}
 
 export function generateFilePaths(domainCount: number, pathCount: number): string[] {
 	const paths: string[] = []
@@ -39,6 +60,10 @@ export function generateRandomStackTrace(paths: string[], stackCount: number): s
 		stack += `at ${paths[Math.floor(Math.random() * paths.length)]}:${Math.floor(Math.random() * 1000)}:${Math.floor(Math.random() * 1000)}\n`
 	}
 	return stack
+}
+
+async function waitForDocumentLoad(): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve))
 }
 
 const chromeStackTraceEval = `Error: Something went wrong
@@ -252,6 +277,54 @@ describe('SplunkErrorInstrumentation', () => {
 		expect(urlArr.toSorted()).toStrictEqual(randomPaths.toSorted())
 	})
 
+	it.each([
+		['omitted', {}],
+		['false', { disableResourceLoadErrorReporting: false }],
+	] as const)('reports resource element load failures when suppression is %s', async (_setting, otelConfig) => {
+		const instrumentation = new TestableSplunkErrorInstrumentation({ enabled: false }, otelConfig)
+		const startSpan = vi.fn(() => ({ end: vi.fn(), setAttribute: vi.fn() }) as unknown as Span)
+		instrumentation.setStartSpan(startSpan)
+
+		const img = document.createElement('img')
+		img.src = '/missing.png'
+
+		await instrumentation.reportTestEvent('eventListener.error', createElementErrorEvent(img))
+
+		expect(startSpan).toHaveBeenCalledTimes(1)
+	})
+
+	it('does not report resource element load failures when suppression is enabled', async () => {
+		const instrumentation = new TestableSplunkErrorInstrumentation(
+			{ enabled: false },
+			{ disableResourceLoadErrorReporting: true },
+		)
+		const startSpan = vi.fn(() => ({ end: vi.fn(), setAttribute: vi.fn() }) as unknown as Span)
+		instrumentation.setStartSpan(startSpan)
+
+		const img = document.createElement('img')
+		img.src = '/missing.png'
+
+		await instrumentation.reportTestEvent('eventListener.error', createElementErrorEvent(img))
+
+		expect(startSpan).not.toHaveBeenCalled()
+	})
+
+	it('continues to report script element error events when resource suppression is enabled', async () => {
+		const instrumentation = new TestableSplunkErrorInstrumentation(
+			{ enabled: false },
+			{ disableResourceLoadErrorReporting: true },
+		)
+		const startSpan = vi.fn(() => ({ end: vi.fn(), setAttribute: vi.fn() }) as unknown as Span)
+		instrumentation.setStartSpan(startSpan)
+
+		const script = document.createElement('script')
+		script.src = '/broken.js'
+
+		await instrumentation.reportTestEvent('eventListener.error', createElementErrorEvent(script))
+
+		expect(startSpan).toHaveBeenCalledTimes(1)
+	})
+
 	describe('onError hook', () => {
 		let capturer: SpanCapturer
 		beforeEach(() => {
@@ -292,6 +365,8 @@ describe('SplunkErrorInstrumentation', () => {
 
 				return { context: c, error: e }
 			})
+			await waitForDocumentLoad()
+			capturer.clear()
 
 			const e1 = new Error('test error 1')
 			await SplunkRum.reportError(e1)
@@ -324,6 +399,8 @@ describe('SplunkErrorInstrumentation', () => {
 
 				return { context: c, error: e }
 			})
+			await waitForDocumentLoad()
+			capturer.clear()
 
 			const e1 = new Error('test error 1')
 			await SplunkRum.reportError(e1)
@@ -346,11 +423,24 @@ describe('SplunkErrorInstrumentation', () => {
 			initWithHook(() => {
 				throw new Error('bad implementation')
 			})
+			await waitForDocumentLoad()
+			capturer.clear()
 
 			const e1 = new Error('test error')
 			await SplunkRum.reportError(e1)
 			const errorSpan = capturer.spans.find((span) => span.name === 'SplunkRum.reportError')
 			expect(errorSpan).toHaveSpanAttribute('error.message', 'test error')
+		})
+
+		it('releases errors if delayed document load instrumentation creates no span', async () => {
+			initWithHook((error, context) => ({ context, error }))
+
+			const reportPromise = SplunkRum.reportError(new Error('immediate error'))
+			await waitForDocumentLoad()
+			await reportPromise
+
+			const errorSpan = capturer.spans.find((span) => span.name === 'SplunkRum.reportError')
+			expect(errorSpan).toHaveSpanAttribute('error.message', 'immediate error')
 		})
 	})
 })

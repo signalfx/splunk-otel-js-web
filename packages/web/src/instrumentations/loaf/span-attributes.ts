@@ -18,9 +18,10 @@
 
 import { Span } from '@opentelemetry/api'
 
-import { setRoundedNumberAttribute, setStringAttribute } from '../../utils/span-attributes'
+import { setNumberAttribute, setRoundedNumberAttribute, setStringAttribute } from '../../utils/span-attributes'
 import { LOAF_MODULE_NAME } from './constants'
 import { getLoafScriptSummaries } from './script-summary'
+import { getLoafScriptTimingOffsets } from './script-timing-offsets'
 import { type PerformanceLongAnimationFrameTiming } from './types'
 
 export function setLoafEntryAttributes(span: Span, entry: PerformanceLongAnimationFrameTiming): void {
@@ -34,12 +35,16 @@ export function setLoafEntryAttributes(span: Span, entry: PerformanceLongAnimati
 	setRoundedNumberAttribute(span, 'loaf.render_start', entry.renderStart)
 	setRoundedNumberAttribute(span, 'loaf.style_and_layout_start', entry.styleAndLayoutStart)
 	setRoundedNumberAttribute(span, 'loaf.first_ui_event_timestamp', entry.firstUIEventTimestamp)
+	setRoundedNumberAttribute(span, 'loaf.entry_start_time', entry.startTime)
 
 	const scripts = Array.isArray(entry.scripts) ? entry.scripts : []
 	setRoundedNumberAttribute(span, 'loaf.script_count', scripts.length)
 
 	getLoafScriptSummaries(scripts).forEach((script, index) => {
 		const prefix = `loaf.script[${index}]`
+		const offsets = getLoafScriptTimingOffsets(script, entry)
+		setNumberAttribute(span, `${prefix}.end_offset_micros`, offsets?.endOffsetMicros)
+		setNumberAttribute(span, `${prefix}.start_offset_micros`, offsets?.startOffsetMicros)
 		setRoundedNumberAttribute(span, `${prefix}.duration`, script.duration)
 		setRoundedNumberAttribute(span, `${prefix}.execution_start`, script.executionStart)
 		setStringAttribute(span, `${prefix}.invoker`, script.invoker)

@@ -21,15 +21,31 @@ import { ROOT_CONTEXT } from '@opentelemetry/api'
 import { isTracingSuppressed, suppressTracing } from '@opentelemetry/core'
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request'
 import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import { getResource, parseUrl } from '@opentelemetry/sdk-trace-web'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
 import { setBrowserNavigationPageAttributes } from '../managers/navigation-metrics-manager/navigation-relevance'
 import { captureTraceParent } from '../servertiming'
 import { SplunkOtelWebConfig, SplunkXhrInstrumentationConfig } from '../types'
+import { observeResourceTimingBufferFull, setResourceTimingDiagnostics } from '../utils/resource-timing'
+
+type XhrMemory = {
+	createdResources?: {
+		entries: PerformanceResourceTiming[]
+	}
+}
 
 type ExposedSuper = {
 	_addResourceObserver: (xhr: XMLHttpRequest, spanUrl: string) => void
 	_createSpan: (xhr: XMLHttpRequest, url: string, method: string) => api.Span | undefined
+	_findResourceAndAddNetworkEvents: (
+		xhrMem: XhrMemory,
+		span: api.Span,
+		spanUrl: string | undefined,
+		startTime: api.HrTime | undefined,
+		endTime: api.HrTime,
+	) => void
+	_usedResources: WeakSet<PerformanceResourceTiming>
 }
 
 export class SplunkXhrInstrumentation extends XMLHttpRequestInstrumentation {
@@ -42,12 +58,15 @@ export class SplunkXhrInstrumentation extends XMLHttpRequestInstrumentation {
 		public navigationMetricsManager?: NavigationMetricsManager,
 	) {
 		super(config)
+		observeResourceTimingBufferFull()
 		this.otelConfig = otelConfig
 
 		const separateTraces = config.separateTraces ?? otelConfig.separateTraces ?? false
 
 		const _superCreateSpan = (this as unknown as ExposedSuper)._createSpan.bind(this)
 		const _superAddResourceObserver = (this as unknown as ExposedSuper)._addResourceObserver.bind(this)
+		const exposedSuper = this as unknown as ExposedSuper
+		const _superFindResourceAndAddNetworkEvents = exposedSuper._findResourceAndAddNetworkEvents.bind(this)
 
 		;(this as unknown as ExposedSuper)._createSpan = (xhr: XMLHttpRequest, url: string, method: string) => {
 			const startTime = performance.now()
@@ -121,6 +140,28 @@ export class SplunkXhrInstrumentation extends XMLHttpRequestInstrumentation {
 			}
 
 			_superAddResourceObserver(xhr, spanUrl)
+		}
+		// Resolve the matched entry here so we can add the cross-origin timing attribute.
+		// This repeats the upstream lookup once per XHR span; the original method still handles resource marking,
+		// preflight spans, and network events.
+		exposedSuper._findResourceAndAddNetworkEvents = (xhrMem, span, spanUrl, startTime, endTime) => {
+			if (spanUrl && startTime && endTime) {
+				let resources = xhrMem.createdResources?.entries ?? []
+				if (resources.length === 0 && typeof performance.getEntriesByType === 'function') {
+					resources = performance.getEntriesByType('resource')
+				}
+
+				const { mainRequest } = getResource(
+					parseUrl(spanUrl).href,
+					startTime,
+					endTime,
+					resources,
+					exposedSuper._usedResources,
+				)
+				setResourceTimingDiagnostics(span, mainRequest)
+			}
+
+			_superFindResourceAndAddNetworkEvents(xhrMem, span, spanUrl, startTime, endTime)
 		}
 	}
 }

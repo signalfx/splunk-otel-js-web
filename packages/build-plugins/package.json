@@ -1,6 +1,6 @@
 {
 	"name": "@splunk/rum-build-plugins",
-	"version": "3.1.0",
+	"version": "3.2.0",
 	"description": "Build plugins for users of @splunk/otel-web",
 	"keywords": [
 		"splunk",
@@ -37,7 +37,7 @@
 		"dist/esm/**/*.d.ts"
 	],
 	"dependencies": {
-		"axios": "^1.18.0",
+		"axios": "^1.20.0",
 		"form-data": "^4.0.6",
 		"unplugin": "^3.0.0"
 	},
@@ -45,7 +45,7 @@
 		"@types/node": "^25.9.1",
 		"ts-node": "^10.9.1",
 		"wait-on": "^9.0.10",
-		"webpack": "^5.106.2",
+		"webpack": "^5.113.0",
 		"webpack-cli": "^7.0.3"
 	},
 	"peerDependencies": {

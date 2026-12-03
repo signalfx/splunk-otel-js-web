@@ -33,12 +33,23 @@ import { ensurePageLoadMetricsAtLeastDocumentLoadTime, NavigationMetricsManager,
 import {
 	BROWSER_NAVIGATION_DOCUMENT_LOAD_OPERATION,
 	BROWSER_NAVIGATION_OPERATION_ATTRIBUTE,
+	BROWSER_NAVIGATION_PCT_RELEVANT_ATTRIBUTE,
 } from '../managers/navigation-metrics-manager/constants'
 import { setBrowserNavigationPageAttributes } from '../managers/navigation-metrics-manager/navigation-relevance'
+import {
+	INITIAL_NAVIGATION_VISIBILITY_CAPTURE_KEY,
+	navigationVisibilityRecorder,
+} from '../managers/navigation-metrics-manager/navigation-visibility-recorder'
 import { getPctMonitorTypes } from '../managers/navigation-metrics-manager/resource-monitor-types'
 import { captureTraceParentFromPerformanceEntries } from '../servertiming'
 import { SplunkOtelWebConfig } from '../types'
 import { isCacheHit } from '../utils/cache'
+import {
+	observeResourceTimingBufferFull,
+	setResourceTimingDiagnostics,
+	setResourceTimingRenderBlocking,
+	setResourceTimingStatus,
+} from '../utils/resource-timing'
 
 export interface SplunkDocLoadInstrumentationConfig extends InstrumentationConfig {
 	ignoreUrls?: (string | RegExp)[]
@@ -46,6 +57,23 @@ export interface SplunkDocLoadInstrumentationConfig extends InstrumentationConfi
 
 const excludedInitiatorTypes = new Set(['beacon', 'fetch', 'xmlhttprequest'])
 const PAGE_LOAD_SPAN_NAME = 'pageLoad'
+
+function sanitizeNavigationTimingEvents(span: Span, entries: PerformanceEntries): void {
+	const entryValues = entries as unknown as Record<string, unknown>
+	const fetchStart = entryValues[PTN.FETCH_START]
+
+	for (let index = span.events.length - 1; index >= 0; index--) {
+		const event = span.events[index]
+		const entryTime = entryValues[event.name]
+		const isBeforeFetchStart =
+			typeof entryTime === 'number' && typeof fetchStart === 'number' && entryTime < fetchStart
+		if (isBeforeFetchStart) {
+			span.events.splice(index, 1)
+		} else if (typeof entryTime === 'number' && typeof fetchStart === 'number') {
+			event.time = addHrTimes(span.startTime, millisToHrTime(entryTime - fetchStart))
+		}
+	}
+}
 
 function addExtraDocLoadTags(span: api.Span) {
 	if (document.referrer && document.referrer !== '') {
@@ -93,6 +121,8 @@ type ExposedSuper = {
 export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentation {
 	private readonly documentLoadMetricsPromise: ReturnType<NavigationMetricsManager['waitForPageLoad']> | undefined
 
+	private readonly initialDocumentUrl: string
+
 	private readonly navigationMetricsManager: NavigationMetricsManager | undefined
 
 	private navigationStartTimeMillis: number | undefined
@@ -108,6 +138,8 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 		navigationMetricsManager?: NavigationMetricsManager,
 	) {
 		super(config)
+		observeResourceTimingBufferFull()
+		this.initialDocumentUrl = location.href
 		this.navigationMetricsManager = navigationMetricsManager
 		this.documentLoadMetricsPromise = this.navigationMetricsManager?.waitForPageLoad({
 			startTime: 0,
@@ -128,6 +160,16 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 			const span = _superStartSpan(spanName, performanceName, startEntries, parentSpan)
 
 			if (span && spanName === AttributeNames.DOCUMENT_LOAD) {
+				const startTime = (startEntries as unknown as Record<string, unknown>)[PTN.FETCH_START]
+				if (typeof startTime === 'number') {
+					navigationVisibilityRecorder.startCapture(
+						span,
+						INITIAL_NAVIGATION_VISIBILITY_CAPTURE_KEY,
+						startTime,
+						document.visibilityState === 'hidden',
+					)
+				}
+
 				span.setAttribute(BROWSER_NAVIGATION_OPERATION_ATTRIBUTE, BROWSER_NAVIGATION_DOCUMENT_LOAD_OPERATION)
 				span.setAttribute('component', this.component)
 				addExtraDocLoadTags(span)
@@ -167,9 +209,27 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 		exposedSuper._endSpan = (span, performanceName, entries) => {
 			// TODO: upstream exposed name on api.Span, then fix
 			const exposedSpan = span as any as Span
+			if (
+				span &&
+				(exposedSpan.name === AttributeNames.DOCUMENT_FETCH ||
+					exposedSpan.name === AttributeNames.DOCUMENT_LOAD)
+			) {
+				sanitizeNavigationTimingEvents(exposedSpan, entries)
+			}
 
 			if (span) {
 				span.setAttribute('component', this.component)
+			}
+
+			// The upstream instrumentation assigns the document URLs after _startSpan
+			// returns. Restore the URL captured when this instrumentation initialized so
+			// a route change before collection cannot make initial-navigation spans look
+			// like a new route. This is independent of experimental pageLoad telemetry.
+			const isInitialNavigationSpan =
+				exposedSpan.name === AttributeNames.DOCUMENT_LOAD || exposedSpan.name === AttributeNames.DOCUMENT_FETCH
+			if (span && isInitialNavigationSpan) {
+				span.setAttribute(SEMATTRS_HTTP_URL, this.initialDocumentUrl)
+				span.setAttribute('location.href', this.initialDocumentUrl)
 			}
 
 			if (span && exposedSpan.name !== AttributeNames.DOCUMENT_LOAD) {
@@ -196,6 +256,10 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 								}
 							: { type: 'document' },
 					)
+					// Document-load fetch spans are emitted together as part of this navigation's PCT batch.
+					// Their page span ID provides the association, so do not re-gate them by current navigation
+					// or resource-monitor admission.
+					span.setAttribute(BROWSER_NAVIGATION_PCT_RELEVANT_ATTRIBUTE, true)
 				}
 
 				// only apply links to document/resource fetch
@@ -204,6 +268,8 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 				// initial document load (but leaves the entries undisturbed for resource loads).
 				if (exposedSpan.name === AttributeNames.DOCUMENT_FETCH && performance.getEntriesByType) {
 					const navEntries = performance.getEntriesByType('navigation')
+					const navigationEntry = navEntries[0] as PerformanceResourceTiming | undefined
+					setResourceTimingDiagnostics(span, navigationEntry)
 					if (!(entries as PerformanceEntriesWithServerTiming).serverTiming && navEntries[0]?.serverTiming) {
 						;(entries as PerformanceEntriesWithServerTiming).serverTiming = navEntries[0].serverTiming
 					}
@@ -222,6 +288,11 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 			}
 
 			if (span && exposedSpan.name === AttributeNames.DOCUMENT_LOAD) {
+				const endTime = (entries as unknown as Record<string, unknown>)[performanceName]
+				navigationVisibilityRecorder.endCapture(
+					span,
+					typeof endTime === 'number' ? millisToHrTime(endTime) : undefined,
+				)
 				addExtraDocLoadTags(span)
 
 				if (this.documentLoadMetricsPromise) {
@@ -258,8 +329,8 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 								error,
 							})
 							if (this.pageLoadSpan) {
-								const endTime = (entries as unknown as Record<string, unknown>)[performanceName]
-								this.endPageLoadSpan(typeof endTime === 'number' ? endTime : undefined)
+								const pageLoadEndTime = (entries as unknown as Record<string, unknown>)[performanceName]
+								this.endPageLoadSpan(typeof pageLoadEndTime === 'number' ? pageLoadEndTime : undefined)
 							}
 
 							_superEndSpan(span, performanceName, entries)
@@ -282,16 +353,20 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 			const span = exposedSuper._startSpan(AttributeNames.RESOURCE_FETCH, PTN.FETCH_START, resource, parentSpan)
 			if (span) {
 				span.setAttribute(SEMATTRS_HTTP_URL, resource.name)
+				span.setAttribute('location.href', this.initialDocumentUrl)
+
 				const cacheHitResult = isCacheHit(resource)
 				if (cacheHitResult !== undefined) {
 					span.setAttribute('http.cache.hit', cacheHitResult)
 				}
 
+				setResourceTimingDiagnostics(span, resource)
+
+				setResourceTimingRenderBlocking(span, resource)
+
 				if (!exposedSuper.getConfig().ignoreNetworkEvents) {
 					addSpanNetworkEvents(span, resource)
-					if (typeof resource.responseStatus === 'number' && resource.responseStatus > 0) {
-						span.setAttribute(SemanticAttributes.HTTP_STATUS_CODE, resource.responseStatus)
-					}
+					setResourceTimingStatus(span, resource)
 				}
 
 				exposedSuper._addCustomAttributesOnResourceSpan(
@@ -317,6 +392,10 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 	}
 
 	private endPageLoadSpan(endTime?: api.TimeInput): void {
+		if (this.pageLoadSpan) {
+			navigationVisibilityRecorder.endCapture(this.pageLoadSpan, endTime)
+		}
+
 		this.pageLoadSpan?.end(endTime)
 		this.navigationStartTimeMillis = undefined
 		this.pageLoadSpan = undefined
@@ -339,8 +418,19 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 			startTime: this.navigationStartTimeMillis,
 		})
 		this.pageLoadSpan.setAttribute('component', this.component)
-		this.pageLoadSpan.setAttribute(SEMATTRS_HTTP_URL, location.href)
+		this.pageLoadSpan.setAttribute(SEMATTRS_HTTP_URL, this.initialDocumentUrl)
+		this.pageLoadSpan.setAttribute('location.href', this.initialDocumentUrl)
 		this.pageLoadSpan.setAttribute(SemanticAttributes.HTTP_USER_AGENT, navigator.userAgent)
+		const startTime = this.navigationStartTimeMillis
+		if (startTime !== undefined) {
+			navigationVisibilityRecorder.startCapture(
+				this.pageLoadSpan,
+				INITIAL_NAVIGATION_VISIBILITY_CAPTURE_KEY,
+				startTime,
+				document.visibilityState === 'hidden',
+			)
+		}
+
 		this.navigationMetricsManager?.setCurrentNavigationSpan(
 			this.pageLoadSpan,
 			0,
@@ -349,12 +439,7 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 	}
 
 	private startPageLoadSpanWhenNavigationTimingIsAvailable(): void {
-		if (
-			!this.documentLoadMetricsPromise ||
-			!this.otelConfig.experimental ||
-			this.pageLoadSpan ||
-			this.navigationTimingObserver
-		) {
+		if (this.navigationStartTimeMillis !== undefined || this.navigationTimingObserver) {
 			return
 		}
 

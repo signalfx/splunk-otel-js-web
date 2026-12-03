@@ -17,13 +17,14 @@
  */
 
 import { diag, Span, trace, Tracer, TracerProvider } from '@opentelemetry/api'
-import { isUrlIgnored } from '@opentelemetry/core'
+import { addHrTimes, isUrlIgnored, millisToHrTime, timeInputToHrTime } from '@opentelemetry/core'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
 import {
 	BROWSER_NAVIGATION_OPERATION_ATTRIBUTE,
 	BROWSER_NAVIGATION_ROUTE_CHANGE_OPERATION,
 } from '../managers/navigation-metrics-manager/constants'
+import { navigationVisibilityRecorder } from '../managers/navigation-metrics-manager/navigation-visibility-recorder'
 import { SplunkOtelWebConfig } from '../types'
 import { UserInteractionInstrumentation } from '../upstream/user-interaction/instrumentation'
 import { UserInteractionInstrumentationConfig } from '../upstream/user-interaction/types'
@@ -111,7 +112,12 @@ export class SplunkUserInteractionInstrumentation extends UserInteractionInstrum
 				element = document.documentElement
 			}
 
-			return _superCreateSpan(element, eventName, parentSpan)
+			const span = _superCreateSpan(element, eventName, parentSpan)
+			if (span) {
+				this.navigationMetricsManager?.recordFirstInteraction(eventName)
+			}
+
+			return span
 		}
 
 		const _superPatchAddEventListener = (this as unknown as ExposedSuper)._patchAddEventListener.bind(this)
@@ -193,16 +199,26 @@ export class SplunkUserInteractionInstrumentation extends UserInteractionInstrum
 			return
 		}
 
-		const now = Date.now()
+		const relativeNavigationStartTime =
+			navigationStartTime >= performance.timeOrigin
+				? navigationStartTime - performance.timeOrigin
+				: navigationStartTime
+		const spanStartTime = timeInputToHrTime(navigationStartTime)
 		const span = this._routingTracer.startSpan(BROWSER_NAVIGATION_ROUTE_CHANGE_OPERATION, {
 			attributes: {
 				[BROWSER_NAVIGATION_OPERATION_ATTRIBUTE]: BROWSER_NAVIGATION_ROUTE_CHANGE_OPERATION,
 			},
-			startTime: now,
+			startTime: spanStartTime,
 		})
 		span.setAttribute('component', this.moduleName)
 		span.setAttribute('location.href', newHref)
 		span.setAttribute('prev.href', oldHref)
+		navigationVisibilityRecorder.startCapture(
+			span,
+			span,
+			navigationStartTime,
+			document.visibilityState === 'hidden',
+		)
 
 		if (this.navigationMetricsManager) {
 			// Wait for all in-flight resources monitored by navigation metrics to finish loading,
@@ -210,13 +226,16 @@ export class SplunkUserInteractionInstrumentation extends UserInteractionInstrum
 			const pageLoadMetrics = await this.navigationMetricsManager.waitForPageLoad({
 				operation: BROWSER_NAVIGATION_ROUTE_CHANGE_OPERATION,
 				span,
-				startTime: navigationStartTime,
+				startTime: relativeNavigationStartTime,
 			})
 			diag.debug('Sending routeChange span with PCT result', pageLoadMetrics)
-			span.end(now + pageLoadMetrics.pct)
+			const endTime = addHrTimes(spanStartTime, millisToHrTime(pageLoadMetrics.pct))
+			navigationVisibilityRecorder.endCapture(span, endTime)
+			span.end(endTime)
 			diag.debug('Route change span ended', { pct: pageLoadMetrics.pct, span })
 		} else {
-			span.end(now)
+			navigationVisibilityRecorder.endCapture(span, spanStartTime)
+			span.end(spanStartTime)
 		}
 	}
 }

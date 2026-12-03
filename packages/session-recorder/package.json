@@ -1,6 +1,6 @@
 {
 	"name": "@splunk/otel-web-session-recorder",
-	"version": "3.1.0",
+	"version": "3.2.0",
 	"description": "Session recorder for Splunk Observability",
 	"keywords": [
 		"splunk",
@@ -47,8 +47,8 @@
 		"@opentelemetry/core": "^1.25.1",
 		"@opentelemetry/resources": "^1.25.1",
 		"core-js": "3.49.0",
-		"fflate": "^0.8.0",
-		"nanoid": "^5.1.16",
+		"fflate": "^0.8.3",
+		"nanoid": "^6.0.2",
 		"type-fest": "^5.7.0"
 	},
 	"peerDependencies": {
@@ -66,7 +66,7 @@
 		"terser-webpack-plugin": "^5.5.0",
 		"ts-loader": "^9.6.0",
 		"wait-on": "^9.0.10",
-		"webpack": "^5.106.2",
+		"webpack": "^5.113.0",
 		"webpack-cli": "^7.0.3",
 		"webpack-dev-server": "^5.2.6"
 	},

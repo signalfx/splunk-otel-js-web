@@ -21,12 +21,14 @@ import { suppressTracing } from '@opentelemetry/core'
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
 import * as shimmer from 'shimmer'
 
-import { SessionManager } from '../managers'
+import { NavigationMetricsManager, SessionManager } from '../managers'
+import { setBrowserNavigationPageAttributes } from '../managers/navigation-metrics-manager/navigation-relevance'
 import { isElement, SplunkOtelWebConfig } from '../types'
 import { limitLen } from '../utils'
 import { getValidAttributes, isPlainObject, removePropertiesWithAdvancedTypes, SpanContext } from '../utils/attributes'
 import { hashSHA256 } from '../utils/hash'
 import { getElementXPath } from '../utils/index'
+import { isResourceElementLoadError } from '../utils/resource-timing'
 
 // FIXME take timestamps from events?
 
@@ -118,6 +120,7 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 		protected _splunkConfig: SplunkErrorInstrumentationConfig,
 		protected otelConfig: SplunkOtelWebConfig,
 		public sessionManager?: SessionManager,
+		public navigationMetricsManager?: NavigationMetricsManager,
 	) {
 		super(ERROR_INSTRUMENTATION_NAME, ERROR_INSTRUMENTATION_VERSION, _splunkConfig)
 	}
@@ -136,6 +139,7 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 		window.addEventListener('unhandledrejection', this.unhandledRejectionListener)
 		window.addEventListener('error', this.errorListener)
 		document.documentElement.addEventListener('error', this.documentErrorListener, { capture: true })
+
 		this.attachClearingInterval()
 	}
 
@@ -193,8 +197,7 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 			return
 		}
 
-		const now = Date.now()
-		const span = this.tracer.startSpan(source, { startTime: now })
+		const { now, span } = this.startErrorSpan(source)
 
 		this.attachSpanContext(span, err, spanContext)
 
@@ -220,12 +223,15 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 
 	protected async reportEvent(source: string, ev: Event, spanContext: SpanContext): Promise<void> {
 		// FIXME consider other sources of global 'error' DOM callback - what else can be captured here?
+		if (this.otelConfig.disableResourceLoadErrorReporting && isResourceElementLoadError(ev)) {
+			return
+		}
+
 		if (!ev.target && !useful(ev.type)) {
 			return
 		}
 
-		const now = Date.now()
-		const span = this.tracer.startSpan(source, { startTime: now })
+		const { now, span } = this.startErrorSpan(source)
 		this.attachSpanContext(span, ev, spanContext)
 		span.setAttribute('component', 'error')
 		span.setAttribute('error.type', ev.type)
@@ -269,8 +275,7 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 			return
 		}
 
-		const now = Date.now()
-		const span = this.tracer.startSpan(source, { startTime: now })
+		const { now, span } = this.startErrorSpan(source)
 		this.attachSpanContext(span, firstError ?? message, spanContext)
 		span.setAttribute('component', 'error')
 		span.setAttribute('error', true)
@@ -377,12 +382,13 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 			// @ts-expect-error Attributes are defined but hidden
 			const spanKey = JSON.stringify([span.attributes, span.name])
 			const spanKeyHash = (await hashSHA256(spanKey)) ?? spanKey
+			const throttleTime = performance.now()
 			if (
 				!this.throttleMap.has(spanKeyHash) ||
-				performance.now() - (this.throttleMap.get(spanKeyHash) || 0) > THROTTLE_LIMIT
+				throttleTime - (this.throttleMap.get(spanKeyHash) || 0) > THROTTLE_LIMIT
 			) {
 				if (this.throttleMap.size < MAX_THOTTLE_MAP_SIZE) {
-					this.throttleMap.set(spanKeyHash, performance.now())
+					this.throttleMap.set(spanKeyHash, throttleTime)
 				}
 
 				span.end(endTime)
@@ -396,6 +402,15 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 
 	private errorListener = async (event: ErrorEvent) => {
 		await this.report('onerror', event, {})
+	}
+
+	private startErrorSpan(source: string): { now: number; span: Span } {
+		const errorStartTime = performance.now()
+		const now = performance.timeOrigin + errorStartTime
+		const span = this.tracer.startSpan(source, { startTime: now })
+		setBrowserNavigationPageAttributes(span, this.navigationMetricsManager, errorStartTime)
+
+		return { now, span }
 	}
 
 	private unhandledRejectionListener = async (event: PromiseRejectionEvent) => {
