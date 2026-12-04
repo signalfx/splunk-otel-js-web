@@ -72,6 +72,7 @@
 	"pnpm": {
 		"overrides": {
 			"@opentelemetry/api": "$@opentelemetry/api",
+			"engine.io-client@6.6.8>ws": "8.23.1",
 			"picomatch@>=4.0.0 <4.0.4": "4.0.4",
 			"protobufjs@>=7.0.0 <7.6.5": "7.6.5"
 		}
