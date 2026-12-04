@@ -3,7 +3,7 @@
 	"productName": "splunk-otel-example",
 	"version": "1.0.0",
 	"description": "Splunk OpenTelemetry Electron Example",
-	"main": ".webpack/main",
+	"main": ".webpack/main/index.cjs",
 	"scripts": {
 		"start": "electron-forge start",
 		"package": "electron-forge package",
