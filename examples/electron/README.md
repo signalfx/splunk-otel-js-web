@@ -19,7 +19,7 @@ This example shows how to add Splunk Real User Monitoring and Session Replay to 
     SPLUNK_RUM_DEBUG=false
     ```
 
-3. Start the app: `pnpm start`
+3. Start the app: `pnpm --config.node-linker=hoisted start`
 
 ### Environment Variables
 
