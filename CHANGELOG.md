@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixes
+
+**`@splunk/otel-web`**
+
+#### End Fetch spans at Resource Timing `responseEnd` when available. [DEMRUM-7462](https://splunk.atlassian.net/browse/DEMRUM-7462)
+
+Fetch spans now use the matching Resource Timing entry's `responseEnd` timestamp when it is available, preventing delayed
+JavaScript response-body processing from extending the span beyond the end of the network transfer. The existing end
+timestamp remains the fallback when no usable entry is available.
+
 ### Automatically enabled improvements
 
 **`@splunk/otel-web`**
