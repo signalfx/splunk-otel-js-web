@@ -37,6 +37,12 @@ conclusively identifies whether cross-origin timing is restricted.
 Resource spans report `resource.render_blocking` when Resource Timing identifies a resource as `blocking` or
 `non-blocking`.
 
+#### Report hidden intervals on navigation spans. [#1967](https://github.com/signalfx/splunk-otel-js-web/pull/1967) [#1970](https://github.com/signalfx/splunk-otel-js-web/pull/1970)
+
+Document Load and Route Change spans report `browser.navigation.hidden_ranges` when the page is hidden during
+navigation. Page Load spans also report it when enabled. The attribute includes the count, total duration, and up to
+the three longest intervals, clipped to the span and reported as offsets from its start.
+
 ### Fixes
 
 **`@splunk/otel-web`**
@@ -81,85 +87,33 @@ Prevents a route change during startup from replacing the original document URL 
 
 Allows externally managed sessions to initialize when an anonymous user ID is unavailable.
 
-### Experimental features
-
-**`@splunk/otel-web`**
-
-#### Bound Fetch response-body waiting for page completion. [#1935](https://github.com/signalfx/splunk-otel-js-web/pull/1935) [#1964](https://github.com/signalfx/splunk-otel-js-web/pull/1964)
-
-With `experimental: true`, page completion tracking can wait for a cloned Fetch response body. Set
-`navigationMetrics.maxFetchResponseBodyWaitTime` to change the 180-second limit; on timeout the resource is marked
-loaded with `completionReason: "body_timeout"`, while the original response remains available to the application.
-
-#### Report hidden intervals on navigation spans. [#1967](https://github.com/signalfx/splunk-otel-js-web/pull/1967) [#1970](https://github.com/signalfx/splunk-otel-js-web/pull/1970)
-
-With `experimental: true`, Page Load, Doc Load, and Route Change spans include `browser.navigation.hidden_ranges`, with
-the hidden-interval count and total duration plus up to the three longest ranges. Ranges use the Performance API clock,
-are clipped to navigation boundaries, and are expressed as offsets from navigation start.
-
-#### Record the first interaction during each navigation. [#1936](https://github.com/signalfx/splunk-otel-js-web/pull/1936)
-
-With `experimental: true`, Page Load and Route Change spans can report the offset and type of the first instrumented
-interaction. This adds no DOM listeners and does not delay navigation completion.
-
-#### Link error spans to their page navigation. [#1884](https://github.com/signalfx/splunk-otel-js-web/pull/1884)
-
-With `experimental: true`, captured and manually reported errors include the span ID of their owning document-load or
-route-change navigation.
-
 ### Maintenance and security updates
 
-**`@splunk/otel-web-dev-root`, `@examples/next`**
+**`@splunk/otel-web`, `@splunk/otel-web-session-recorder`, `@splunk/rum-build-plugins`**
 
-#### Update Next.js and address security advisories. [#1942](https://github.com/signalfx/splunk-otel-js-web/pull/1942) [#1960](https://github.com/signalfx/splunk-otel-js-web/pull/1960) [#1966](https://github.com/signalfx/splunk-otel-js-web/pull/1966)
+#### Update published package dependencies. [#1907](https://github.com/signalfx/splunk-otel-js-web/pull/1907) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937) [#1961](https://github.com/signalfx/splunk-otel-js-web/pull/1961) [#1973](https://github.com/signalfx/splunk-otel-js-web/pull/1973)
 
-Next.js was updated from 16.3.3 to 16.4.5 to address security advisories including `GHSA-cjq9-62q9-8jv4`,
-`GHSA-vcvr-r3jv-pc5j`, and `GHSA-mfr8-8qww-v76h`.
+- The web agent and session recorder use Nano ID 6.0.2, and all three packages build with Webpack 5.113.0.
+- The session recorder uses `fflate` 0.8.3, which includes the fix for
+  [CVE-2026-45820](https://github.com/advisories/GHSA-px8p-9vwx-vf98).
+- The build plugins use Axios 1.20.0, which includes fixes for
+  [CVE-2026-101904](https://github.com/advisories/GHSA-j8rh-479h-cp32) and
+  [CVE-2026-101907](https://github.com/advisories/GHSA-r4gj-5m52-g5wh), among others. The repository lockfile also moves
+  Axios's `follow-redirects` dependency to 1.16.3, which includes the fix for
+  [CVE-2026-116689](https://github.com/advisories/GHSA-mrwp-f3q8-3g9p).
 
-**`@examples/todolist`**
+**`@splunk/otel-web-dev-root`, `@splunk/otel-js-web-integration-tests`, `@examples/electron`, `@examples/installing-npm`,
+`@examples/next`, `@examples/todolist`, `@examples/webpack-rum-build-plugin`**
 
-#### Patch the body-parser security advisory. [#1956](https://github.com/signalfx/splunk-otel-js-web/pull/1956)
+#### Update examples, development tools, and CI workflows. [#1899](https://github.com/signalfx/splunk-otel-js-web/pull/1899) [#1902](https://github.com/signalfx/splunk-otel-js-web/pull/1902) [#1928](https://github.com/signalfx/splunk-otel-js-web/pull/1928) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937) [#1938](https://github.com/signalfx/splunk-otel-js-web/pull/1938) [#1942](https://github.com/signalfx/splunk-otel-js-web/pull/1942) [#1954](https://github.com/signalfx/splunk-otel-js-web/pull/1954) [#1956](https://github.com/signalfx/splunk-otel-js-web/pull/1956) [#1957](https://github.com/signalfx/splunk-otel-js-web/pull/1957) [#1958](https://github.com/signalfx/splunk-otel-js-web/pull/1958) [#1960](https://github.com/signalfx/splunk-otel-js-web/pull/1960) [#1961](https://github.com/signalfx/splunk-otel-js-web/pull/1961) [#1966](https://github.com/signalfx/splunk-otel-js-web/pull/1966) [#1972](https://github.com/signalfx/splunk-otel-js-web/pull/1972) [#1973](https://github.com/signalfx/splunk-otel-js-web/pull/1973)
 
-Updated body-parser from 2.3.0 to 2.4.0 to address
-[CVE-2026-111181](https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828).
-
-**`@examples/electron`**
-
-#### Upgrade Electron with certificate blocklist updates. [#1972](https://github.com/signalfx/splunk-otel-js-web/pull/1972)
-
-Updated the Electron example to 42.11.16, which includes the eMudhra certificate blocklist mitigation
-(`GHSA-jr5w-w6x2-84p9`).
-
-**`@splunk/otel-web-dev-root`**
-
-#### Use patched Node.js in local and CI workflows. [#1954](https://github.com/signalfx/splunk-otel-js-web/pull/1954)
-
-Local development and CI now use Node.js 24.22.2 to address CVE-2026-111497.
-
-**`@splunk/otel-web-dev-root`, `@splunk/otel-js-web-integration-tests`, `@examples/electron`, `@examples/todolist`**
-
-#### Refresh vulnerable dependencies. [#1973](https://github.com/signalfx/splunk-otel-js-web/pull/1973)
-
-Updated vulnerable dependency resolutions across the workspace and upgraded Electron Forge to 8.0.1 for the Electron
-example. `nodemon@3.1.14` still resolves `minimatch@10.2.6` pending an upstream fix.
-
-**`@splunk/otel-web`, `@splunk/otel-web-session-recorder`, `@splunk/rum-build-plugins`, `@examples/next`, `@examples/todolist`**
-
-#### Refresh runtime and example dependencies. [#1907](https://github.com/signalfx/splunk-otel-js-web/pull/1907) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937)
-
-Updated nanoid to 6.0.2 and refreshed compatible runtime and example dependencies, including `fflate`, Axios, and React.
-
-**`@splunk/otel-web-dev-root`, `@splunk/otel-js-web-integration-tests`, `@splunk/rum-build-plugins`, `@splunk/otel-web-session-recorder`, `@splunk/otel-web`, `@examples/electron`, `@examples/installing-npm`, `@examples/todolist`, `@examples/webpack-rum-build-plugin`**
-
-#### Refresh build and test dependencies. [#1899](https://github.com/signalfx/splunk-otel-js-web/pull/1899) [#1902](https://github.com/signalfx/splunk-otel-js-web/pull/1902) [#1938](https://github.com/signalfx/splunk-otel-js-web/pull/1938) [#1961](https://github.com/signalfx/splunk-otel-js-web/pull/1961)
-
-Updated size-limit, Vitest (5.1.1), Webpack (5.113.0), Fastify, Rsbuild, and related build and test dependencies.
-
-**`@splunk/otel-web-dev-root`**
-
-#### Update release and CI artifact workflows. [#1928](https://github.com/signalfx/splunk-otel-js-web/pull/1928) [#1957](https://github.com/signalfx/splunk-otel-js-web/pull/1957) [#1958](https://github.com/signalfx/splunk-otel-js-web/pull/1958)
-
-Release titles now use the version tag, CI artifact handling is updated, and CDN examples refresh for each release.
+Updates Next.js to 16.4.5 (`GHSA-cjq9-62q9-8jv4`, `GHSA-vcvr-r3jv-pc5j`, `GHSA-mfr8-8qww-v76h`), body-parser to 2.4.0
+([CVE-2026-111181](https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828)), Electron to 42.11.16
+(`GHSA-jr5w-w6x2-84p9`), and Node.js for local development and CI to 24.22.2 (`CVE-2026-111497`). Refreshes React and its
+types, Electron Forge (8.0.1) and Fuses, `@splunk/otel`, Rsbuild, Webpack, size-limit, Vitest (5.1.1), ESLint, Markdown
+linting, Fastify, and transitive dependencies. `nodemon@3.1.14` still resolves `minimatch@10.2.6` pending an upstream fix.
+GitHub release titles now use the version tag, CDN examples are refreshed, and CI artifact actions and report naming
+are updated.
 
 ## 3.2.0
 
