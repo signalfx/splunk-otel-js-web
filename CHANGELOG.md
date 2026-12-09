@@ -136,6 +136,13 @@ Updated the Electron example to 42.11.16, which includes the eMudhra certificate
 
 Local development and CI now use Node.js 24.22.2 to address CVE-2026-111497.
 
+**`@splunk/otel-web-dev-root`, `@splunk/otel-js-web-integration-tests`, `@examples/electron`, `@examples/todolist`**
+
+#### Refresh vulnerable dependencies. [#1973](https://github.com/signalfx/splunk-otel-js-web/pull/1973)
+
+Updated vulnerable dependency resolutions across the workspace and upgraded Electron Forge to 8.0.1 for the Electron
+example. `nodemon@3.1.14` still resolves `minimatch@10.2.6` pending an upstream fix.
+
 **`@splunk/otel-web`, `@splunk/otel-web-session-recorder`, `@splunk/rum-build-plugins`, `@examples/next`, `@examples/todolist`**
 
 #### Refresh runtime and example dependencies. [#1907](https://github.com/signalfx/splunk-otel-js-web/pull/1907) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937)
