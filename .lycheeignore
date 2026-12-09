@@ -5,3 +5,9 @@ https://www.npmjs.com/*
 https://bundlephobia.com/*
 https://rum-ingest.observability.splunkcloud.com/api/v2/spans
 https://app.observability.splunkcloud.com/.*
+# These Splunk URLs return 403/404 to the GitHub-hosted link checker.
+^https://www\.splunk\.com/en_us/observability/o11y-cloud-free-trial\.html$
+^https://www\.splunk\.com/en_us/investor-relations/acquisitions/signalfx\.html$
+^https://help\.splunk\.com/en/splunk-observability-cloud/monitor-end-user-experience/real-user-monitoring/introduction-to-splunk-rum$
+^https://help\.splunk\.com/en/splunk-observability-cloud/monitor-end-user-experience/real-user-monitoring/replay-user-sessions$
+^https://help\.splunk\.com/en/splunk-observability-cloud/monitor-end-user-experience/real-user-monitoring/replay-user-sessions/record-browser-sessions$
