@@ -18,7 +18,7 @@
 	"license": "Apache-2.0",
 	"devDependencies": {
 		"@fastify/cors": "^11.3.0",
-		"@fastify/static": "^10.1.2",
+		"@fastify/static": "^11.0.0",
 		"@opentelemetry/api": "catalog:",
 		"@opentelemetry/core": "catalog:",
 		"@opentelemetry/sdk-trace-base": "catalog:",
