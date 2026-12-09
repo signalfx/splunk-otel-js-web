@@ -6,24 +6,16 @@
 
 ### Upgrade impact
 
-No mandatory code or configuration changes are required. The changes to session-start emission are described below;
-additional resource and navigation attributes are emitted automatically when the browser provides the relevant evidence.
-Fetch-body timing and first-interaction attributes remain opt-in through the existing `experimental` setting.
-
-### New features
-
-No standalone customer-configured features were added beyond the automatically enabled, optional, and experimental
-telemetry described below.
+No mandatory code or configuration changes are required.
 
 ### Changes to default behavior
 
 **`@splunk/otel-web`**
 
-#### Emit session start after the first application span. [#1963](https://github.com/signalfx/splunk-otel-js-web/pull/1963)
+#### Emit session start with the first application span. [#1963](https://github.com/signalfx/splunk-otel-js-web/pull/1963)
 
-The agent now holds `session.start` until the first non-lifecycle span ends, then emits it once using the session's
-original start time. Sessions with no other spans no longer contain an isolated `session.start` span. Externally
-supplied sessions continue to omit it.
+`session.start` is emitted once after the first non-lifecycle span ends, using the session's original start time. It is
+omitted when no other span is recorded.
 
 ### Automatically enabled improvements
 
@@ -31,108 +23,89 @@ supplied sessions continue to omit it.
 
 #### Explain when browser resource timing details are unavailable. [#1971](https://github.com/signalfx/splunk-otel-js-web/pull/1971)
 
-Document, resource, Fetch, and XHR spans now include `browser.resource.timing_unavailable_reason` when timing phases are
-missing. The low-cardinality reason identifies opaque Fetch responses, restricted cross-origin timing, recent timing
-buffer exhaustion, Service Worker involvement, or unidentified missing details. Only one reason is reported per span,
-and no reason is added when the relevant timing phases are available.
+Document, resource, Fetch, and XHR spans now report `browser.resource.timing_unavailable_reason` when timing phases are
+missing, identifying opaque responses, cross-origin restrictions, timing-buffer exhaustion, Service Worker involvement,
+or an unknown cause. The attribute is omitted when timing phases are available.
 
 #### Report cross-origin timing restrictions on resource spans. [#1934](https://github.com/signalfx/splunk-otel-js-web/pull/1934)
 
-Resource Fetch, Fetch, and XHR spans now include `browser.resource.cross_origin_timing_restricted` when the browser
-evidence classifies cross-origin timing as restricted or exposed. The attribute is omitted when the evidence is
-uncertain.
+Resource Fetch, Fetch, and XHR spans report `browser.resource.cross_origin_timing_restricted` when browser evidence
+conclusively identifies whether cross-origin timing is restricted.
 
 #### Report render-blocking status on resource spans. [#1945](https://github.com/signalfx/splunk-otel-js-web/pull/1945)
 
-Resource spans now include `resource.render_blocking` when Resource Timing reports a recognized value: `blocking` or
-`non-blocking`. The attribute is omitted when that status is unavailable or unrecognized.
-
-#### Report hidden intervals on navigation spans. [#1967](https://github.com/signalfx/splunk-otel-js-web/pull/1967)
-
-Page Load, Doc Load, and Route Change spans now include `browser.navigation.hidden_ranges`, a JSON object containing the
-total hidden-interval `count`, combined `duration` in milliseconds, and up to the three longest intervals in
-`longest_ranges`. Ranges are ordered by start time and expressed as millisecond offsets from the navigation span start.
-The count and duration include intervals omitted from `longest_ranges`.
-
-### Optional features
-
-**`@splunk/otel-web`**
-
-#### Bound Fetch response-body waiting during experimental page completion tracking. [#1935](https://github.com/signalfx/splunk-otel-js-web/pull/1935) [#1964](https://github.com/signalfx/splunk-otel-js-web/pull/1964)
-
-With `experimental: true`, page completion tracking can wait for a cloned Fetch response body before marking the
-resource loaded. Configure `navigationMetrics.maxFetchResponseBodyWaitTime` to set the maximum wait; it defaults to
-180,000 ms. When the limit is reached, the resource is marked loaded with `completionReason: "body_timeout"`, while the
-original response remains available to the application without waiting for its body.
+Resource spans report `resource.render_blocking` when Resource Timing identifies a resource as `blocking` or
+`non-blocking`.
 
 ### Fixes
 
 **`@splunk/otel-web`**
 
-#### Add the current page span ID to error spans. [#1884](https://github.com/signalfx/splunk-otel-js-web/pull/1884)
-
-Automatically captured and manually reported errors now carry the page span ID for the owning document-load or
-route-change navigation.
-
 #### Release detached elements from interaction-listener tracking. [#1922](https://github.com/signalfx/splunk-otel-js-web/pull/1922)
 
-Listener bookkeeping no longer retains detached DOM elements after their listeners are no longer needed.
+Backports the upstream `WeakMap` fix so detached elements can be garbage-collected while shared listeners remain alive.
 
 #### Include already-loaded media in page-completion admission. [#1925](https://github.com/signalfx/splunk-otel-js-web/pull/1925)
 
-Media discovered after it has loaded now produces the matched discovery and load events needed for page-completion
-relevance evaluation, while existing admission filters remain in effect.
+Media loaded before it is added to the page, such as a cached image, is now included in page-completion tracking using
+its resource fetch start when available.
 
 #### Keep LoAF script offsets inside their owning frame. [#1929](https://github.com/signalfx/splunk-otel-js-web/pull/1929)
 
-Long Animation Frame script summaries now include bounded integer offsets derived from unrounded timing values, so
-boundary scripts remain associated with the correct frame while existing timing attributes stay compatible.
+Uses unrounded timings to clamp script offsets to their frame boundaries, so boundary scripts are attributed to the
+correct Long Animation Frame.
 
 #### Align Route Change timestamps with navigation events. [#1932](https://github.com/signalfx/splunk-otel-js-web/pull/1932)
 
-Route Change spans now start at the navigation event timestamp, keeping spans emitted during delayed event delivery
-within the correct route's time range.
+Uses navigation-event timestamps for Route Change starts and caps an interrupted route's end at the next route's start,
+keeping its span within its actual interval.
 
 #### Remove document timing events that precede fetch start. [#1933](https://github.com/signalfx/splunk-otel-js-web/pull/1933)
 
-Document-load timing events whose original relative timestamps are earlier than `fetchStart` are removed before the
-span ends; timings equal to `fetchStart` remain valid.
+Avoids invalid offsets in Document Fetch and Document Load spans by removing Navigation Timing events before
+`fetchStart`.
 
 #### Mark document-load fetch spans as page-completion relevant. [#1946](https://github.com/signalfx/splunk-otel-js-web/pull/1946)
 
-Document Fetch and associated Resource Fetch spans now report `browser.navigation.pct_relevant: true`, including
-interrupted document loads and resources excluded from ordinary page-completion admission.
+Marks Document Fetch and associated Resource Fetch spans as PCT-relevant.
 
 #### Use a shared navigation start for document fetch and load spans. [#1951](https://github.com/signalfx/splunk-otel-js-web/pull/1951)
 
-Document Fetch and Document Load spans now use the same Navigation Timing start even when experimental Page Load
-telemetry is disabled.
+Keeps document Fetch and Document Load spans on the same timeline even when Page Load telemetry is disabled.
 
 #### Preserve the original document URL across load spans. [#1952](https://github.com/signalfx/splunk-otel-js-web/pull/1952) [#1968](https://github.com/signalfx/splunk-otel-js-web/pull/1968)
 
-Document-load spans keep the initial document URL when a route change occurs before loading finishes. The URL is captured
-independently of experimental Page Load telemetry, while resource spans retain their own resource URL.
+Prevents a route change during startup from replacing the original document URL on document-load spans.
 
 #### Accept omitted optional `anonymousUserId` metadata. [#1962](https://github.com/signalfx/splunk-otel-js-web/pull/1962)
 
-External session metadata validation now accepts an omitted `anonymousUserId`, matching the public optional TypeScript
-definition.
-
-#### Normalize and clip hidden intervals to navigation boundaries. [#1970](https://github.com/signalfx/splunk-otel-js-web/pull/1970)
-
-Hidden intervals now use the Performance API clock consistently and are clipped to navigation boundaries, preventing
-inflated durations and offsets on Page Load, Doc Load, and Route Change spans.
+Allows externally managed sessions to initialize when an anonymous user ID is unavailable.
 
 ### Experimental features
 
 **`@splunk/otel-web`**
 
+#### Bound Fetch response-body waiting for page completion. [#1935](https://github.com/signalfx/splunk-otel-js-web/pull/1935) [#1964](https://github.com/signalfx/splunk-otel-js-web/pull/1964)
+
+With `experimental: true`, page completion tracking can wait for a cloned Fetch response body. Set
+`navigationMetrics.maxFetchResponseBodyWaitTime` to change the 180-second limit; on timeout the resource is marked
+loaded with `completionReason: "body_timeout"`, while the original response remains available to the application.
+
+#### Report hidden intervals on navigation spans. [#1967](https://github.com/signalfx/splunk-otel-js-web/pull/1967) [#1970](https://github.com/signalfx/splunk-otel-js-web/pull/1970)
+
+With `experimental: true`, Page Load, Doc Load, and Route Change spans include `browser.navigation.hidden_ranges`, with
+the hidden-interval count and total duration plus up to the three longest ranges. Ranges use the Performance API clock,
+are clipped to navigation boundaries, and are expressed as offsets from navigation start.
+
 #### Record the first interaction during each navigation. [#1936](https://github.com/signalfx/splunk-otel-js-web/pull/1936)
 
-With `experimental: true`, Page Load and Route Change spans can include
-`browser.navigation.first_interaction_offset` and `browser.navigation.first_interaction_type` for the first successfully
-instrumented interaction during that navigation. No additional DOM listeners are added, and navigation completion is
-not delayed.
+With `experimental: true`, Page Load and Route Change spans can report the offset and type of the first instrumented
+interaction. This adds no DOM listeners and does not delay navigation completion.
+
+#### Link error spans to their page navigation. [#1884](https://github.com/signalfx/splunk-otel-js-web/pull/1884)
+
+With `experimental: true`, captured and manually reported errors include the span ID of their owning document-load or
+route-change navigation.
 
 ### Maintenance and security updates
 
@@ -140,52 +113,46 @@ not delayed.
 
 #### Update Next.js and address security advisories. [#1942](https://github.com/signalfx/splunk-otel-js-web/pull/1942) [#1960](https://github.com/signalfx/splunk-otel-js-web/pull/1960) [#1966](https://github.com/signalfx/splunk-otel-js-web/pull/1966)
 
-Next.js in the development root and Next.js example was updated from 16.3.3 to 16.4.5. The updates include fixes for
-server-side request forgery in Image Optimization (`GHSA-cjq9-62q9-8jv4`), remote code execution in `next/og`
-(`GHSA-vcvr-r3jv-pc5j`), and additional cache and information-disclosure issues including
-`GHSA-mfr8-8qww-v76h`.
+Next.js was updated from 16.3.3 to 16.4.5 to address security advisories including `GHSA-cjq9-62q9-8jv4`,
+`GHSA-vcvr-r3jv-pc5j`, and `GHSA-mfr8-8qww-v76h`.
 
 **`@examples/todolist`**
 
 #### Patch the body-parser security advisory. [#1956](https://github.com/signalfx/splunk-otel-js-web/pull/1956)
 
-The example's body-parser dependency was updated from 2.3.0 to 2.4.0 to address CVE-2026-111181
-([GHSA-27r3-jxmh-p828](https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828)).
+Updated body-parser from 2.3.0 to 2.4.0 to address
+[CVE-2026-111181](https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828).
 
 **`@examples/electron`**
 
 #### Upgrade Electron with certificate blocklist updates. [#1972](https://github.com/signalfx/splunk-otel-js-web/pull/1972)
 
-The Electron example now uses 42.11.16, which includes the mitigation for compromised eMudhra intermediate
-certificates (`GHSA-jr5w-w6x2-84p9`).
+Updated the Electron example to 42.11.16, which includes the eMudhra certificate blocklist mitigation
+(`GHSA-jr5w-w6x2-84p9`).
 
 **`@splunk/otel-web-dev-root`**
 
 #### Use patched Node.js in local and CI workflows. [#1954](https://github.com/signalfx/splunk-otel-js-web/pull/1954)
 
-The local Node.js pin and CI runtimes now use 24.22.2 to address CVE-2026-111497.
+Local development and CI now use Node.js 24.22.2 to address CVE-2026-111497.
 
 **`@splunk/otel-web`, `@splunk/otel-web-session-recorder`, `@splunk/rum-build-plugins`, `@examples/next`, `@examples/todolist`**
 
 #### Refresh runtime and example dependencies. [#1907](https://github.com/signalfx/splunk-otel-js-web/pull/1907) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937)
 
-Nanoid was updated to 6.0.2 in the web and session-recorder packages. The session-recorder, build-plugins, Next.js, and
-Todo List workspaces also received compatible dependency updates, including `fflate` 0.8.3, Axios 1.20.0, and React
-19.3.0.
+Updated nanoid to 6.0.2 and refreshed compatible runtime and example dependencies, including `fflate`, Axios, and React.
 
 **`@splunk/otel-web-dev-root`, `@splunk/otel-js-web-integration-tests`, `@splunk/rum-build-plugins`, `@splunk/otel-web-session-recorder`, `@splunk/otel-web`, `@examples/electron`, `@examples/installing-npm`, `@examples/todolist`, `@examples/webpack-rum-build-plugin`**
 
 #### Refresh build and test dependencies. [#1899](https://github.com/signalfx/splunk-otel-js-web/pull/1899) [#1902](https://github.com/signalfx/splunk-otel-js-web/pull/1902) [#1938](https://github.com/signalfx/splunk-otel-js-web/pull/1938) [#1961](https://github.com/signalfx/splunk-otel-js-web/pull/1961)
 
-The workspace updated its size-limit, Vitest, Webpack, Fastify, Rsbuild, and related development dependencies. The
-Vitest browser toolchain now uses 5.1.1 and Webpack uses 5.113.0.
+Updated size-limit, Vitest (5.1.1), Webpack (5.113.0), Fastify, Rsbuild, and related build and test dependencies.
 
 **`@splunk/otel-web-dev-root`**
 
 #### Update release and CI artifact workflows. [#1928](https://github.com/signalfx/splunk-otel-js-web/pull/1928) [#1957](https://github.com/signalfx/splunk-otel-js-web/pull/1957) [#1958](https://github.com/signalfx/splunk-otel-js-web/pull/1958)
 
-GitHub releases now use the version tag as their title, and the CI artifact actions were updated to improve artifact
-handling. The CDN examples are refreshed for each release.
+Release titles now use the version tag, CI artifact handling is updated, and CDN examples refresh for each release.
 
 ## 3.2.0
 
