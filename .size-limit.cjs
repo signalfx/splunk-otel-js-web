@@ -41,7 +41,7 @@ module.exports = [
 	},
 
 	{
-		limit: '103 kB',
+		limit: '104 kB',
 		name: 'session-recorder/esm',
 		path: './packages/session-recorder/dist/esm/index.js',
 	},

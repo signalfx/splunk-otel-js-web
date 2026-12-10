@@ -80,9 +80,9 @@ Choose a versioning strategy based on your needs:
 **Minor Version Lock**
 
 ```html
-<!-- Locks to v3.2.x - gets latest patch updates only -->
+<!-- Locks to v3.3.x - gets latest patch updates only -->
 <script
-	src="https://cdn.observability.splunkcloud.com/o11y-gdi-rum/v3.2/splunk-otel-web.js"
+	src="https://cdn.observability.splunkcloud.com/o11y-gdi-rum/v3.3/splunk-otel-web.js"
 	crossorigin="anonymous"
 ></script>
 ```
@@ -90,9 +90,9 @@ Choose a versioning strategy based on your needs:
 **Exact Version Lock**
 
 ```html
-<!-- Locks to exact version v3.2.0 - no automatic updates -->
+<!-- Locks to exact version v3.3.0 - no automatic updates -->
 <script
-	src="https://cdn.observability.splunkcloud.com/o11y-gdi-rum/v3.2.0/splunk-otel-web.js"
+	src="https://cdn.observability.splunkcloud.com/o11y-gdi-rum/v3.3.0/splunk-otel-web.js"
 	crossorigin="anonymous"
 	integrity="sha384-<integrity>"
 ></script>
