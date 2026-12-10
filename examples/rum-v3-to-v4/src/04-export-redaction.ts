@@ -17,7 +17,7 @@
  */
 
 import type { Attributes } from '@opentelemetry/api'
-import type { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import type { ReadableSpan } from '@opentelemetry/sdk-trace'
 import { SplunkRum } from '@splunk/otel-web'
 
 import { rumConfig } from './config'
@@ -27,10 +27,13 @@ function withoutQueryOrFragment(value: string): string {
 }
 
 function serializeAttributes(attributes: Attributes, span: ReadableSpan): Attributes {
-	const sanitized: Attributes = { ...attributes, 'checkout.has_parent': Boolean(span.parentSpanId) }
-	const url = attributes['http.url']
-	if (typeof url === 'string') {
-		sanitized['http.url'] = withoutQueryOrFragment(url)
+	const sanitized: Attributes = { ...attributes, 'checkout.has_parent': Boolean(span.parentSpanContext?.spanId) }
+	// Redact both keys when the same code also serves v3 or receives both conventions.
+	for (const key of ['http.url', 'url.full'] as const) {
+		const url = attributes[key]
+		if (typeof url === 'string') {
+			sanitized[key] = withoutQueryOrFragment(url)
+		}
 	}
 	return sanitized
 }

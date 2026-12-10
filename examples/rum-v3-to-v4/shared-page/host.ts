@@ -23,9 +23,11 @@ import { rumConfig } from '../src/config'
 
 // This page's CDN agent owns the global tracer provider. The separately built widget creates spans with it.
 export async function initHost(agent: SplunkOtelWebType) {
+	// Initialize the API 1.10 registry before loading the independently built widget.
+	// Deploy matching API versions and keep the CDN agent as the only provider owner.
+	agent.init(rumConfig())
 	const { configureWidgetDiagnostics, getWidgetTracer } = await import('./widget/tracing')
 	configureWidgetDiagnostics()
-	agent.init(rumConfig())
 	const tracer = getWidgetTracer()
 
 	bindCheckout(() =>

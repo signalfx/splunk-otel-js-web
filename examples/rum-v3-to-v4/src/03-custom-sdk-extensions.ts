@@ -16,7 +16,7 @@
  *
  */
 
-import { type Context, type Link, type SpanAttributes, type SpanKind, trace } from '@opentelemetry/api'
+import { type Attributes, type Context, type Link, type SpanKind, trace } from '@opentelemetry/api'
 import { type ExportResult, ExportResultCode } from '@opentelemetry/core'
 import {
 	BatchSpanProcessor,
@@ -26,10 +26,10 @@ import {
 	type Sampler,
 	SamplingDecision,
 	SimpleSpanProcessor,
-	Span,
+	type Span,
 	type SpanExporter,
 	type SpanProcessor,
-} from '@opentelemetry/sdk-trace-base'
+} from '@opentelemetry/sdk-trace'
 import { SplunkRum } from '@splunk/otel-web'
 
 import { loadCheckout } from './checkout'
@@ -38,7 +38,7 @@ import { rumConfig } from './config'
 // Export only synthetic checkout metadata to the demo app. A production exporter can have its own transport.
 class CheckoutExporter implements SpanExporter {
 	export(spans: ReadableSpan[], done: (result: ExportResult) => void) {
-		const completed = spans.filter((span) => span.instrumentationLibrary.name === 'checkout')
+		const completed = spans.filter((span) => span.instrumentationScope.name === 'checkout')
 		document.body.dataset.checkoutSpanCount = String(completed.length)
 		done({ code: ExportResultCode.SUCCESS })
 	}
@@ -50,13 +50,13 @@ class CheckoutExporter implements SpanExporter {
 
 class CheckoutProcessor implements SpanProcessor {
 	onStart(span: Span, _parent: Context) {
-		if (span instanceof Span && span.instrumentationLibrary.name === 'checkout') {
+		if (span.instrumentationScope.name === 'checkout') {
 			span.setAttribute('checkout.instrumented', true)
 		}
 	}
 
 	onEnd(span: ReadableSpan) {
-		document.body.dataset.lastSpanHasParent = String(Boolean(span.parentSpanId))
+		document.body.dataset.lastSpanHasParent = String(Boolean(span.parentSpanContext?.spanId))
 	}
 
 	forceFlush() {
@@ -81,22 +81,23 @@ const sampler: Sampler = {
 		_traceId: string,
 		_name: string,
 		_kind: SpanKind,
-		attributes: SpanAttributes,
+		attributes: Attributes,
 		_links: Link[],
 	) {
 		const flow = attributes['checkout.flow']
 		return {
-			decision: flow?.toString().startsWith('internal')
-				? SamplingDecision.NOT_RECORD
-				: SamplingDecision.RECORD_AND_SAMPLED,
+			decision:
+				typeof flow === 'string' && flow.startsWith('internal')
+					? SamplingDecision.NOT_RECORD
+					: SamplingDecision.RECORD_AND_SAMPLED,
 		}
 	},
 	toString: () => 'CheckoutSampler',
 }
 
 export function init() {
-	const batch = new BatchSpanProcessor(new CheckoutExporter(), { scheduledDelayMillis: 1000 })
-	const immediate = new SimpleSpanProcessor(new CheckoutExporter())
+	const batch = new BatchSpanProcessor({ exporter: new CheckoutExporter(), scheduledDelayMillis: 1000 })
+	const immediate = new SimpleSpanProcessor({ exporter: new CheckoutExporter() })
 	SplunkRum.init({
 		...rumConfig(),
 		// These are independent examples of built-in processors. Choose one for each destination.

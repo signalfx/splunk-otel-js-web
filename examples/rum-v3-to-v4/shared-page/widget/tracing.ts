@@ -18,8 +18,7 @@
 
 import { diag, DiagConsoleLogger, DiagLogLevel, trace } from '@opentelemetry/api'
 
-// Another bundle on the page may call this before the agent initializes.
-// The v3 agent and widget share API 1.9, so either can create the API registry.
+// Call after the agent initializes. An old API copy can occupy the registry even when it only configures diagnostics.
 export function configureWidgetDiagnostics() {
 	diag.setLogger(new DiagConsoleLogger(), DiagLogLevel.ERROR)
 }

@@ -16,8 +16,10 @@
  *
  */
 
+import { trace } from '@opentelemetry/api'
 import { SplunkRum } from '@splunk/otel-web'
 
+import { loadCheckout } from './checkout'
 import { rumConfig } from './config'
 
 export function init() {
@@ -26,18 +28,23 @@ export function init() {
 		instrumentations: {
 			fetch: {
 				applyCustomAttributesOnSpan(span, _request, response) {
-					if (!(response instanceof Response)) return
-					span.setAttribute('checkout.http_ok', response.ok)
-
-					// The successful body path in the v3 agent hands this hook a separate response clone.
-					if (new URL(response.url).pathname.endsWith('/checkout.json')) {
-						void response.json().then(
-							(body) => span.setAttribute('checkout.result', body?.result === 'accepted' ? 'accepted' : 'unknown'),
-							() => undefined,
-						)
+					// The hook receives the application's response. Read only metadata here.
+					if (response instanceof Response) {
+						span.setAttribute('checkout.http_ok', response.ok)
 					}
 				},
 			},
 		},
 	})
+
+	const tracer = trace.getTracer('checkout')
+	return () =>
+		tracer.startActiveSpan('checkout.submit', async (span) => {
+			try {
+				// The application already reads the body. Attach its result to the checkout span.
+				span.setAttribute('checkout.result', await loadCheckout())
+			} finally {
+				span.end()
+			}
+		})
 }

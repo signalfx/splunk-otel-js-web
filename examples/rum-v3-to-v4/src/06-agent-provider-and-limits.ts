@@ -16,38 +16,35 @@
  *
  */
 
-import { ConsoleSpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { ConsoleSpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace'
 import { SplunkRum } from '@splunk/otel-web'
 
 import { loadCheckout } from './checkout'
 import { rumConfig } from './config'
 
 export function init() {
-	// This browser SDK global provides a fallback for a limit the app does not otherwise set.
-	Object.assign(window, { OTEL_SPAN_EVENT_COUNT_LIMIT: 16 })
+	const extraProcessor = new SimpleSpanProcessor({ exporter: new ConsoleSpanExporter() })
 	SplunkRum.init({
 		...rumConfig(),
+		spanProcessors: [extraProcessor],
 		tracer: {
-			forceFlushTimeoutMillis: 1500,
-			generalLimits: { attributeCountLimit: 64, attributeValueLengthLimit: 128 },
+			// This candidate assumes the agent preserves resource default opt-out as a Splunk option.
 			mergeResourceWithDefaults: false,
-			spanLimits: { attributeCountLimit: 32 },
+			// Fold general limits and browser defaults in. The existing span attribute count takes precedence.
+			spanLimits: { attributeCountLimit: 32, attributeValueLengthLimit: 128, eventCountLimit: 16 },
 		},
 	})
 
-	const extraProcessor = new SimpleSpanProcessor(new ConsoleSpanExporter())
-	const provider = SplunkRum.provider
-	provider?.addSpanProcessor(extraProcessor)
-	const activeProcessor = provider?.getActiveSpanProcessor()
-	document.body.dataset.agentResourceAvailable = String(Boolean(provider?.resource.attributes))
+	document.body.dataset.agentResourceAvailable = String(Boolean(SplunkRum.resource?.attributes))
 
 	return async () => {
 		await loadCheckout()
-		await activeProcessor?.forceFlush()
+		// To flush only the app's destination, call extraProcessor.forceFlush().
+		await flushBeforeNavigation()
 	}
 }
 
 // A separate action can flush the entire provider before a navigation.
 export function flushBeforeNavigation() {
-	return SplunkRum.provider?.forceFlush()
+	return SplunkRum.provider?.forceFlush({ timeoutMillis: 1500 })
 }

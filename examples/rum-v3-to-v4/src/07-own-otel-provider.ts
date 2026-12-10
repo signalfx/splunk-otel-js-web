@@ -16,28 +16,29 @@
  *
  */
 
-import { trace } from '@opentelemetry/api'
+import { context, propagation, trace } from '@opentelemetry/api'
 import { CompositePropagator, W3CBaggagePropagator, W3CTraceContextPropagator } from '@opentelemetry/core'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 import { registerInstrumentations } from '@opentelemetry/instrumentation'
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request'
-import { Resource } from '@opentelemetry/resources'
-import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base'
-import { StackContextManager, WebTracerProvider } from '@opentelemetry/sdk-trace-web'
+import { defaultResource, resourceFromAttributes } from '@opentelemetry/resources'
+import { BatchSpanProcessor, StackContextManager, TracerProvider } from '@opentelemetry/sdk-trace'
 
 import { loadCheckout } from './checkout'
 
 export function init() {
 	const exporter = new OTLPTraceExporter({ url: 'https://collector.example.invalid/v1/traces' })
-	const provider = new WebTracerProvider({
-		resource: new Resource({ 'service.name': 'checkout-example' }),
-		spanProcessors: [new BatchSpanProcessor(exporter, { scheduledDelayMillis: 1000 })],
+	const provider = new TracerProvider({
+		resource: defaultResource().merge(resourceFromAttributes({ 'service.name': 'checkout-example' })),
+		spanProcessors: [new BatchSpanProcessor({ exporter, scheduledDelayMillis: 1000 })],
 	})
 	const propagator = new CompositePropagator({
 		propagators: [new W3CTraceContextPropagator(), new W3CBaggagePropagator()],
 	})
 	// The application owns the globals on this page, so it initializes its own provider.
-	provider.register({ contextManager: new StackContextManager(), propagator })
+	trace.setGlobalTracerProvider(provider)
+	context.setGlobalContextManager(new StackContextManager().enable())
+	propagation.setGlobalPropagator(propagator)
 	registerInstrumentations({ instrumentations: [new XMLHttpRequestInstrumentation()], tracerProvider: provider })
 
 	const tracer = trace.getTracer('checkout')

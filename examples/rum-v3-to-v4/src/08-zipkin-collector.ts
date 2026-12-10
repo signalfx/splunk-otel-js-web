@@ -16,24 +16,26 @@
  *
  */
 
-import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base'
-import { SplunkRum, SplunkZipkinExporter } from '@splunk/otel-web'
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
+import { BatchSpanProcessor } from '@opentelemetry/sdk-trace'
+import { SplunkRum } from '@splunk/otel-web'
 
 import { rumConfig } from './config'
 
-const zipkinEndpoint = 'https://collector.example.invalid/api/v2/spans'
+// Conditional on agent v4 dropping Splunk's Zipkin support. The collector must accept browser OTLP here.
+const otlpEndpoint = 'https://collector.example.invalid/v1/traces'
 
 export function init() {
 	SplunkRum.init({
 		applicationName: 'checkout-example',
-		beaconEndpoint: zipkinEndpoint,
-		exporter: { otlp: false },
+		beaconEndpoint: otlpEndpoint,
+		exporter: { otlp: true },
 	})
 }
 
 export function initWithDirectExporter() {
 	SplunkRum.init({
 		...rumConfig(),
-		spanProcessors: [new BatchSpanProcessor(new SplunkZipkinExporter({ url: zipkinEndpoint }))],
+		spanProcessors: [new BatchSpanProcessor({ exporter: new OTLPTraceExporter({ url: otlpEndpoint }) })],
 	})
 }
