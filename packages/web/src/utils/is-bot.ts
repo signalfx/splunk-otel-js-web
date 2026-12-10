@@ -20,13 +20,22 @@
 
 import { createIsBotFromList, list } from 'isbot'
 
-// Keep synthetic monitoring user agents out of bot detection, as in prior SDK versions.
-const detectBot = createIsBotFromList(list.filter((pattern) => pattern !== 'synthetic'))
+function createBotDetector() {
+	try {
+		// Keep Splunk Synthetics traffic eligible for collection when filtering is enabled.
+		return createIsBotFromList(list.filter((pattern) => pattern !== 'synthetic'))
+	} catch {
+		// Older browsers may reject regular expressions that use lookbehind.
+		return null
+	}
+}
+
+const detectBot = createBotDetector()
 
 export function isBot(userAgent?: string | null): boolean {
 	if (!userAgent) {
 		return false
 	}
 
-	return detectBot(userAgent)
+	return detectBot?.(userAgent) ?? false
 }

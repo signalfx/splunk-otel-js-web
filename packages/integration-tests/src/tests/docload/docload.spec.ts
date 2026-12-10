@@ -98,8 +98,11 @@ test.describe('docload', () => {
 
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'documentLoad').length === 1)
 		const docLoadSpans = recordPage.receivedSpans.filter((span) => span.name === 'documentLoad')
+		const docFetchSpan = recordPage.receivedSpans.find((span) => span.name === 'documentFetch')
 
 		expect(docLoadSpans).toHaveLength(1)
+		expectDefined(docFetchSpan)
+		expect(docFetchSpan.attributes[BROWSER_NAVIGATION_ATTRIBUTES.pctRelevant]).toBeUndefined()
 
 		const resources = ['css-font-img.css', 'splunk-black.png?delay=300', 'iframe.ejs', 'splunk.woff']
 		for (const urlEnd of resources) {
@@ -109,6 +112,7 @@ test.describe('docload', () => {
 
 			expect(resourceSpan, `${urlEnd} span should exist`).toBeDefined()
 			expect(docLoadSpans[0].traceId, `${urlEnd} has correct traceId`).toBe(resourceSpan!.traceId)
+			expect(resourceSpan!.attributes[BROWSER_NAVIGATION_ATTRIBUTES.pctRelevant]).toBeUndefined()
 		}
 
 		const ignoredResources = ['/some-data', '/some-data?delay=1', '/api/v2/spans']
