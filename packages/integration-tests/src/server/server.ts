@@ -97,6 +97,17 @@ fastify.get('/some-data', (request, reply) => {
 	})
 })
 
+fastify.get('/fetch/delayed-body', async (_request, reply) => {
+	reply.hijack()
+	reply.raw.writeHead(200, {
+		'cache-control': 'no-store',
+		'content-type': 'text/plain',
+	})
+	reply.raw.write('first-')
+	await new Promise((resolve) => setTimeout(resolve, 100))
+	reply.raw.end('last')
+})
+
 fastify.get<{
 	Querystring: {
 		noCache?: string
