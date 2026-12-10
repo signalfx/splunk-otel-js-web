@@ -15,19 +15,22 @@
  * limitations under the License.
  *
  */
+
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { ExportedTestSpan } from '@test-utils/test-span.js'
 
 import { test } from '../../utils/test'
 
 const isTestXhrSpan = (span: ExportedTestSpan) =>
-	span.attributes['component'] === 'xml-http-request' &&
-	(String(span.attributes['http.url']).includes('/some-data') ||
-		String(span.attributes['http.url']).includes('/no-server-timings'))
+	span.attributes[RumSemConv.COMPONENT] === 'xml-http-request' &&
+	(String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).includes('/some-data') ||
+		String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).includes('/no-server-timings'))
 
 const isTraceparentXhrSpan = (span: ExportedTestSpan) =>
-	span.attributes['component'] === 'xml-http-request' &&
-	String(span.attributes['http.url']).includes('/echo-traceparent')
+	span.attributes[RumSemConv.COMPONENT] === 'xml-http-request' &&
+	String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).includes('/echo-traceparent')
 
 test.describe('separateTraces configuration', () => {
 	test.describe('XHR with separateTraces: true', () => {
@@ -53,8 +56,8 @@ test.describe('separateTraces configuration', () => {
 				expect(xhrSpan.parentSpanId).toBeUndefined()
 
 				// Verify parent span info is stored as attributes
-				expect(xhrSpan).toHaveSpanAttribute('link.interaction.spanId')
-				expect(xhrSpan).toHaveSpanAttribute('link.interaction.traceId')
+				expect(xhrSpan).toHaveSpanAttribute(RumSemConv.LINK_INTERACTION_SPAN_ID)
+				expect(xhrSpan).toHaveSpanAttribute(RumSemConv.LINK_INTERACTION_TRACE_ID)
 			}
 
 			// Each XHR span should have a unique trace ID
@@ -102,17 +105,19 @@ test.describe('separateTraces configuration', () => {
 			await recordPage.waitForSpans(
 				(spans) =>
 					spans.some((span) => span.name === 'click') &&
-					spans.filter((span) => span.attributes['component'] === 'fetch').length >= 2,
+					spans.filter((span) => span.attributes[RumSemConv.COMPONENT] === 'fetch').length >= 2,
 			)
 
 			const clickSpan = recordPage.receivedSpans.find((span) => span.name === 'click')
-			const fetchSpans = recordPage.receivedSpans.filter((span) => span.attributes['component'] === 'fetch')
+			const fetchSpans = recordPage.receivedSpans.filter(
+				(span) => span.attributes[RumSemConv.COMPONENT] === 'fetch',
+			)
 
 			expect(clickSpan).toBeDefined()
 			expect(fetchSpans.length).toBeGreaterThanOrEqual(2)
 
 			// Click span should exist with user-interaction component
-			expect(clickSpan).toHaveSpanAttribute('component', 'user-interaction')
+			expect(clickSpan).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
 
 			// Each fetch span should have a DIFFERENT trace ID than the click span
 			for (const fetchSpan of fetchSpans) {
@@ -122,8 +127,8 @@ test.describe('separateTraces configuration', () => {
 				expect(fetchSpan.parentSpanId).toBeUndefined()
 
 				// Verify parent span info is stored as attributes
-				expect(fetchSpan).toHaveSpanAttribute('link.interaction.spanId')
-				expect(fetchSpan).toHaveSpanAttribute('link.interaction.traceId')
+				expect(fetchSpan).toHaveSpanAttribute(RumSemConv.LINK_INTERACTION_SPAN_ID)
+				expect(fetchSpan).toHaveSpanAttribute(RumSemConv.LINK_INTERACTION_TRACE_ID)
 			}
 
 			// Each fetch span should have a unique trace ID
@@ -144,11 +149,13 @@ test.describe('separateTraces configuration', () => {
 			await recordPage.waitForSpans(
 				(spans) =>
 					spans.some((span) => span.name === 'click') &&
-					spans.filter((span) => span.attributes['component'] === 'fetch').length >= 2,
+					spans.filter((span) => span.attributes[RumSemConv.COMPONENT] === 'fetch').length >= 2,
 			)
 
 			const clickSpan = recordPage.receivedSpans.find((span) => span.name === 'click')
-			const fetchSpans = recordPage.receivedSpans.filter((span) => span.attributes['component'] === 'fetch')
+			const fetchSpans = recordPage.receivedSpans.filter(
+				(span) => span.attributes[RumSemConv.COMPONENT] === 'fetch',
+			)
 
 			expect(clickSpan).toBeDefined()
 			expect(fetchSpans.length).toBeGreaterThanOrEqual(2)
@@ -188,8 +195,8 @@ test.describe('separateTraces configuration', () => {
 				expect(xhrSpan.parentSpanId).toBeUndefined()
 
 				// Verify parent span info is stored as attributes
-				expect(xhrSpan).toHaveSpanAttribute('link.interaction.spanId')
-				expect(xhrSpan).toHaveSpanAttribute('link.interaction.traceId')
+				expect(xhrSpan).toHaveSpanAttribute(RumSemConv.LINK_INTERACTION_SPAN_ID)
+				expect(xhrSpan).toHaveSpanAttribute(RumSemConv.LINK_INTERACTION_TRACE_ID)
 			}
 
 			expect(recordPage.receivedErrorSpans).toHaveLength(0)

@@ -23,6 +23,7 @@ import {
 	MessagingOperationValues,
 	SemanticAttributes,
 } from '@opentelemetry/semantic-conventions'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { SessionManager } from '../managers'
 import { SplunkOtelWebConfig } from '../types'
@@ -61,9 +62,8 @@ interface SocketIOClient {
 // Aligned with aspecto's server side socket.io instrumentations
 // https://github.com/aspecto-io/opentelemetry-ext-js/blob/d98dabe288b1d95ce7e3d8b9b2ccc3ed02854392/packages/instrumentation-socket.io/src/types.ts#L8
 const SocketIoInstrumentationAttributes = {
-	SOCKET_IO_EVENT_NAME: 'messaging.socket.io.event_name',
-	SOCKET_IO_NAMESPACE: 'messaging.socket.io.namespace',
-	SOCKET_IO_ROOMS: 'messaging.socket.io.rooms',
+	SOCKET_IO_EVENT_NAME: RumSemConv.MESSAGING_SOCKET_IO_EVENT_NAME,
+	SOCKET_IO_NAMESPACE: RumSemConv.MESSAGING_SOCKET_IO_NAMESPACE,
 }
 
 export interface SocketIoClientInstrumentationConfig extends InstrumentationConfig {

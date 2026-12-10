@@ -17,6 +17,9 @@
  */
 
 import { SpanAttributes } from '@opentelemetry/api'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import SplunkRum from '../src'
@@ -42,9 +45,9 @@ describe('SplunkOtelWeb', () => {
 				key1: 'value1',
 			})
 			// Should also include platform attributes
-			expect(globalAttributes).toHaveProperty('user_agent.os.name')
-			expect(globalAttributes).toHaveProperty('user_agent.language')
-			expect(globalAttributes).toHaveProperty('user_agent.original')
+			expect(globalAttributes).toHaveProperty(OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME)
+			expect(globalAttributes).toHaveProperty(RumSemConv.USER_AGENT_LANGUAGE)
+			expect(globalAttributes).toHaveProperty(OtelSemConv.ATTR_USER_AGENT_ORIGINAL)
 		})
 
 		it('should be patchable via setGlobalAttributes and then readable', () => {
@@ -70,9 +73,9 @@ describe('SplunkOtelWeb', () => {
 				key3: 'value3',
 			})
 			// Should also include platform attributes
-			expect(globalAttributes).toHaveProperty('user_agent.os.name')
-			expect(globalAttributes).toHaveProperty('user_agent.language')
-			expect(globalAttributes).toHaveProperty('user_agent.original')
+			expect(globalAttributes).toHaveProperty(OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME)
+			expect(globalAttributes).toHaveProperty(RumSemConv.USER_AGENT_LANGUAGE)
+			expect(globalAttributes).toHaveProperty(OtelSemConv.ATTR_USER_AGENT_ORIGINAL)
 		})
 
 		it('should notify about changes via setGlobalAttributes', () => {
@@ -102,9 +105,9 @@ describe('SplunkOtelWeb', () => {
 				key3: 'value3',
 			})
 			// Should also include platform attributes
-			expect(receivedAttributes).toHaveProperty('user_agent.os.name')
-			expect(receivedAttributes).toHaveProperty('user_agent.language')
-			expect(receivedAttributes).toHaveProperty('user_agent.original')
+			expect(receivedAttributes).toHaveProperty(OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME)
+			expect(receivedAttributes).toHaveProperty(RumSemConv.USER_AGENT_LANGUAGE)
+			expect(receivedAttributes).toHaveProperty(OtelSemConv.ATTR_USER_AGENT_ORIGINAL)
 		})
 	})
 

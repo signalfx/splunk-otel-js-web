@@ -16,6 +16,7 @@
  *
  */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -35,10 +36,10 @@ test.describe('mouse', () => {
 			{ name: 'mousedown', span: mouseDownSpan },
 			{ name: 'mouseup', span: mouseUpSpan },
 		]) {
-			expect(spanData.span).toHaveSpanAttribute('component', 'user-interaction')
-			expect(spanData.span).toHaveSpanAttribute('event_type', spanData.name)
-			expect(spanData.span).toHaveSpanAttribute('target_element', 'BUTTON')
-			expect(spanData.span).toHaveSpanAttribute('target_xpath', '//*[@id="btn1"]')
+			expect(spanData.span).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+			expect(spanData.span).toHaveSpanAttribute(RumSemConv.EVENT_TYPE, spanData.name)
+			expect(spanData.span).toHaveSpanAttribute(RumSemConv.TARGET_ELEMENT, 'BUTTON')
+			expect(spanData.span).toHaveSpanAttribute(RumSemConv.TARGET_XPATH, '//*[@id="btn1"]')
 		}
 
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
@@ -66,10 +67,10 @@ test.describe('mouse', () => {
 		await recordPage.waitForSpans((spans) => spans.some((span) => span.name === 'click'))
 		const clickSpan = recordPage.receivedSpans.find((span) => span.name === 'click')
 
-		expect(clickSpan).toHaveSpanAttribute('component', 'user-interaction')
-		expect(clickSpan).toHaveSpanAttribute('event_type', 'click')
-		expect(clickSpan).toHaveSpanAttribute('target_element', 'BUTTON')
-		expect(clickSpan).toHaveSpanAttribute('target_xpath', '//*[@id="btn1"]')
+		expect(clickSpan).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+		expect(clickSpan).toHaveSpanAttribute(RumSemConv.EVENT_TYPE, 'click')
+		expect(clickSpan).toHaveSpanAttribute(RumSemConv.TARGET_ELEMENT, 'BUTTON')
+		expect(clickSpan).toHaveSpanAttribute(RumSemConv.TARGET_XPATH, '//*[@id="btn1"]')
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
 	})
 
@@ -98,10 +99,10 @@ test.describe('mouse', () => {
 			{ name: 'mousedown', span: mouseDownSpan },
 			{ name: 'mouseup', span: mouseUpSpan },
 		]) {
-			expect(spanData.span).toHaveSpanAttribute('component', 'user-interaction')
-			expect(spanData.span).toHaveSpanAttribute('event_type', spanData.name)
-			expect(spanData.span).toHaveSpanAttribute('target_element', 'rect')
-			expect(spanData.span).toHaveSpanAttribute('target_xpath', '//*[@id="btn-svg-target"]')
+			expect(spanData.span).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+			expect(spanData.span).toHaveSpanAttribute(RumSemConv.EVENT_TYPE, spanData.name)
+			expect(spanData.span).toHaveSpanAttribute(RumSemConv.TARGET_ELEMENT, 'rect')
+			expect(spanData.span).toHaveSpanAttribute(RumSemConv.TARGET_XPATH, '//*[@id="btn-svg-target"]')
 		}
 
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)

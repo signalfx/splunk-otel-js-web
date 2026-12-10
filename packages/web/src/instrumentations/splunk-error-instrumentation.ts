@@ -19,6 +19,9 @@
 import { context, diag, Span } from '@opentelemetry/api'
 import { suppressTracing } from '@opentelemetry/core'
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import * as shimmer from 'shimmer'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
@@ -90,10 +93,10 @@ function parseErrorStack(stack: string): string {
 function addStackIfUseful(span: Span, err: Error) {
 	if (err && err.stack && useful(err.stack)) {
 		// get sourcemap ids and add to span as error.source_map_ids
-		span.setAttribute('error.stack', limitLen(err.stack.toString(), STACK_LIMIT))
+		span.setAttribute(RumSemConv.ERROR_STACK, limitLen(err.stack.toString(), STACK_LIMIT))
 		const sourcemapIds = parseErrorStack(err.stack)
 		if (sourcemapIds) {
-			span.setAttribute('error.source_map_ids', sourcemapIds)
+			span.setAttribute(RumSemConv.ERROR_SOURCE_MAP_IDS, sourcemapIds)
 		}
 	}
 }
@@ -201,13 +204,13 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 
 		this.attachSpanContext(span, err, spanContext)
 
-		span.setAttribute('component', 'error')
-		span.setAttribute('error', true)
+		span.setAttribute(RumSemConv.COMPONENT, 'error')
+		span.setAttribute(RumSemConv.ERROR, true)
 		span.setAttribute(
-			'error.object',
+			RumSemConv.ERROR_OBJECT,
 			useful(err.name) ? err.name : err.constructor && err.constructor.name ? err.constructor.name : 'Error',
 		)
-		span.setAttribute('error.message', limitLen(msg, MESSAGE_LIMIT))
+		span.setAttribute(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, limitLen(msg, MESSAGE_LIMIT))
 		addStackIfUseful(span, err)
 
 		await this.endSpanWithThrottle(span, now)
@@ -233,13 +236,13 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 
 		const { now, span } = this.startErrorSpan(source)
 		this.attachSpanContext(span, ev, spanContext)
-		span.setAttribute('component', 'error')
-		span.setAttribute('error.type', ev.type)
+		span.setAttribute(RumSemConv.COMPONENT, 'error')
+		span.setAttribute(OtelSemConv.ATTR_ERROR_TYPE, ev.type)
 		if (ev.target) {
-			span.setAttribute('target_xpath', getElementXPath(ev.target as Node, true))
+			span.setAttribute(RumSemConv.TARGET_XPATH, getElementXPath(ev.target as Node, true))
 
 			if (isElement(ev.target)) {
-				span.setAttribute('target_element', ev.target.tagName)
+				span.setAttribute(RumSemConv.TARGET_ELEMENT, ev.target.tagName)
 
 				let srcToDisplay = ev.target.getAttribute('src') ?? ''
 				if (srcToDisplay.startsWith('blob://')) {
@@ -251,12 +254,12 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 				}
 
 				if (srcToDisplay) {
-					span.setAttribute('target_src', srcToDisplay)
+					span.setAttribute(RumSemConv.TARGET_SRC, srcToDisplay)
 					srcToDisplay = ` src="${srcToDisplay}"`
 				}
 
 				span.setAttribute(
-					'error.message',
+					OtelIncubatingSemConv.ATTR_ERROR_MESSAGE,
 					`Failed to load <${ev.target.tagName.toLowerCase()}${srcToDisplay} />`,
 				)
 			}
@@ -277,10 +280,10 @@ export class SplunkErrorInstrumentation extends InstrumentationBase {
 
 		const { now, span } = this.startErrorSpan(source)
 		this.attachSpanContext(span, firstError ?? message, spanContext)
-		span.setAttribute('component', 'error')
-		span.setAttribute('error', true)
-		span.setAttribute('error.object', 'String')
-		span.setAttribute('error.message', limitLen(message, MESSAGE_LIMIT))
+		span.setAttribute(RumSemConv.COMPONENT, 'error')
+		span.setAttribute(RumSemConv.ERROR, true)
+		span.setAttribute(RumSemConv.ERROR_OBJECT, 'String')
+		span.setAttribute(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, limitLen(message, MESSAGE_LIMIT))
 		if (firstError) {
 			addStackIfUseful(span, firstError)
 		}

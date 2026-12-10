@@ -393,7 +393,7 @@ export interface SplunkOtelWebConfig {
 	}
 
 	/**
-	 * Sets a value for the 'app.version' attribute
+	 * Sets a value for the app.version attribute
 	 */
 	version?: string
 }

@@ -15,73 +15,81 @@
  * limitations under the License.
  *
  */
+
 import { addHrTimes, millisToHrTime } from '@opentelemetry/core'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { ExportedTestSpan } from '@test-utils/test-span.js'
 
 import { RecordPage } from '../../pages/record-page'
 import { expectDefined, test } from '../../utils/test'
 
 const ATTRIBUTION_TAGS = [
-	'cls.largest_shift_source.current_rect.height',
-	'cls.largest_shift_source.current_rect.width',
-	'cls.largest_shift_source.current_rect.x',
-	'cls.largest_shift_source.current_rect.y',
-	'cls.largest_shift_source.previous_rect.height',
-	'cls.largest_shift_source.previous_rect.width',
-	'cls.largest_shift_source.previous_rect.x',
-	'cls.largest_shift_source.previous_rect.y',
-	'cls.largest_shift_target',
-	'cls.largest_shift_time',
-	'cls.largest_shift_value',
-	'cls.load_state',
-	'fcp.first_byte_to_fcp',
-	'fcp.load_state',
-	'fcp.time_to_first_byte',
-	'http.response.body.size',
-	'http.response.body.uncompressed_size',
-	'http.response.status_code',
-	'inp.input_delay',
-	'inp.interaction_target',
-	'inp.interaction_time',
-	'inp.interaction_type',
-	'inp.load_state',
-	'inp.longest_script.duration',
-	'inp.longest_script.execution_start',
-	'inp.longest_script.invoker',
-	'inp.longest_script.invoker_type',
-	'inp.longest_script_intersecting_duration',
-	'inp.longest_script.pause_duration',
-	'inp.longest_script.source_char_position',
-	'inp.longest_script.source_function_name',
-	'inp.longest_script.source_url',
-	'inp.longest_script.start_time',
-	'inp.longest_script_subpart',
-	'inp.longest_script.window_attribution',
-	'inp.next_paint_time',
-	'inp.presentation_delay',
-	'inp.processing_duration',
-	'inp.total_paint_duration',
-	'inp.total_script_duration',
-	'inp.total_style_and_layout_duration',
-	'inp.total_unattributed_duration',
-	'lcp.element_render_delay',
-	'lcp.resource_load_delay',
-	'lcp.resource_load_duration',
-	'lcp.resource.initiator_type',
-	'lcp.resource.transfer_size',
-	'lcp.target',
-	'lcp.time_to_first_byte',
-	'lcp.url',
-	'network.protocol.name',
-	'ttfb.cache_duration',
-	'ttfb.connection_duration',
-	'ttfb.dns_duration',
-	'ttfb.request_duration',
-	'ttfb.waiting_duration',
+	RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_HEIGHT,
+	RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_WIDTH,
+	RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_X,
+	RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_Y,
+	RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_HEIGHT,
+	RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_WIDTH,
+	RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_X,
+	RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_Y,
+	RumSemConv.CLS_LARGEST_SHIFT_TARGET,
+	RumSemConv.CLS_LARGEST_SHIFT_TIME,
+	RumSemConv.CLS_LARGEST_SHIFT_VALUE,
+	RumSemConv.CLS_LOAD_STATE,
+	RumSemConv.FCP_FIRST_BYTE_TO_FCP,
+	RumSemConv.FCP_LOAD_STATE,
+	RumSemConv.FCP_TIME_TO_FIRST_BYTE,
+	OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_BODY_SIZE,
+	RumSemConv.HTTP_RESPONSE_BODY_UNCOMPRESSED_SIZE,
+	OtelSemConv.ATTR_HTTP_RESPONSE_STATUS_CODE,
+	RumSemConv.INP_INPUT_DELAY,
+	RumSemConv.INP_INTERACTION_TARGET,
+	RumSemConv.INP_INTERACTION_TIME,
+	RumSemConv.INP_INTERACTION_TYPE,
+	RumSemConv.INP_LOAD_STATE,
+	RumSemConv.INP_LONGEST_SCRIPT_DURATION,
+	RumSemConv.INP_LONGEST_SCRIPT_EXECUTION_START,
+	RumSemConv.INP_LONGEST_SCRIPT_INVOKER,
+	RumSemConv.INP_LONGEST_SCRIPT_INVOKER_TYPE,
+	RumSemConv.INP_LONGEST_SCRIPT_INTERSECTING_DURATION,
+	RumSemConv.INP_LONGEST_SCRIPT_PAUSE_DURATION,
+	RumSemConv.INP_LONGEST_SCRIPT_SOURCE_CHAR_POSITION,
+	RumSemConv.INP_LONGEST_SCRIPT_SOURCE_FUNCTION_NAME,
+	RumSemConv.INP_LONGEST_SCRIPT_SOURCE_URL,
+	RumSemConv.INP_LONGEST_SCRIPT_START_TIME,
+	RumSemConv.INP_LONGEST_SCRIPT_SUBPART,
+	RumSemConv.INP_LONGEST_SCRIPT_WINDOW_ATTRIBUTION,
+	RumSemConv.INP_NEXT_PAINT_TIME,
+	RumSemConv.INP_PRESENTATION_DELAY,
+	RumSemConv.INP_PROCESSING_DURATION,
+	RumSemConv.INP_TOTAL_PAINT_DURATION,
+	RumSemConv.INP_TOTAL_SCRIPT_DURATION,
+	RumSemConv.INP_TOTAL_STYLE_AND_LAYOUT_DURATION,
+	RumSemConv.INP_TOTAL_UNATTRIBUTED_DURATION,
+	RumSemConv.LCP_ELEMENT_RENDER_DELAY,
+	RumSemConv.LCP_RESOURCE_LOAD_DELAY,
+	RumSemConv.LCP_RESOURCE_LOAD_DURATION,
+	RumSemConv.LCP_RESOURCE_INITIATOR_TYPE,
+	RumSemConv.LCP_RESOURCE_TRANSFER_SIZE,
+	RumSemConv.LCP_TARGET,
+	RumSemConv.LCP_TIME_TO_FIRST_BYTE,
+	RumSemConv.LCP_URL,
+	OtelSemConv.ATTR_NETWORK_PROTOCOL_NAME,
+	RumSemConv.TTFB_CACHE_DURATION,
+	RumSemConv.TTFB_CONNECTION_DURATION,
+	RumSemConv.TTFB_DNS_DURATION,
+	RumSemConv.TTFB_REQUEST_DURATION,
+	RumSemConv.TTFB_WAITING_DURATION,
 ] as const
 
-const SHARED_WEBVITALS_TAGS = ['webvitals.delta', 'webvitals.metric_id', 'webvitals.navigation_type'] as const
+const SHARED_WEBVITALS_TAGS = [
+	RumSemConv.WEBVITALS_DELTA,
+	RumSemConv.WEBVITALS_METRIC_ID,
+	RumSemConv.WEBVITALS_NAVIGATION_TYPE,
+] as const
 
 type WebVitalsMetricName = 'cls' | 'fcp' | 'inp' | 'lcp' | 'ttfb'
 
@@ -114,9 +122,9 @@ const expectNoAttributionTags = (span: ExportedTestSpan): void => {
 }
 
 const expectSharedWebVitalsTags = (span: ExportedTestSpan): void => {
-	expectStringTag(span, 'webvitals.metric_id')
-	expectNumericTag(span, 'webvitals.delta')
-	expectStringTag(span, 'webvitals.navigation_type')
+	expectStringTag(span, RumSemConv.WEBVITALS_METRIC_ID)
+	expectNumericTag(span, RumSemConv.WEBVITALS_DELTA)
+	expectStringTag(span, RumSemConv.WEBVITALS_NAVIGATION_TYPE)
 }
 
 const expectSafeTarget = (target: unknown): void => {
@@ -215,49 +223,49 @@ test.describe('web vitals', () => {
 		const lcp = expectSingleMetricSpan(recordPage, 'lcp')
 		expectNoLegacyAttributionTags(lcp)
 		expectSharedWebVitalsTags(lcp)
-		expectSafeTarget(lcp.attributes['lcp.target'])
-		expectNumericTag(lcp, 'lcp.time_to_first_byte')
-		expectNumericTag(lcp, 'lcp.resource_load_delay')
-		expectNumericTag(lcp, 'lcp.resource_load_duration')
-		expectNumericTag(lcp, 'lcp.element_render_delay')
+		expectSafeTarget(lcp.attributes[RumSemConv.LCP_TARGET])
+		expectNumericTag(lcp, RumSemConv.LCP_TIME_TO_FIRST_BYTE)
+		expectNumericTag(lcp, RumSemConv.LCP_RESOURCE_LOAD_DELAY)
+		expectNumericTag(lcp, RumSemConv.LCP_RESOURCE_LOAD_DURATION)
+		expectNumericTag(lcp, RumSemConv.LCP_ELEMENT_RENDER_DELAY)
 
 		const cls = expectSingleMetricSpan(recordPage, 'cls')
 		expectNoLegacyAttributionTags(cls)
 		expectSharedWebVitalsTags(cls)
-		expectSafeTarget(cls.attributes['cls.largest_shift_target'])
-		expectNumericTag(cls, 'cls.largest_shift_time')
-		expectNumericTag(cls, 'cls.largest_shift_value')
-		expectStringTag(cls, 'cls.load_state')
-		expectNumericTag(cls, 'cls.largest_shift_source.previous_rect.x')
-		expectNumericTag(cls, 'cls.largest_shift_source.previous_rect.y')
-		expectNumericTag(cls, 'cls.largest_shift_source.previous_rect.width')
-		expectNumericTag(cls, 'cls.largest_shift_source.previous_rect.height')
-		expectNumericTag(cls, 'cls.largest_shift_source.current_rect.x')
-		expectNumericTag(cls, 'cls.largest_shift_source.current_rect.y')
-		expectNumericTag(cls, 'cls.largest_shift_source.current_rect.width')
-		expectNumericTag(cls, 'cls.largest_shift_source.current_rect.height')
+		expectSafeTarget(cls.attributes[RumSemConv.CLS_LARGEST_SHIFT_TARGET])
+		expectNumericTag(cls, RumSemConv.CLS_LARGEST_SHIFT_TIME)
+		expectNumericTag(cls, RumSemConv.CLS_LARGEST_SHIFT_VALUE)
+		expectStringTag(cls, RumSemConv.CLS_LOAD_STATE)
+		expectNumericTag(cls, RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_X)
+		expectNumericTag(cls, RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_Y)
+		expectNumericTag(cls, RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_WIDTH)
+		expectNumericTag(cls, RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_HEIGHT)
+		expectNumericTag(cls, RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_X)
+		expectNumericTag(cls, RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_Y)
+		expectNumericTag(cls, RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_WIDTH)
+		expectNumericTag(cls, RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_HEIGHT)
 
 		const inp = expectSingleMetricSpan(recordPage, 'inp')
 		expectNoLegacyAttributionTags(inp)
 		expectSharedWebVitalsTags(inp)
-		expectSafeTarget(inp.attributes['inp.interaction_target'])
-		expectNumericTag(inp, 'inp.interaction_time')
-		expectStringTag(inp, 'inp.interaction_type')
-		expectNumericTag(inp, 'inp.next_paint_time')
-		expectNumericTag(inp, 'inp.input_delay')
-		expectNumericTag(inp, 'inp.processing_duration')
-		expectNumericTag(inp, 'inp.presentation_delay')
-		expectStringTag(inp, 'inp.load_state')
-		if (inp.attributes['inp.longest_script.source_url'] !== undefined) {
-			expectNumericTag(inp, 'inp.longest_script.duration')
-			expectNumericTag(inp, 'inp.longest_script.execution_start')
-			expectStringTag(inp, 'inp.longest_script.invoker')
-			expectStringTag(inp, 'inp.longest_script.invoker_type')
-			expectNumericTag(inp, 'inp.longest_script.pause_duration')
-			expectNumericTag(inp, 'inp.longest_script.source_char_position')
-			expectStringTag(inp, 'inp.longest_script.source_function_name')
-			expectStringTag(inp, 'inp.longest_script.source_url')
-			expectNumericTag(inp, 'inp.longest_script.start_time')
+		expectSafeTarget(inp.attributes[RumSemConv.INP_INTERACTION_TARGET])
+		expectNumericTag(inp, RumSemConv.INP_INTERACTION_TIME)
+		expectStringTag(inp, RumSemConv.INP_INTERACTION_TYPE)
+		expectNumericTag(inp, RumSemConv.INP_NEXT_PAINT_TIME)
+		expectNumericTag(inp, RumSemConv.INP_INPUT_DELAY)
+		expectNumericTag(inp, RumSemConv.INP_PROCESSING_DURATION)
+		expectNumericTag(inp, RumSemConv.INP_PRESENTATION_DELAY)
+		expectStringTag(inp, RumSemConv.INP_LOAD_STATE)
+		if (inp.attributes[RumSemConv.INP_LONGEST_SCRIPT_SOURCE_URL] !== undefined) {
+			expectNumericTag(inp, RumSemConv.INP_LONGEST_SCRIPT_DURATION)
+			expectNumericTag(inp, RumSemConv.INP_LONGEST_SCRIPT_EXECUTION_START)
+			expectStringTag(inp, RumSemConv.INP_LONGEST_SCRIPT_INVOKER)
+			expectStringTag(inp, RumSemConv.INP_LONGEST_SCRIPT_INVOKER_TYPE)
+			expectNumericTag(inp, RumSemConv.INP_LONGEST_SCRIPT_PAUSE_DURATION)
+			expectNumericTag(inp, RumSemConv.INP_LONGEST_SCRIPT_SOURCE_CHAR_POSITION)
+			expectStringTag(inp, RumSemConv.INP_LONGEST_SCRIPT_SOURCE_FUNCTION_NAME)
+			expectStringTag(inp, RumSemConv.INP_LONGEST_SCRIPT_SOURCE_URL)
+			expectNumericTag(inp, RumSemConv.INP_LONGEST_SCRIPT_START_TIME)
 		}
 
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
@@ -303,18 +311,18 @@ test.describe('web vitals', () => {
 		const fcp = expectSingleMetricSpan(recordPage, 'fcp')
 		expectNoLegacyAttributionTags(fcp)
 		expectSharedWebVitalsTags(fcp)
-		expectNumericTag(fcp, 'fcp.time_to_first_byte')
-		expectNumericTag(fcp, 'fcp.first_byte_to_fcp')
-		expectStringTag(fcp, 'fcp.load_state')
+		expectNumericTag(fcp, RumSemConv.FCP_TIME_TO_FIRST_BYTE)
+		expectNumericTag(fcp, RumSemConv.FCP_FIRST_BYTE_TO_FCP)
+		expectStringTag(fcp, RumSemConv.FCP_LOAD_STATE)
 
 		const ttfb = expectSingleMetricSpan(recordPage, 'ttfb')
 		expectNoLegacyAttributionTags(ttfb)
 		expectSharedWebVitalsTags(ttfb)
-		expectNumericTag(ttfb, 'ttfb.waiting_duration')
-		expectNumericTag(ttfb, 'ttfb.cache_duration')
-		expectNumericTag(ttfb, 'ttfb.dns_duration')
-		expectNumericTag(ttfb, 'ttfb.connection_duration')
-		expectNumericTag(ttfb, 'ttfb.request_duration')
+		expectNumericTag(ttfb, RumSemConv.TTFB_WAITING_DURATION)
+		expectNumericTag(ttfb, RumSemConv.TTFB_CACHE_DURATION)
+		expectNumericTag(ttfb, RumSemConv.TTFB_DNS_DURATION)
+		expectNumericTag(ttfb, RumSemConv.TTFB_CONNECTION_DURATION)
+		expectNumericTag(ttfb, RumSemConv.TTFB_REQUEST_DURATION)
 
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
 	})
@@ -341,9 +349,9 @@ test.describe('web vitals', () => {
 		await expect(recordPage.locator('#p2')).toBeAttached()
 
 		await recordPage.changeVisibilityInTab('hidden')
-		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes['lcp'] !== undefined))
+		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes[RumSemConv.LCP] !== undefined))
 
-		const webvitalsSpan = recordPage.receivedSpans.find((span) => span.attributes['lcp'] !== undefined)
+		const webvitalsSpan = recordPage.receivedSpans.find((span) => span.attributes[RumSemConv.LCP] !== undefined)
 		const docLoadSpan = recordPage.receivedSpans.find((span) => span.name === 'documentLoad')
 
 		expectDefined(webvitalsSpan)
@@ -351,7 +359,7 @@ test.describe('web vitals', () => {
 
 		const expectedStartTime = addHrTimes(docLoadSpan.startTime, millisToHrTime(1))
 		expect(webvitalsSpan.startTime).toEqual(expectedStartTime)
-		expect(webvitalsSpan.attributes['location.href']).toBe(docLoadUrl)
+		expect(webvitalsSpan.attributes[RumSemConv.LOCATION_HREF]).toBe(docLoadUrl)
 	})
 
 	test('webvitals - specific metrics disabled', async ({ browserName, recordPage }) => {
@@ -369,8 +377,8 @@ test.describe('web vitals', () => {
 		await recordPage.changeVisibilityInTab('hidden')
 		await recordPage.waitForTimeoutAndFlushData(1000)
 
-		const lcp = recordPage.receivedSpans.filter((span) => span.attributes['lcp'] !== undefined)
-		const cls = recordPage.receivedSpans.filter((span) => span.attributes['cls'] !== undefined)
+		const lcp = recordPage.receivedSpans.filter((span) => span.attributes[RumSemConv.LCP] !== undefined)
+		const cls = recordPage.receivedSpans.filter((span) => span.attributes[RumSemConv.CLS] !== undefined)
 		const webVitalsSpans = recordPage.receivedSpans.filter((span) => span.name === 'webvitals')
 
 		expect(lcp).toHaveLength(0)

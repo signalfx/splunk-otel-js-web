@@ -15,7 +15,10 @@
  * limitations under the License.
  *
  */
+
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 import { timesMakeSense } from '../../utils/time-make-sense'
@@ -26,22 +29,28 @@ test.describe('fetch', () => {
 
 		await recordPage.waitForSpans(
 			(spans) =>
-				spans.filter((span) => span.attributes['http.url'] === 'http://localhost:3000/some-data').length === 1,
+				spans.filter(
+					(span) =>
+						span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3000/some-data',
+				).length === 1,
 		)
 		const fetchSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data',
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3000/some-data',
 		)
 
 		expect(fetchSpans).toHaveLength(1)
-		expect(fetchSpans[0]).toHaveSpanAttribute('component', 'fetch')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_code', 200)
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_text', 'OK')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.method', 'GET')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.url', 'http://localhost:3000/some-data')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.response_content_length', 49)
+		expect(fetchSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'fetch')
+		expect(fetchSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_STATUS_CODE, 200)
+		expect(fetchSpans[0]).toHaveSpanAttribute(RumSemConv.HTTP_STATUS_TEXT, 'OK')
+		expect(fetchSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_METHOD, 'GET')
+		expect(fetchSpans[0]).toHaveSpanAttribute(
+			OtelIncubatingSemConv.ATTR_HTTP_URL,
+			'http://localhost:3000/some-data',
+		)
+		expect(fetchSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_CONTENT_LENGTH, 49)
 		expect(fetchSpans[0].attributes['browser.resource.cross_origin_timing_restricted']).toBeUndefined()
-		expect(fetchSpans[0]).toHaveSpanAttribute('link.traceId')
-		expect(fetchSpans[0]).toHaveSpanAttribute('link.spanId')
+		expect(fetchSpans[0]).toHaveSpanAttribute(RumSemConv.LINK_TRACE_ID)
+		expect(fetchSpans[0]).toHaveSpanAttribute(RumSemConv.LINK_SPAN_ID)
 
 		timesMakeSense(fetchSpans[0].events, 'domainLookupStart', 'domainLookupEnd')
 		timesMakeSense(fetchSpans[0].events, 'connectStart', 'connectEnd')
@@ -70,7 +79,9 @@ test.describe('fetch', () => {
 		})
 
 		await recordPage.waitForSpans((spans) =>
-			resourceUrls.every((url) => spans.some((span) => span.attributes['http.url'] === url)),
+			resourceUrls.every((url) =>
+				spans.some((span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === url),
+			),
 		)
 		const timingEntries = await recordPage.evaluate(
 			(urls) =>
@@ -89,12 +100,16 @@ test.describe('fetch', () => {
 			resourceUrls,
 		)
 		const resourceSpans = recordPage.receivedSpans.filter((span) =>
-			resourceUrls.includes(String(span.attributes['http.url'])),
+			resourceUrls.includes(String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL])),
 		)
 		expect(resourceSpans).toHaveLength(2)
 
-		const timingRestrictedSpan = resourceSpans.find((span) => span.attributes['http.url'] === resourceUrls[0])
-		const timingExposedSpan = resourceSpans.find((span) => span.attributes['http.url'] === resourceUrls[1])
+		const timingRestrictedSpan = resourceSpans.find(
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === resourceUrls[0],
+		)
+		const timingExposedSpan = resourceSpans.find(
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === resourceUrls[1],
+		)
 		const [restrictedEntry, exposedEntry] = timingEntries
 		expect(restrictedEntry?.requestStart).toBe(0)
 		expect(restrictedEntry?.responseStart).toBe(0)
@@ -135,8 +150,12 @@ test.describe('fetch', () => {
 		})
 		expect(responseType).toBe('opaque')
 
-		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes['http.url'] === opaqueUrl))
-		const opaqueSpan = recordPage.receivedSpans.find((span) => span.attributes['http.url'] === opaqueUrl)
+		await recordPage.waitForSpans((spans) =>
+			spans.some((span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === opaqueUrl),
+		)
+		const opaqueSpan = recordPage.receivedSpans.find(
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === opaqueUrl,
+		)
 		expect(opaqueSpan?.attributes['browser.resource.timing_unavailable_reason']).toBe('opaque_response')
 	})
 
@@ -147,7 +166,7 @@ test.describe('fetch', () => {
 
 		const fetchSpans = recordPage.receivedSpans.filter((span) =>
 			['http://localhost:3000/some-data', 'http://localhost:3000/no-server-timings'].includes(
-				String(span.attributes['http.url']),
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]),
 			),
 		)
 		const guardSpans = recordPage.receivedSpans.filter((span) => span.name === 'guard-span')
@@ -161,7 +180,7 @@ test.describe('fetch', () => {
 		await recordPage.waitForTimeout(1000)
 
 		const xhrSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data',
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3000/some-data',
 		)
 
 		expect(xhrSpans).toHaveLength(0)
@@ -171,7 +190,9 @@ test.describe('fetch', () => {
 		await recordPage.goTo('/fetch/fetch-post.ejs')
 		await recordPage.waitForSpans(
 			(spans) =>
-				spans.filter((span) => span.attributes['http.url'] === 'http://localhost:3000/echo').length === 1,
+				spans.filter(
+					(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3000/echo',
+				).length === 1,
 		)
 
 		const resultElementText = await recordPage.locator('#result').textContent()
@@ -186,19 +207,22 @@ test.describe('fetch', () => {
 		await recordPage.goTo(url.toString())
 		await recordPage.waitForSpans(
 			(spans) =>
-				spans.filter((span) => span.attributes['http.url'] === 'http://localhost:3001/some-data').length === 1,
+				spans.filter(
+					(span) =>
+						span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3001/some-data',
+				).length === 1,
 		)
 
 		const fetchSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3001/some-data',
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3001/some-data',
 		)
 
 		expect(fetchSpans).toHaveLength(1)
-		expect(fetchSpans[0]).toHaveSpanAttribute('component', 'fetch')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_code', 200)
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_text', 'OK')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.method', 'GET')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.host', 'localhost:3001')
+		expect(fetchSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'fetch')
+		expect(fetchSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_STATUS_CODE, 200)
+		expect(fetchSpans[0]).toHaveSpanAttribute(RumSemConv.HTTP_STATUS_TEXT, 'OK')
+		expect(fetchSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_METHOD, 'GET')
+		expect(fetchSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_HOST, 'localhost:3001')
 
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
 	})

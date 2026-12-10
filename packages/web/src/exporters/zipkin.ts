@@ -24,6 +24,8 @@ import {
 	toZipkinSpan,
 } from '@opentelemetry/exporter-zipkin/build/src/transform.js'
 import { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace-base'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { hasToString } from '../types'
 import { limitLen } from '../utils'
@@ -98,7 +100,7 @@ export class SplunkZipkinExporter implements SpanExporter {
 
 	export(spans: ReadableSpan[], resultCallback: (result: ExportResult) => void): void {
 		const spansLength = spans.length
-		spans = spans.filter((span) => Boolean(span.attributes['splunk.rumSessionId']))
+		spans = spans.filter((span) => Boolean(span.attributes[RumSemConv.SPLUNK_RUM_SESSION_ID]))
 
 		if (spans.length !== spansLength) {
 			diag.debug(
@@ -144,10 +146,11 @@ export class SplunkZipkinExporter implements SpanExporter {
 			}
 		}
 		// Remove inaccurate CORS timings
+		// Keep reading legacy http.url spans until the RUM payload schema is migrated to url.full.
 		const zero = performance.timeOrigin * 1000
 		if (
-			span.tags['http.url'] &&
-			!(span.tags['http.url'] as string).startsWith(location.origin) &&
+			span.tags[OtelIncubatingSemConv.ATTR_HTTP_URL] &&
+			!(span.tags[OtelIncubatingSemConv.ATTR_HTTP_URL] as string).startsWith(location.origin) &&
 			span.timestamp > zero &&
 			span.annotations
 		) {

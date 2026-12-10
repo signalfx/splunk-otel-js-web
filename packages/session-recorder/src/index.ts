@@ -18,6 +18,7 @@
 
 import { Attributes, Span, trace, Tracer } from '@opentelemetry/api'
 import type { SplunkOtelWebType } from '@splunk/otel-web'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { JsonObject } from 'type-fest'
 
 import type { LogExporter } from './types'
@@ -113,7 +114,7 @@ enum SpanName {
 // Return span or undefined if session replay should not be recorded
 const createSessionReplaySpanIfAllowed = (spanName: SpanName, sessionId: string | undefined): Span | undefined => {
 	if (!tracer) {
-		tracer = trace.getTracer('splunk.sessionReplay', VERSION)
+		tracer = trace.getTracer(RumSemConv.SPLUNK_SESSION_REPLAY, VERSION)
 	}
 
 	// Check if session is managed by native SDK
@@ -126,7 +127,7 @@ const createSessionReplaySpanIfAllowed = (spanName: SpanName, sessionId: string 
 
 	const now = Date.now()
 	const span = tracer.startSpan(spanName.toString(), { startTime: now })
-	span.setAttribute('splunk.sessionReplay', 'splunk')
+	span.setAttribute(RumSemConv.SPLUNK_SESSION_REPLAY, 'splunk')
 
 	// Check if sampler is ignoring this
 	if (!span.isRecording()) {
@@ -163,10 +164,10 @@ const SplunkRumRecorder = {
 		const getResourceAttributes = () => {
 			const newAttributes: JsonObject = {
 				...attributes,
-				'splunk.rumSessionId': sessionId,
+				[RumSemConv.SPLUNK_RUM_SESSION_ID]: sessionId,
 			}
 			if (anonymousUserId) {
-				newAttributes['user.anonymous_id'] = anonymousUserId
+				newAttributes[RumSemConv.USER_ANONYMOUS_ID] = anonymousUserId
 			}
 
 			return newAttributes
@@ -280,10 +281,11 @@ const SplunkRumRecorder = {
 
 			// Mark recorded session as splunk
 			if (SplunkRum.provider) {
-				SplunkRum.provider.resource.attributes['splunk.sessionReplay'] = 'splunk'
+				SplunkRum.provider.resource.attributes[RumSemConv.SPLUNK_SESSION_REPLAY] = 'splunk'
 
 				if (isFullVersionTagUsed && typeof __COMMIT_HASH__ === 'string' && __COMMIT_HASH__) {
-					SplunkRum.provider.resource.attributes['splunk.rumVersionFullSessionRecorder'] = __COMMIT_HASH__
+					SplunkRum.provider.resource.attributes[RumSemConv.SPLUNK_RUM_VERSION_FULL_SESSION_RECORDER] =
+						__COMMIT_HASH__
 				}
 			}
 

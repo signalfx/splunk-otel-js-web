@@ -15,6 +15,8 @@
  * limitations under the License.
  *
  */
+
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
 
 import { test } from '../../utils/test'
@@ -28,7 +30,7 @@ test.describe('socketio', () => {
 
 		await recordPage.waitForSpans((spans) => spans.some((span) => span.name === 'pong receive'))
 		const socketioSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['messaging.system'] === 'socket.io',
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_MESSAGING_SYSTEM] === 'socket.io',
 		)
 
 		expect(socketioSpans).toHaveLength(3)
@@ -45,7 +47,7 @@ test.describe('socketio', () => {
 
 		await recordPage.waitForSpans((spans) => spans.some((span) => span.name === 'pong receive'))
 		const socketioSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['messaging.system'] === 'socket.io',
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_MESSAGING_SYSTEM] === 'socket.io',
 		)
 
 		expect(socketioSpans).toHaveLength(3)

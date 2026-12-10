@@ -19,6 +19,9 @@
 import * as api from '@opentelemetry/api'
 import { timeInputToHrTime } from '@opentelemetry/core'
 import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { afterEach, assert, beforeEach, describe, expect, it, Mock, vi } from 'vitest'
 
 import { HTTP_TEST_SERVER_URL } from '../../../tests/servers/http-constants'
@@ -31,7 +34,7 @@ const buildDummySpan = ({ attributes = {}, name = '<name>' } = {}) =>
 	({
 		attributes: {
 			...attributes,
-			'splunk.rumSessionId': '000000000',
+			[RumSemConv.SPLUNK_RUM_SESSION_ID]: '000000000',
 		},
 		duration: timeInputToHrTime(1000),
 		events: [] as { name: string; time: api.HrTime }[],
@@ -150,7 +153,7 @@ describe('SplunkZipkinExporter', () => {
 
 		const dummySpan = buildDummySpan({
 			attributes: {
-				'http.url': TEST_IMAGE_URL,
+				[OtelIncubatingSemConv.ATTR_HTTP_URL]: TEST_IMAGE_URL,
 			},
 			name: 'asd',
 		})
@@ -187,7 +190,7 @@ describe('SplunkZipkinExporter', () => {
 
 		const dummySpan = buildDummySpan({
 			attributes: {
-				'http.url': TEST_IMAGE_URL,
+				[OtelIncubatingSemConv.ATTR_HTTP_URL]: TEST_IMAGE_URL,
 			},
 			name: 'asd',
 		})
@@ -197,7 +200,7 @@ describe('SplunkZipkinExporter', () => {
 		const sendXhrArgs = xhrSenderMock.mock.calls[0]
 		const sentSpan = JSON.parse(sendXhrArgs[1])[0]
 
-		expect(sentSpan.tags['service.name']).toBeUndefined()
+		expect(sentSpan.tags[OtelSemConv.ATTR_SERVICE_NAME]).toBeUndefined()
 	})
 
 	it('preserves set service.name', () => {
@@ -208,8 +211,8 @@ describe('SplunkZipkinExporter', () => {
 
 		const dummySpan = buildDummySpan({
 			attributes: {
-				'http.url': TEST_IMAGE_URL,
-				'service.name': 'my-service',
+				[OtelIncubatingSemConv.ATTR_HTTP_URL]: TEST_IMAGE_URL,
+				[OtelSemConv.ATTR_SERVICE_NAME]: 'my-service',
 			},
 			name: 'asd',
 		})
@@ -219,7 +222,7 @@ describe('SplunkZipkinExporter', () => {
 		const sendXhrArgs = xhrSenderMock.mock.calls[0]
 		const sentSpan = JSON.parse(sendXhrArgs[1])[0]
 
-		expect(sentSpan.tags['service.name']).toBe('my-service')
+		expect(sentSpan.tags[OtelSemConv.ATTR_SERVICE_NAME]).toBe('my-service')
 	})
 
 	it('allows hooking into serialization', () => {
@@ -248,10 +251,10 @@ describe('SplunkZipkinExporter', () => {
 		const sentSpan = JSON.parse(sendXhrArgs[1])[0]
 		expect(sentSpan.name).toBe('<name>')
 		expect(sentSpan.tags).toStrictEqual({
-			'key1': 'new value 1',
-			'key2': 'value 2',
-			'key3': 'null',
-			'splunk.rumSessionId': '000000000',
+			key1: 'new value 1',
+			key2: 'value 2',
+			key3: 'null',
+			[RumSemConv.SPLUNK_RUM_SESSION_ID]: '000000000',
 		})
 	})
 })

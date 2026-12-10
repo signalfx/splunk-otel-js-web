@@ -17,6 +17,7 @@
  */
 
 import { Span } from '@opentelemetry/api'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -28,19 +29,19 @@ import {
 
 describe('normalizeDataAttributeName', () => {
 	it('should convert data-test-id to element.dataset.testId', () => {
-		expect(normalizeDataAttributeName('data-test-id')).toBe('element.dataset.testId')
+		expect(normalizeDataAttributeName('data-test-id')).toBe(`${RumSemConv.ELEMENT_DATASET}.testId`)
 	})
 
 	it('should convert data-testid to element.dataset.testid', () => {
-		expect(normalizeDataAttributeName('data-testid')).toBe('element.dataset.testid')
+		expect(normalizeDataAttributeName('data-testid')).toBe(`${RumSemConv.ELEMENT_DATASET}.testid`)
 	})
 
 	it('should handle multiple hyphens', () => {
-		expect(normalizeDataAttributeName('data-my-custom-attr')).toBe('element.dataset.myCustomAttr')
+		expect(normalizeDataAttributeName('data-my-custom-attr')).toBe(`${RumSemConv.ELEMENT_DATASET}.myCustomAttr`)
 	})
 
 	it('should lowercase uppercase characters', () => {
-		expect(normalizeDataAttributeName('data-TestID')).toBe('element.dataset.testid')
+		expect(normalizeDataAttributeName('data-TestID')).toBe(`${RumSemConv.ELEMENT_DATASET}.testid`)
 	})
 })
 
@@ -61,8 +62,8 @@ describe('captureElementDataAttributes', () => {
 
 		captureElementDataAttributes(mockSpan, button, ['data-test-id', 'data-track', 'aria-label', 'id'])
 
-		expect(attributes['element.dataset.testId']).toBe('submit-button')
-		expect(attributes['element.dataset.track']).toBe('purchase')
+		expect(attributes[`${RumSemConv.ELEMENT_DATASET}.testId`]).toBe('submit-button')
+		expect(attributes[`${RumSemConv.ELEMENT_DATASET}.track`]).toBe('purchase')
 		// Non-data attributes should not be captured
 		expect(attributes['aria_label']).toBeUndefined()
 		expect(attributes['id']).toBeUndefined()
@@ -81,7 +82,7 @@ describe('captureElementDataAttributes', () => {
 
 		captureElementDataAttributes(mockSpan, button, ['data-test-id', 'non-existent-attr'])
 
-		expect(attributes['element.dataset.testId']).toBe('my-button')
+		expect(attributes[`${RumSemConv.ELEMENT_DATASET}.testId`]).toBe('my-button')
 		expect(attributes['non-existent-attr']).toBeUndefined()
 	})
 
@@ -130,8 +131,8 @@ describe('captureElementDataAttributes', () => {
 
 		captureElementDataAttributes(mockSpan, button, ['testId', 'userName'])
 
-		expect(attributes['element.dataset.testId']).toBe('submit-button')
-		expect(attributes['element.dataset.userName']).toBe('john')
+		expect(attributes[`${RumSemConv.ELEMENT_DATASET}.testId`]).toBe('submit-button')
+		expect(attributes[`${RumSemConv.ELEMENT_DATASET}.userName`]).toBe('john')
 	})
 
 	it('should accept both camelCase and hyphenated formats in same array', () => {
@@ -148,8 +149,8 @@ describe('captureElementDataAttributes', () => {
 
 		captureElementDataAttributes(mockSpan, button, ['testId', 'data-track'])
 
-		expect(attributes['element.dataset.testId']).toBe('my-id')
-		expect(attributes['element.dataset.track']).toBe('click')
+		expect(attributes[`${RumSemConv.ELEMENT_DATASET}.testId`]).toBe('my-id')
+		expect(attributes[`${RumSemConv.ELEMENT_DATASET}.track`]).toBe('click')
 	})
 })
 

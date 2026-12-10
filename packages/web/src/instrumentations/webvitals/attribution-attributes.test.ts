@@ -16,6 +16,9 @@
  *
  */
 
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	CLSMetricWithAttribution,
@@ -44,18 +47,18 @@ describe('webvitals attribution attribute setters', () => {
 			setCLSAttributionAttributes(span, createCLSMetric(), createAttributionOptions())
 
 			expect(attributes).toEqual({
-				'cls.largest_shift_source.current_rect.height': 45,
-				'cls.largest_shift_source.current_rect.width': 35,
-				'cls.largest_shift_source.current_rect.x': 15,
-				'cls.largest_shift_source.current_rect.y': 25,
-				'cls.largest_shift_source.previous_rect.height': 40,
-				'cls.largest_shift_source.previous_rect.width': 30,
-				'cls.largest_shift_source.previous_rect.x': 10,
-				'cls.largest_shift_source.previous_rect.y': 20,
-				'cls.largest_shift_target': 'main>button',
-				'cls.largest_shift_time': 123,
-				'cls.largest_shift_value': 0.25,
-				'cls.load_state': 'complete',
+				[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_HEIGHT]: 45,
+				[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_WIDTH]: 35,
+				[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_X]: 15,
+				[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_Y]: 25,
+				[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_HEIGHT]: 40,
+				[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_WIDTH]: 30,
+				[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_X]: 10,
+				[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_Y]: 20,
+				[RumSemConv.CLS_LARGEST_SHIFT_TARGET]: 'main>button',
+				[RumSemConv.CLS_LARGEST_SHIFT_TIME]: 123,
+				[RumSemConv.CLS_LARGEST_SHIFT_VALUE]: 0.25,
+				[RumSemConv.CLS_LOAD_STATE]: 'complete',
 			})
 		})
 
@@ -71,9 +74,9 @@ describe('webvitals attribution attribute setters', () => {
 			)
 
 			expect(attributes).toEqual({
-				'cls.largest_shift_time': 123,
-				'cls.largest_shift_value': 0.25,
-				'cls.load_state': 'complete',
+				[RumSemConv.CLS_LARGEST_SHIFT_TIME]: 123,
+				[RumSemConv.CLS_LARGEST_SHIFT_VALUE]: 0.25,
+				[RumSemConv.CLS_LOAD_STATE]: 'complete',
 			})
 		})
 	})
@@ -85,30 +88,30 @@ describe('webvitals attribution attribute setters', () => {
 			setINPAttributionAttributes(span, createINPMetric(), createAttributionOptions())
 
 			expect(attributes).toEqual({
-				'inp.input_delay': 30,
-				'inp.interaction_target': 'main>button',
-				'inp.interaction_time': 100,
-				'inp.interaction_type': 'pointer',
-				'inp.load_state': 'complete',
-				'inp.longest_script_intersecting_duration': 12,
-				'inp.longest_script_subpart': 'script',
-				'inp.longest_script.duration': 50,
-				'inp.longest_script.execution_start': 105,
-				'inp.longest_script.invoker': 'https://example.com/app.js?secret=1#hash',
-				'inp.longest_script.invoker_type': 'event-listener',
-				'inp.longest_script.pause_duration': 3,
-				'inp.longest_script.source_char_position': 42,
-				'inp.longest_script.source_function_name': 'clickHandler',
-				'inp.longest_script.source_url': 'https://example.com/chunk.js?secret=1#hash',
-				'inp.longest_script.start_time': 110,
-				'inp.longest_script.window_attribution': 'self',
-				'inp.next_paint_time': 160,
-				'inp.presentation_delay': 20,
-				'inp.processing_duration': 40,
-				'inp.total_paint_duration': 5,
-				'inp.total_script_duration': 70,
-				'inp.total_style_and_layout_duration': 10,
-				'inp.total_unattributed_duration': 3,
+				[RumSemConv.INP_INPUT_DELAY]: 30,
+				[RumSemConv.INP_INTERACTION_TARGET]: 'main>button',
+				[RumSemConv.INP_INTERACTION_TIME]: 100,
+				[RumSemConv.INP_INTERACTION_TYPE]: 'pointer',
+				[RumSemConv.INP_LOAD_STATE]: 'complete',
+				[RumSemConv.INP_LONGEST_SCRIPT_DURATION]: 50,
+				[RumSemConv.INP_LONGEST_SCRIPT_EXECUTION_START]: 105,
+				[RumSemConv.INP_LONGEST_SCRIPT_INTERSECTING_DURATION]: 12,
+				[RumSemConv.INP_LONGEST_SCRIPT_INVOKER]: 'https://example.com/app.js?secret=1#hash',
+				[RumSemConv.INP_LONGEST_SCRIPT_INVOKER_TYPE]: 'event-listener',
+				[RumSemConv.INP_LONGEST_SCRIPT_PAUSE_DURATION]: 3,
+				[RumSemConv.INP_LONGEST_SCRIPT_SOURCE_CHAR_POSITION]: 42,
+				[RumSemConv.INP_LONGEST_SCRIPT_SOURCE_FUNCTION_NAME]: 'clickHandler',
+				[RumSemConv.INP_LONGEST_SCRIPT_SOURCE_URL]: 'https://example.com/chunk.js?secret=1#hash',
+				[RumSemConv.INP_LONGEST_SCRIPT_START_TIME]: 110,
+				[RumSemConv.INP_LONGEST_SCRIPT_SUBPART]: 'script',
+				[RumSemConv.INP_LONGEST_SCRIPT_WINDOW_ATTRIBUTION]: 'self',
+				[RumSemConv.INP_NEXT_PAINT_TIME]: 160,
+				[RumSemConv.INP_PRESENTATION_DELAY]: 20,
+				[RumSemConv.INP_PROCESSING_DURATION]: 40,
+				[RumSemConv.INP_TOTAL_PAINT_DURATION]: 5,
+				[RumSemConv.INP_TOTAL_SCRIPT_DURATION]: 70,
+				[RumSemConv.INP_TOTAL_STYLE_AND_LAYOUT_DURATION]: 10,
+				[RumSemConv.INP_TOTAL_UNATTRIBUTED_DURATION]: 3,
 			})
 		})
 
@@ -124,17 +127,17 @@ describe('webvitals attribution attribute setters', () => {
 			)
 
 			expect(attributes).toEqual({
-				'inp.input_delay': 30,
-				'inp.interaction_time': 100,
-				'inp.interaction_type': 'pointer',
-				'inp.load_state': 'complete',
-				'inp.next_paint_time': 160,
-				'inp.presentation_delay': 20,
-				'inp.processing_duration': 40,
-				'inp.total_paint_duration': 5,
-				'inp.total_script_duration': 70,
-				'inp.total_style_and_layout_duration': 10,
-				'inp.total_unattributed_duration': 3,
+				[RumSemConv.INP_INPUT_DELAY]: 30,
+				[RumSemConv.INP_INTERACTION_TIME]: 100,
+				[RumSemConv.INP_INTERACTION_TYPE]: 'pointer',
+				[RumSemConv.INP_LOAD_STATE]: 'complete',
+				[RumSemConv.INP_NEXT_PAINT_TIME]: 160,
+				[RumSemConv.INP_PRESENTATION_DELAY]: 20,
+				[RumSemConv.INP_PROCESSING_DURATION]: 40,
+				[RumSemConv.INP_TOTAL_PAINT_DURATION]: 5,
+				[RumSemConv.INP_TOTAL_SCRIPT_DURATION]: 70,
+				[RumSemConv.INP_TOTAL_STYLE_AND_LAYOUT_DURATION]: 10,
+				[RumSemConv.INP_TOTAL_UNATTRIBUTED_DURATION]: 3,
 			})
 		})
 	})
@@ -146,9 +149,9 @@ describe('webvitals attribution attribute setters', () => {
 			setFCPAttributionAttributes(span, createFCPMetric())
 
 			expect(attributes).toEqual({
-				'fcp.first_byte_to_fcp': 90,
-				'fcp.load_state': 'dom-interactive',
-				'fcp.time_to_first_byte': 10,
+				[RumSemConv.FCP_FIRST_BYTE_TO_FCP]: 90,
+				[RumSemConv.FCP_LOAD_STATE]: 'dom-interactive',
+				[RumSemConv.FCP_TIME_TO_FIRST_BYTE]: 10,
 			})
 		})
 	})
@@ -162,18 +165,18 @@ describe('webvitals attribution attribute setters', () => {
 
 			expect(getLCPUrl).toHaveBeenCalledWith(`${TEST_IMAGE_URL}?secret=1`)
 			expect(attributes).toEqual({
-				'http.response.body.size': 2000,
-				'http.response.body.uncompressed_size': 3000,
-				'http.response.status_code': 200,
-				'lcp.element_render_delay': 40,
-				'lcp.resource_load_delay': 20,
-				'lcp.resource_load_duration': 30,
-				'lcp.resource.initiator_type': 'img',
-				'lcp.resource.transfer_size': 1000,
-				'lcp.target': 'main>img',
-				'lcp.time_to_first_byte': 10,
-				'lcp.url': `sanitized:${TEST_IMAGE_URL}?secret=1`,
-				'network.protocol.name': 'h2',
+				[OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_BODY_SIZE]: 2000,
+				[OtelSemConv.ATTR_HTTP_RESPONSE_STATUS_CODE]: 200,
+				[OtelSemConv.ATTR_NETWORK_PROTOCOL_NAME]: 'h2',
+				[RumSemConv.HTTP_RESPONSE_BODY_UNCOMPRESSED_SIZE]: 3000,
+				[RumSemConv.LCP_ELEMENT_RENDER_DELAY]: 40,
+				[RumSemConv.LCP_RESOURCE_INITIATOR_TYPE]: 'img',
+				[RumSemConv.LCP_RESOURCE_LOAD_DELAY]: 20,
+				[RumSemConv.LCP_RESOURCE_LOAD_DURATION]: 30,
+				[RumSemConv.LCP_RESOURCE_TRANSFER_SIZE]: 1000,
+				[RumSemConv.LCP_TARGET]: 'main>img',
+				[RumSemConv.LCP_TIME_TO_FIRST_BYTE]: 10,
+				[RumSemConv.LCP_URL]: `sanitized:${TEST_IMAGE_URL}?secret=1`,
 			})
 		})
 
@@ -198,10 +201,10 @@ describe('webvitals attribution attribute setters', () => {
 
 			expect(getLCPUrl).toHaveBeenCalledWith(`${TEST_IMAGE_URL}?secret=1`)
 			expect(attributes).toEqual({
-				'lcp.element_render_delay': 40,
-				'lcp.resource_load_delay': 20,
-				'lcp.resource_load_duration': 30,
-				'lcp.time_to_first_byte': 10,
+				[RumSemConv.LCP_ELEMENT_RENDER_DELAY]: 40,
+				[RumSemConv.LCP_RESOURCE_LOAD_DELAY]: 20,
+				[RumSemConv.LCP_RESOURCE_LOAD_DURATION]: 30,
+				[RumSemConv.LCP_TIME_TO_FIRST_BYTE]: 10,
 			})
 		})
 	})
@@ -213,11 +216,11 @@ describe('webvitals attribution attribute setters', () => {
 			setTTFBAttributionAttributes(span, createTTFBMetric())
 
 			expect(attributes).toEqual({
-				'ttfb.cache_duration': 20,
-				'ttfb.connection_duration': 40,
-				'ttfb.dns_duration': 30,
-				'ttfb.request_duration': 50,
-				'ttfb.waiting_duration': 10,
+				[RumSemConv.TTFB_CACHE_DURATION]: 20,
+				[RumSemConv.TTFB_CONNECTION_DURATION]: 40,
+				[RumSemConv.TTFB_DNS_DURATION]: 30,
+				[RumSemConv.TTFB_REQUEST_DURATION]: 50,
+				[RumSemConv.TTFB_WAITING_DURATION]: 10,
 			})
 		})
 	})

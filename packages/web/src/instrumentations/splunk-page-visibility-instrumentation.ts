@@ -17,6 +17,7 @@
  */
 
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { SessionManager } from '../managers'
 import { SplunkOtelWebConfig } from '../types'
@@ -70,7 +71,7 @@ export class SplunkPageVisibilityInstrumentation extends InstrumentationBase {
 	private _createSpan(hidden: boolean) {
 		const now = Date.now()
 		const span = this.tracer.startSpan('visibility', { startTime: now })
-		span.setAttribute('hidden', hidden)
+		span.setAttribute(RumSemConv.HIDDEN, hidden)
 		span.end(now)
 	}
 }

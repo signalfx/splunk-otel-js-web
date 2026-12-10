@@ -16,6 +16,7 @@
  *
  */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { generateServerTiming } from '../../server/server-timing'
 import { test } from '../../utils/test'
@@ -33,9 +34,9 @@ test.describe('server-timing', () => {
 		const documentFetchSpans = recordPage.receivedSpans.filter((span) => span.name === 'documentFetch')
 
 		expect(documentFetchSpans).toHaveLength(1)
-		expect(documentFetchSpans[0]).toHaveSpanAttribute('link.traceId', serverTiming.traceId)
-		expect(documentFetchSpans[0]).toHaveSpanAttribute('link.spanId', serverTiming.spanId)
-		expect(documentFetchSpans[0]).toHaveSpanAttribute('location.href', url.toString())
+		expect(documentFetchSpans[0]).toHaveSpanAttribute(RumSemConv.LINK_TRACE_ID, serverTiming.traceId)
+		expect(documentFetchSpans[0]).toHaveSpanAttribute(RumSemConv.LINK_SPAN_ID, serverTiming.spanId)
+		expect(documentFetchSpans[0]).toHaveSpanAttribute(RumSemConv.LOCATION_HREF, url.toString())
 
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
 	})
