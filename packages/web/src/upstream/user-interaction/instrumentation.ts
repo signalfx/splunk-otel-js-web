@@ -18,6 +18,7 @@
 
 import * as api from '@opentelemetry/api'
 import { InstrumentationBase, isWrapped } from '@opentelemetry/instrumentation'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { PrivacyManager } from '../../managers/privacy/privacy-manager'
 import { isNode, SplunkOtelWebConfig } from '../../types'
@@ -406,7 +407,10 @@ export class UserInteractionInstrumentation<
 							(node) => !PrivacyManager.shouldMaskTextNode(node, instrumentation.otelConfig.privacy),
 						)
 
-						span.setAttribute('target_text', textValue || `<${event.target.nodeName.toLowerCase()}>`)
+						span.setAttribute(
+							RumSemConv.TARGET_TEXT,
+							textValue || `<${event.target.nodeName.toLowerCase()}>`,
+						)
 
 						captureElementDataAttributes(
 							span,

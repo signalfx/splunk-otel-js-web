@@ -17,6 +17,7 @@
  */
 
 import { Span } from '@opentelemetry/api'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { FCPMetricWithAttribution } from 'web-vitals/attribution'
 
 import { setNumberAttribute, setStringAttribute } from '../../utils/span-attributes'
@@ -24,7 +25,7 @@ import { setNumberAttribute, setStringAttribute } from '../../utils/span-attribu
 export function setFCPAttributionAttributes(span: Span, metric: FCPMetricWithAttribution): void {
 	const { attribution } = metric
 
-	setNumberAttribute(span, 'fcp.time_to_first_byte', attribution.timeToFirstByte)
-	setNumberAttribute(span, 'fcp.first_byte_to_fcp', attribution.firstByteToFCP)
-	setStringAttribute(span, 'fcp.load_state', attribution.loadState)
+	setNumberAttribute(span, RumSemConv.FCP_TIME_TO_FIRST_BYTE, attribution.timeToFirstByte)
+	setNumberAttribute(span, RumSemConv.FCP_FIRST_BYTE_TO_FCP, attribution.firstByteToFCP)
+	setStringAttribute(span, RumSemConv.FCP_LOAD_STATE, attribution.loadState)
 }

@@ -15,7 +15,9 @@
  * limitations under the License.
  *
  */
+
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -31,12 +33,14 @@ const createTestFn: (params: { expectedTargetText: string; path: string }) => Te
 
 		await recordPage.locator('h1').click()
 
-		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes['event_type'] === 'click'))
+		await recordPage.waitForSpans((spans) =>
+			spans.some((span) => span.attributes[RumSemConv.EVENT_TYPE] === 'click'),
+		)
 
-		const clickSpan = recordPage.receivedSpans.find((span) => span.attributes['event_type'] === 'click')
+		const clickSpan = recordPage.receivedSpans.find((span) => span.attributes[RumSemConv.EVENT_TYPE] === 'click')
 
 		expect(clickSpan).toBeDefined()
-		expect(clickSpan).toHaveSpanAttribute('target_text', expectedTargetText)
+		expect(clickSpan).toHaveSpanAttribute(RumSemConv.TARGET_TEXT, expectedTargetText)
 	}
 
 test.describe('Privacy', () => {

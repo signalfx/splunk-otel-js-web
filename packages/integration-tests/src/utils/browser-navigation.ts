@@ -16,21 +16,22 @@
  *
  */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { ExportedTestSpan } from '@test-utils/test-span.js'
 
 export const BROWSER_NAVIGATION_ATTRIBUTES = {
-	completionSource: 'browser.navigation.page_completion_source',
-	detectedResourceCount: 'browser.navigation.detected_resource_count',
-	lastLoadedResources: 'browser.navigation.last_loaded_resources',
-	loadingResourceCount: 'browser.navigation.loading_resource_count',
-	loadingResourceUrls: 'browser.navigation.loading_resource_urls',
-	longestLoadedResource: 'browser.navigation.longest_loaded_resource',
-	operation: 'browser.navigation.operation',
-	pageCompletionTime: 'browser.navigation.page_completion_time',
-	pageSpanId: 'browser.navigation.page_span_id',
-	pctRelevant: 'browser.navigation.pct_relevant',
-	quietTimerResetCount: 'browser.navigation.quiet_timer_reset_count',
-	status: 'browser.navigation.status',
+	completionSource: RumSemConv.BROWSER_NAVIGATION_PAGE_COMPLETION_SOURCE,
+	detectedResourceCount: RumSemConv.BROWSER_NAVIGATION_DETECTED_RESOURCE_COUNT,
+	lastLoadedResources: RumSemConv.BROWSER_NAVIGATION_LAST_LOADED_RESOURCES,
+	loadingResourceCount: RumSemConv.BROWSER_NAVIGATION_LOADING_RESOURCE_COUNT,
+	loadingResourceUrls: RumSemConv.BROWSER_NAVIGATION_LOADING_RESOURCE_URLS,
+	longestLoadedResource: RumSemConv.BROWSER_NAVIGATION_LONGEST_LOADED_RESOURCE,
+	operation: RumSemConv.BROWSER_NAVIGATION_OPERATION,
+	pageCompletionTime: RumSemConv.BROWSER_NAVIGATION_PAGE_COMPLETION_TIME,
+	pageSpanId: RumSemConv.BROWSER_NAVIGATION_PAGE_SPAN_ID,
+	pctRelevant: RumSemConv.BROWSER_NAVIGATION_PCT_RELEVANT,
+	quietTimerResetCount: RumSemConv.BROWSER_NAVIGATION_QUIET_TIMER_RESET_COUNT,
+	status: RumSemConv.BROWSER_NAVIGATION_STATUS,
 } as const
 
 type BrowserNavigationAttributeExpectations = {

@@ -16,6 +16,7 @@
  *
  */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -30,10 +31,10 @@ test.describe('forms', () => {
 		const submitSpans = recordPage.receivedSpans.filter((span) => span.name === 'submit')
 
 		expect(submitSpans).toHaveLength(1)
-		expect(submitSpans[0]).toHaveSpanAttribute('component', 'user-interaction')
-		expect(submitSpans[0]).toHaveSpanAttribute('event_type', 'submit')
-		expect(submitSpans[0]).toHaveSpanAttribute('target_element', 'FORM')
-		expect(submitSpans[0]).toHaveSpanAttribute('target_xpath', '//*[@id="form1"]')
+		expect(submitSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+		expect(submitSpans[0]).toHaveSpanAttribute(RumSemConv.EVENT_TYPE, 'submit')
+		expect(submitSpans[0]).toHaveSpanAttribute(RumSemConv.TARGET_ELEMENT, 'FORM')
+		expect(submitSpans[0]).toHaveSpanAttribute(RumSemConv.TARGET_XPATH, '//*[@id="form1"]')
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
 	})
 })

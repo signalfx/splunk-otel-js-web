@@ -15,7 +15,9 @@
  * limitations under the License.
  *
  */
+
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -27,7 +29,9 @@ test.describe('synthetics', () => {
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'guard-span').length === 1)
 		const receivedSpans = recordPage.receivedSpans
 
-		expect(receivedSpans.every((span) => span.attributes['Synthetics-RunId'] === syntheticsRunId)).toBeTruthy()
+		expect(
+			receivedSpans.every((span) => span.attributes[RumSemConv.SYNTHETICS_RUN_ID] === syntheticsRunId),
+		).toBeTruthy()
 	})
 
 	test('applies synthetics run id attribute on all spans', async ({ recordPage }) => {
@@ -36,6 +40,6 @@ test.describe('synthetics', () => {
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'guard-span').length === 1)
 		const receivedSpans = recordPage.receivedSpans
 
-		expect(receivedSpans.every((span) => span.attributes['Synthetics-RunId'] === undefined)).toBeTruthy()
+		expect(receivedSpans.every((span) => span.attributes[RumSemConv.SYNTHETICS_RUN_ID] === undefined)).toBeTruthy()
 	})
 })

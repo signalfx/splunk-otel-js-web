@@ -15,7 +15,10 @@
  * limitations under the License.
  *
  */
+
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -28,16 +31,20 @@ test.describe('causality', () => {
 
 		await recordPage.waitForSpans(
 			(spans) =>
-				spans.filter((span) => span.name === 'click' && span.attributes['target_xpath'] === '//*[@id="btn1"]')
-					.length === 1 &&
-				spans.filter((span) => span.attributes['http.url'] === 'http://localhost:3000/some-data').length === 1,
+				spans.filter(
+					(span) => span.name === 'click' && span.attributes[RumSemConv.TARGET_XPATH] === '//*[@id="btn1"]',
+				).length === 1 &&
+				spans.filter(
+					(span) =>
+						span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3000/some-data',
+				).length === 1,
 		)
 
 		const clickSpans = recordPage.receivedSpans.filter(
-			(span) => span.name === 'click' && span.attributes['target_xpath'] === '//*[@id="btn1"]',
+			(span) => span.name === 'click' && span.attributes[RumSemConv.TARGET_XPATH] === '//*[@id="btn1"]',
 		)
 		const fetchSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data',
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3000/some-data',
 		)
 
 		expect(clickSpans).toHaveLength(1)

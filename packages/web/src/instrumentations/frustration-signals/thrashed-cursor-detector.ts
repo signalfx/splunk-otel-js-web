@@ -18,6 +18,7 @@
 
 import { Tracer } from '@opentelemetry/api'
 import { isUrlIgnored } from '@opentelemetry/core'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { SplunkOtelWebConfig } from '../../types'
 import { angleDifference, calculateAngle, distance } from './math-utils'
@@ -536,10 +537,10 @@ export class ThrashedCursorDetector {
 		const endTime = Date.now()
 		const startTime = endTime - this.metricsResult.duration
 		const span = this.tracer.startSpan('frustration', { startTime })
-		span.setAttribute('frustration_type', 'thrash')
-		span.setAttribute('interaction_type', 'cursor')
-		span.setAttribute('component', 'user-interaction')
-		span.setAttribute('thrashing_score', analysis.thrashingScore!)
+		span.setAttribute(RumSemConv.FRUSTRATION_TYPE, 'thrash')
+		span.setAttribute(RumSemConv.INTERACTION_TYPE, 'cursor')
+		span.setAttribute(RumSemConv.COMPONENT, 'user-interaction')
+		span.setAttribute(RumSemConv.THRASHING_SCORE, analysis.thrashingScore!)
 		span.end(endTime)
 	}
 

@@ -20,6 +20,7 @@ import { HrTime, Span } from '@opentelemetry/api'
 import { addHrTimes, hrTimeToMilliseconds, millisToHrTime } from '@opentelemetry/core'
 import { InstrumentationBase } from '@opentelemetry/instrumentation'
 import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import {
 	AttributionReportOpts,
 	INPAttributionReportOpts,
@@ -226,9 +227,9 @@ export class SplunkWebVitalsInstrumentation extends InstrumentationBase<SplunkWe
 			}
 
 			span = this.tracer.startSpan('webvitals', { startTime })
-			const docLoadLocation = docLoadSpan.attributes['location.href']
+			const docLoadLocation = docLoadSpan.attributes[RumSemConv.LOCATION_HREF]
 			if (isString(docLoadLocation)) {
-				setStringAttribute(span, 'location.href', docLoadLocation)
+				setStringAttribute(span, RumSemConv.LOCATION_HREF, docLoadLocation)
 			}
 		} else {
 			span = this.tracer.startSpan('webvitals', { startTime: now })
@@ -236,9 +237,9 @@ export class SplunkWebVitalsInstrumentation extends InstrumentationBase<SplunkWe
 
 		setNumberAttribute(span, name, value)
 		if (isWebVitalsAttributionEnabled(this._config._experimental_attribution)) {
-			setStringAttribute(span, 'webvitals.metric_id', metric.id)
-			setNumberAttribute(span, 'webvitals.delta', metric.delta)
-			setStringAttribute(span, 'webvitals.navigation_type', metric.navigationType)
+			setStringAttribute(span, RumSemConv.WEBVITALS_METRIC_ID, metric.id)
+			setNumberAttribute(span, RumSemConv.WEBVITALS_DELTA, metric.delta)
+			setStringAttribute(span, RumSemConv.WEBVITALS_NAVIGATION_TYPE, metric.navigationType)
 			this.setAttributionAttributes(span, report)
 		}
 

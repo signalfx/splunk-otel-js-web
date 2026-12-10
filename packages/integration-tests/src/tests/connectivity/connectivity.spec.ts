@@ -16,6 +16,7 @@
  *
  */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -48,8 +49,8 @@ test.describe('connectivity', () => {
 		const connectivitySpansAfterOnline = recordPage.receivedSpans.filter((span) => span.name === 'connectivity')
 
 		expect(connectivitySpansAfterOnline).toHaveLength(2)
-		expect(connectivitySpansAfterOnline[0]).toHaveSpanAttribute('online', false)
-		expect(connectivitySpansAfterOnline[1]).toHaveSpanAttribute('online', true)
+		expect(connectivitySpansAfterOnline[0]).toHaveSpanAttribute(RumSemConv.ONLINE, false)
+		expect(connectivitySpansAfterOnline[1]).toHaveSpanAttribute(RumSemConv.ONLINE, true)
 
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
 
@@ -60,8 +61,8 @@ test.describe('connectivity', () => {
 		const allConnectivitySpans = recordPage.receivedSpans.filter((span) => span.name === 'connectivity')
 
 		expect(allConnectivitySpans).toHaveLength(4)
-		expect(allConnectivitySpans[2]).toHaveSpanAttribute('online', false)
-		expect(allConnectivitySpans[3]).toHaveSpanAttribute('online', true)
+		expect(allConnectivitySpans[2]).toHaveSpanAttribute(RumSemConv.ONLINE, false)
+		expect(allConnectivitySpans[3]).toHaveSpanAttribute(RumSemConv.ONLINE, true)
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
 	})
 })

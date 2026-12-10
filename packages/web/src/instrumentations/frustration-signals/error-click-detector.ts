@@ -19,6 +19,8 @@
 import { Link, Tracer } from '@opentelemetry/api'
 import { hrTimeToMilliseconds, isUrlIgnored } from '@opentelemetry/core'
 import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { isString, SplunkOtelWebConfig } from '../../types'
 
@@ -142,17 +144,17 @@ export class ErrorClickDetector {
 		const links: Link[] = [{ context: errorSpan.spanContext() }, { context: clickSpan.spanContext() }]
 
 		const span = this.tracer.startSpan('frustration', { links, startTime: click.startTimeMs })
-		span.setAttribute('frustration_type', 'error')
-		span.setAttribute('interaction_type', 'click')
-		span.setAttribute('component', 'user-interaction')
-		const targetXpath = clickSpan.attributes['target_xpath']
+		span.setAttribute(RumSemConv.FRUSTRATION_TYPE, 'error')
+		span.setAttribute(RumSemConv.INTERACTION_TYPE, 'click')
+		span.setAttribute(RumSemConv.COMPONENT, 'user-interaction')
+		const targetXpath = clickSpan.attributes[RumSemConv.TARGET_XPATH]
 		if (isString(targetXpath)) {
-			span.setAttribute('target_xpath', targetXpath)
+			span.setAttribute(RumSemConv.TARGET_XPATH, targetXpath)
 		}
 
-		const targetText = clickSpan.attributes['target_text']
+		const targetText = clickSpan.attributes[RumSemConv.TARGET_TEXT]
 		if (isString(targetText)) {
-			span.setAttribute('target_text', targetText)
+			span.setAttribute(RumSemConv.TARGET_TEXT, targetText)
 		}
 
 		for (const [key, value] of Object.entries(clickSpan.attributes)) {
@@ -161,26 +163,26 @@ export class ErrorClickDetector {
 			}
 		}
 
-		const errorMessage = errorSpan.attributes['error.message']
+		const errorMessage = errorSpan.attributes[OtelIncubatingSemConv.ATTR_ERROR_MESSAGE]
 		if (isString(errorMessage)) {
-			span.setAttribute('error.message', errorMessage)
+			span.setAttribute(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, errorMessage)
 		}
 
-		const errorObject = errorSpan.attributes['error.object']
+		const errorObject = errorSpan.attributes[RumSemConv.ERROR_OBJECT]
 		if (isString(errorObject)) {
-			span.setAttribute('error.object', errorObject)
+			span.setAttribute(RumSemConv.ERROR_OBJECT, errorObject)
 		}
 
-		span.setAttribute('error.source', errorSpan.name)
+		span.setAttribute(RumSemConv.ERROR_SOURCE, errorSpan.name)
 
-		span.setAttribute('error.span_id', errorSpan.spanContext().spanId)
-		span.setAttribute('click.span_id', clickSpan.spanContext().spanId)
+		span.setAttribute(RumSemConv.ERROR_SPAN_ID, errorSpan.spanContext().spanId)
+		span.setAttribute(RumSemConv.CLICK_SPAN_ID, clickSpan.spanContext().spanId)
 
 		span.end(click.endTimeMs)
 	}
 
 	private onClickSpan(span: ReadableSpan): void {
-		if (span.attributes['event_type'] !== 'click') {
+		if (span.attributes[RumSemConv.EVENT_TYPE] !== 'click') {
 			return
 		}
 

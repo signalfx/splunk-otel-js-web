@@ -15,8 +15,12 @@
  * limitations under the License.
  *
  */
+
 import { SpanStatusCode } from '@opentelemetry/api'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { ExportedTestSpan } from '@test-utils/test-span.js'
 
 import { BROWSER_NAVIGATION_ATTRIBUTES } from '../../utils/browser-navigation'
@@ -34,24 +38,31 @@ test.describe('errors', () => {
 				spans.some(
 					(span) =>
 						span.name === 'resourceFetch' &&
-						String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+						String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('/nonexistent.png'),
 				),
 		)
 		const errorSpans = recordPage.receivedSpans.filter((span) => span.name === 'eventListener.error')
 		const resourceSpans = recordPage.receivedSpans.filter(
-			(span) => span.name === 'resourceFetch' && String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+			(span) =>
+				span.name === 'resourceFetch' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('/nonexistent.png'),
 		)
 
 		expect(errorSpans).toHaveLength(1)
-		expect(errorSpans[0]).toHaveSpanAttribute('component', 'error')
-		expect(errorSpans[0]).toHaveSpanAttribute('error.type', 'error')
-		expect(errorSpans[0]).toHaveSpanAttribute('target_element', 'IMG')
-		expect(errorSpans[0]).toHaveSpanAttribute('target_xpath', '//html/body/img')
-		expect(errorSpans[0]).toHaveSpanAttributeEndingWith('target_src', '/nonexistent.png')
-		expect(errorSpans[0]).toHaveSpanAttribute('error.message', 'Failed to load <img src="/nonexistent.png" />')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'error')
+		expect(errorSpans[0]).toHaveSpanAttribute(OtelSemConv.ATTR_ERROR_TYPE, 'error')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.TARGET_ELEMENT, 'IMG')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.TARGET_XPATH, '//html/body/img')
+		expect(errorSpans[0]).toHaveSpanAttributeEndingWith(RumSemConv.TARGET_SRC, '/nonexistent.png')
+		expect(errorSpans[0]).toHaveSpanAttribute(
+			OtelIncubatingSemConv.ATTR_ERROR_MESSAGE,
+			'Failed to load <img src="/nonexistent.png" />',
+		)
 		expect(resourceSpans.length).toBeGreaterThanOrEqual(1)
 		if (browserName !== 'webkit') {
-			expect(Number.parseInt(String(resourceSpans[0].attributes['http.status_code']))).toBe(404)
+			expect(
+				Number.parseInt(String(resourceSpans[0].attributes[OtelIncubatingSemConv.ATTR_HTTP_STATUS_CODE])),
+			).toBe(404)
 			expect(resourceSpans[0].status.code).toBe(SpanStatusCode.ERROR)
 		}
 	})
@@ -64,20 +75,25 @@ test.describe('errors', () => {
 		await recordPage.waitForSpans((spans) =>
 			spans.some(
 				(span) =>
-					span.name === 'resourceFetch' && String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+					span.name === 'resourceFetch' &&
+					String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('/nonexistent.png'),
 			),
 		)
 		await recordPage.waitForTimeoutAndFlushData(500)
 
 		const errorSpans = recordPage.receivedSpans.filter((span) => span.name === 'eventListener.error')
 		const resourceSpans = recordPage.receivedSpans.filter(
-			(span) => span.name === 'resourceFetch' && String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+			(span) =>
+				span.name === 'resourceFetch' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('/nonexistent.png'),
 		)
 
 		expect(errorSpans).toHaveLength(0)
 		expect(resourceSpans.length).toBeGreaterThanOrEqual(1)
 		if (browserName !== 'webkit') {
-			expect(Number.parseInt(String(resourceSpans[0].attributes['http.status_code']))).toBe(404)
+			expect(
+				Number.parseInt(String(resourceSpans[0].attributes[OtelIncubatingSemConv.ATTR_HTTP_STATUS_CODE])),
+			).toBe(404)
 			expect(resourceSpans[0].status.code).toBe(SpanStatusCode.ERROR)
 		}
 	})
@@ -89,9 +105,9 @@ test.describe('errors', () => {
 
 		expect(errorSpans).toHaveLength(1)
 
-		expect(errorSpans[0]).toHaveSpanAttribute('component', 'error')
-		expect(errorSpans[0]).toHaveSpanAttribute('error', true)
-		expect(errorSpans[0]).toHaveSpanAttribute('error.object', 'SyntaxError')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'error')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR, true)
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR_OBJECT, 'SyntaxError')
 
 		const errorMessageMap = {
 			chromium: "Unexpected token ';'",
@@ -99,7 +115,10 @@ test.describe('errors', () => {
 			webkit: "Unexpected token ';'",
 		}
 
-		expect(errorSpans[0]).toHaveSpanAttribute('error.message', errorMessageMap[browserName])
+		expect(errorSpans[0]).toHaveSpanAttribute(
+			OtelIncubatingSemConv.ATTR_ERROR_MESSAGE,
+			errorMessageMap[browserName],
+		)
 	})
 
 	test('JS unhandled error', async ({ browserName, recordPage }) => {
@@ -109,9 +128,9 @@ test.describe('errors', () => {
 
 		expect(errorSpans).toHaveLength(1)
 
-		expect(errorSpans[0]).toHaveSpanAttribute('component', 'error')
-		expect(errorSpans[0]).toHaveSpanAttribute('error', true)
-		expect(errorSpans[0]).toHaveSpanAttribute('error.object', 'TypeError')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'error')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR, true)
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR_OBJECT, 'TypeError')
 		expect(errorSpans[0]).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.operation, 'documentLoad')
 
 		const errorMessageMap = {
@@ -120,7 +139,10 @@ test.describe('errors', () => {
 			webkit: "null is not an object (evaluating 'test.prop1 = true')",
 		}
 
-		expect(errorSpans[0]).toHaveSpanAttribute('error.message', errorMessageMap[browserName])
+		expect(errorSpans[0]).toHaveSpanAttribute(
+			OtelIncubatingSemConv.ATTR_ERROR_MESSAGE,
+			errorMessageMap[browserName],
+		)
 	})
 
 	test('unhandled promise rejection', async ({ recordPage }) => {
@@ -131,10 +153,10 @@ test.describe('errors', () => {
 		const errorSpans = recordPage.receivedSpans.filter((span) => span.name === 'unhandledrejection')
 
 		expect(errorSpans).toHaveLength(1)
-		expect(errorSpans[0]).toHaveSpanAttribute('component', 'error')
-		expect(errorSpans[0]).toHaveSpanAttribute('error', true)
-		expect(errorSpans[0]).toHaveSpanAttribute('error.object', 'String')
-		expect(errorSpans[0]).toHaveSpanAttribute('error.message', 'rejection-value')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'error')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR, true)
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR_OBJECT, 'String')
+		expect(errorSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, 'rejection-value')
 	})
 
 	test('manual console.error', async ({ browserName, recordPage }) => {
@@ -143,9 +165,9 @@ test.describe('errors', () => {
 		const errorSpans = recordPage.receivedSpans.filter((span) => span.name === 'console.error')
 
 		expect(errorSpans).toHaveLength(1)
-		expect(errorSpans[0]).toHaveSpanAttribute('component', 'error')
-		expect(errorSpans[0]).toHaveSpanAttribute('error', true)
-		expect(errorSpans[0]).toHaveSpanAttribute('error.object', 'TypeError')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'error')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR, true)
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR_OBJECT, 'TypeError')
 		expect(errorSpans[0]).toNotHaveSpanAttribute('splunkContext')
 		expect(errorSpans[0]).toHaveSpanAttribute('errorValueString', 'errorValue')
 		expect(errorSpans[0]).toHaveSpanAttribute('errorValueNumber', 123)
@@ -156,7 +178,10 @@ test.describe('errors', () => {
 			webkit: "null is not an object (evaluating 'someNull.anyField = 'value'')",
 		}
 
-		expect(errorSpans[0]).toHaveSpanAttribute('error.message', errorMessageMap[browserName])
+		expect(errorSpans[0]).toHaveSpanAttribute(
+			OtelIncubatingSemConv.ATTR_ERROR_MESSAGE,
+			errorMessageMap[browserName],
+		)
 	})
 
 	test('SplunkRum.reportError', async ({ browserName, recordPage }) => {
@@ -168,9 +193,9 @@ test.describe('errors', () => {
 		const errorSpans = recordPage.receivedSpans.filter((span) => span.name === 'SplunkRum.reportError')
 
 		expect(errorSpans).toHaveLength(1)
-		expect(errorSpans[0]).toHaveSpanAttribute('component', 'error')
-		expect(errorSpans[0]).toHaveSpanAttribute('error', true)
-		expect(errorSpans[0]).toHaveSpanAttribute('error.object', 'TypeError')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'error')
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR, true)
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR_OBJECT, 'TypeError')
 		expect(errorSpans[0]).toNotHaveSpanAttribute('splunkContext')
 		expect(errorSpans[0]).toHaveSpanAttribute('errorValueString', 'errorValueContext')
 		expect(errorSpans[0]).toHaveSpanAttribute('errorValueNumber', 321)
@@ -181,7 +206,7 @@ test.describe('errors', () => {
 			webkit: "null is not an object (evaluating 'someNull.anyField = 'value'')",
 		}
 
-		expect(errorSpans[0]).toHaveSpanAttribute('error.message', errorMessages[browserName])
+		expect(errorSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, errorMessages[browserName])
 
 		const errorStackMap = {
 			chromium: `TypeError: Cannot set properties of null (setting 'anyField')\n    at ${url}:78:25`,
@@ -189,7 +214,7 @@ test.describe('errors', () => {
 			webkit: `global code@${url}:78:15`,
 		}
 
-		expect(errorSpans[0]).toHaveSpanAttribute('error.stack', errorStackMap[browserName])
+		expect(errorSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR_STACK, errorStackMap[browserName])
 	})
 
 	test('pre-load errors reference the pageLoad span', async ({ recordPage }) => {
@@ -220,7 +245,7 @@ test.describe('errors', () => {
 				spans.some(
 					(span) =>
 						span.name === 'SplunkRum.reportError' &&
-						span.attributes['error.message'] === 'delayed init page span test',
+						span.attributes[OtelIncubatingSemConv.ATTR_ERROR_MESSAGE] === 'delayed init page span test',
 				),
 		)
 
@@ -229,7 +254,7 @@ test.describe('errors', () => {
 		const errorSpan = recordPage.receivedSpans.find(
 			(span) =>
 				span.name === 'SplunkRum.reportError' &&
-				span.attributes['error.message'] === 'delayed init page span test',
+				span.attributes[OtelIncubatingSemConv.ATTR_ERROR_MESSAGE] === 'delayed init page span test',
 		)
 
 		expect(readyStateAtInit).toBe('complete')
@@ -251,7 +276,7 @@ test.describe('errors', () => {
 			spans.some(
 				(span) =>
 					span.name === 'SplunkRum.reportError' &&
-					span.attributes['error.message'] === 'document load page span test',
+					span.attributes[OtelIncubatingSemConv.ATTR_ERROR_MESSAGE] === 'document load page span test',
 			),
 		)
 
@@ -259,7 +284,7 @@ test.describe('errors', () => {
 		const errorSpan = recordPage.receivedSpans.find(
 			(span) =>
 				span.name === 'SplunkRum.reportError' &&
-				span.attributes['error.message'] === 'document load page span test',
+				span.attributes[OtelIncubatingSemConv.ATTR_ERROR_MESSAGE] === 'document load page span test',
 		)
 
 		expectDefined(pageLoadSpan)
@@ -284,10 +309,10 @@ test.describe('errors', () => {
 		const errorSpans = recordPage.receivedSpans.filter((span) => span.name === 'onerror')
 
 		expect(errorSpans).toHaveLength(1)
-		expect(errorSpans[0]).toHaveSpanAttribute('error.message', 'Error from script1.js')
-		expect(errorSpans[0]).toHaveSpanAttributeContaining('error.source_map_ids', 'script1.min.js')
+		expect(errorSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, 'Error from script1.js')
+		expect(errorSpans[0]).toHaveSpanAttributeContaining(RumSemConv.ERROR_SOURCE_MAP_IDS, 'script1.min.js')
 		expect(errorSpans[0]).toHaveSpanAttributeContaining(
-			'error.source_map_ids',
+			RumSemConv.ERROR_SOURCE_MAP_IDS,
 			'9663c60664c425cef3b141c167e9b324240ce10ae488726293892b7130266a6b',
 		)
 
@@ -296,10 +321,10 @@ test.describe('errors', () => {
 		const errorSpans2 = recordPage.receivedSpans.filter((span) => span.name === 'onerror')
 
 		expect(errorSpans2).toHaveLength(2)
-		expect(errorSpans2[1]).toHaveSpanAttribute('error.message', 'Error from script2.js')
-		expect(errorSpans2[1]).toHaveSpanAttributeContaining('error.source_map_ids', 'script2.min.js')
+		expect(errorSpans2[1]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, 'Error from script2.js')
+		expect(errorSpans2[1]).toHaveSpanAttributeContaining(RumSemConv.ERROR_SOURCE_MAP_IDS, 'script2.min.js')
 		expect(errorSpans2[1]).toHaveSpanAttributeContaining(
-			'error.source_map_ids',
+			RumSemConv.ERROR_SOURCE_MAP_IDS,
 			'9793573cdc2ab308a0b1996bea14253ec8832bc036210475ded0813cafa27066',
 		)
 
@@ -308,13 +333,16 @@ test.describe('errors', () => {
 		const errorSpans3 = recordPage.receivedSpans.filter((span) => span.name === 'onerror')
 
 		expect(errorSpans3).toHaveLength(3)
-		expect(errorSpans3[2]).toHaveSpanAttributeContaining('error.message', 'thisFunctionDoesNotExist')
 		expect(errorSpans3[2]).toHaveSpanAttributeContaining(
-			'error.source_map_ids',
+			OtelIncubatingSemConv.ATTR_ERROR_MESSAGE,
+			'thisFunctionDoesNotExist',
+		)
+		expect(errorSpans3[2]).toHaveSpanAttributeContaining(
+			RumSemConv.ERROR_SOURCE_MAP_IDS,
 			'http://localhost:3000/build-plugins-test-project-artifacts/webpack-config-devtool-source-map-js/main.js',
 		)
 		expect(errorSpans3[2]).toHaveSpanAttributeContaining(
-			'error.source_map_ids',
+			RumSemConv.ERROR_SOURCE_MAP_IDS,
 			'2899acdb-3e6b-b5bd-66c7-59949666821b',
 		)
 	})
@@ -331,7 +359,7 @@ test.describe('errors', () => {
 	test('throttling error spans', async ({ recordPage }) => {
 		await recordPage.goTo('/errors/views/throttling.ejs')
 		await recordPage.waitForTimeoutAndFlushData(1500)
-		const errorSpans = recordPage.receivedSpans.filter((span) => span.attributes['component'] === 'error')
+		const errorSpans = recordPage.receivedSpans.filter((span) => span.attributes[RumSemConv.COMPONENT] === 'error')
 		const groupedSpans: ExportedTestSpan[][] = Object.values(
 			errorSpans.reduce(
 				(acc, span) => {

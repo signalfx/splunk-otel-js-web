@@ -22,6 +22,7 @@ import {
 	type ReadableSpan,
 	SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace-base'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NavigationMetricsManager } from '../managers'
@@ -185,7 +186,7 @@ describe('SplunkBlockingElementInstrumentation', () => {
 
 		const finishedSpans = getFinishedSpans()
 		expect(finishedSpans).toHaveLength(1)
-		expect(finishedSpans[0].attributes['browser.element.selector']).toBe(`${SELECTOR},${OTHER_SELECTOR}`)
+		expect(finishedSpans[0].attributes[RumSemConv.BROWSER_ELEMENT_SELECTOR]).toBe(`${SELECTOR},${OTHER_SELECTOR}`)
 	})
 
 	it('keeps the span open when an element drops one of two matched selectors but still matches the other', async () => {
@@ -224,7 +225,7 @@ describe('SplunkBlockingElementInstrumentation', () => {
 			expect(getFinishedSpans()).toHaveLength(1)
 		})
 		const [span] = getFinishedSpans()
-		expect(span.attributes['browser.element.completion']).toBe('completed')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('completed')
 	})
 
 	it('keeps one continuous span when an element swaps from one matched selector directly to another', async () => {
@@ -265,8 +266,8 @@ describe('SplunkBlockingElementInstrumentation', () => {
 			expect(getFinishedSpans()).toHaveLength(1)
 		})
 		const [span] = getFinishedSpans()
-		expect(span.attributes['browser.element.completion']).toBe('completed')
-		expect(span.attributes['browser.element.selector']).toBe(`${SELECTOR},${OTHER_SELECTOR}`)
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('completed')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_SELECTOR]).toBe(`${SELECTOR},${OTHER_SELECTOR}`)
 	})
 
 	it('does not open a second span for a still-visible element that already timed out, but does after it fully disappears and reappears', async () => {
@@ -292,7 +293,7 @@ describe('SplunkBlockingElementInstrumentation', () => {
 
 			vi.advanceTimersByTime(5000)
 			expect(getFinishedSpans()).toHaveLength(1)
-			expect(getFinishedSpans()[0].attributes['browser.element.completion']).toBe('timeout')
+			expect(getFinishedSpans()[0].attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('timeout')
 
 			// Still visible, now also matches OTHER_SELECTOR — must not look like a brand-new element.
 			element.dataset.loading = ''
@@ -337,7 +338,7 @@ describe('SplunkBlockingElementInstrumentation', () => {
 			expect(getFinishedSpans()).toHaveLength(1)
 		})
 		const [span] = getFinishedSpans()
-		expect(span.attributes['browser.element.completion']).toBe('completed')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('completed')
 	})
 
 	it('tracks a dynamically added visible element after enable()', async () => {
@@ -376,9 +377,9 @@ describe('SplunkBlockingElementInstrumentation', () => {
 
 		const finishedSpans = getFinishedSpans()
 		expect(finishedSpans).toHaveLength(2)
-		expect(finishedSpans.every((span) => span.attributes['browser.element.completion'] === 'interrupted')).toBe(
-			true,
-		)
+		expect(
+			finishedSpans.every((span) => span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION] === 'interrupted'),
+		).toBe(true)
 	})
 
 	it('does not observe further DOM mutations after disable', async () => {
@@ -424,7 +425,7 @@ describe('SplunkBlockingElementInstrumentation', () => {
 		await vi.waitFor(() => {
 			expect(getFinishedSpans()).toHaveLength(1)
 		})
-		expect(getFinishedSpans()[0].attributes['browser.element.completion']).toBe('completed')
+		expect(getFinishedSpans()[0].attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('completed')
 	})
 
 	describe('pagehide', () => {
@@ -447,7 +448,7 @@ describe('SplunkBlockingElementInstrumentation', () => {
 
 			const finishedSpans = getFinishedSpans()
 			expect(finishedSpans).toHaveLength(1)
-			expect(finishedSpans[0].attributes['browser.element.completion']).toBe('interrupted')
+			expect(finishedSpans[0].attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('interrupted')
 
 			// The observer subscription must survive pagehide (unlike disable()), so a subsequent
 			// mutation on the still-live page still gets tracked — e.g. a bfcache-restored page.
@@ -510,9 +511,9 @@ describe('SplunkBlockingElementInstrumentation', () => {
 
 			const finishedSpans = getFinishedSpans()
 			expect(finishedSpans).toHaveLength(2)
-			expect(finishedSpans.every((span) => span.attributes['browser.element.completion'] === 'interrupted')).toBe(
-				true,
-			)
+			expect(
+				finishedSpans.every((span) => span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION] === 'interrupted'),
+			).toBe(true)
 		})
 
 		it('resyncs and reopens a span on pageshow after a bfcache restore for an element still visible throughout', () => {
@@ -630,7 +631,7 @@ describe('SplunkBlockingElementInstrumentation', () => {
 			void navigationMetricsManager.waitForPageLoad({ startTime: performance.now() })
 
 			const [span] = getFinishedSpans()
-			expect(span.attributes['browser.element.completion']).toBe('completed')
+			expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('completed')
 		})
 
 		it('keeps a span open across a route change when the selector remains configured', async () => {
@@ -705,8 +706,8 @@ describe('SplunkBlockingElementInstrumentation', () => {
 			})
 
 			const [span] = getFinishedSpans()
-			expect(span.attributes['browser.element.completion']).toBe('completed')
-			expect(span.attributes['browser.element.selector']).toBe(`${SELECTOR},${OTHER_SELECTOR}`)
+			expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('completed')
+			expect(span.attributes[RumSemConv.BROWSER_ELEMENT_SELECTOR]).toBe(`${SELECTOR},${OTHER_SELECTOR}`)
 		})
 
 		it('starts tracking a selector newly enabled by a route change', () => {
@@ -805,7 +806,7 @@ describe('SplunkBlockingElementInstrumentation', () => {
 			void navigationMetricsManager.waitForPageLoad({ startTime: performance.now() })
 
 			const [span] = getFinishedSpans()
-			expect(span.attributes['browser.element.completion']).toBe('completed')
+			expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('completed')
 		})
 	})
 
@@ -825,7 +826,7 @@ describe('SplunkBlockingElementInstrumentation', () => {
 			instrumentation.interruptForHidden()
 
 			const [span] = getFinishedSpans()
-			expect(span.attributes['browser.element.completion']).toBe('visibility_hidden')
+			expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('visibility_hidden')
 			// @ts-expect-error elementSpanTracker is private. We use it for testing.
 			expect(instrumentation.elementSpanTracker.openCount).toBe(0)
 		})

@@ -16,6 +16,7 @@
  *
  */
 
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { describe, expect, it } from 'vitest'
 
 import { createSpanMock } from '../../../tests/utils/span-mock'
@@ -25,19 +26,37 @@ describe('webvitals span attribute helpers', () => {
 	it('expands layout shift rectangles into prefixed attributes', () => {
 		const { attributes, span } = createSpanMock()
 
-		setRectAttributes(span, 'cls.largest_shift_source.current_rect', {
-			height: 40,
-			width: 30,
-			x: 10,
-			y: 20,
-		})
-		setRectAttributes(span, 'cls.largest_shift_source.previous_rect', undefined)
+		setRectAttributes(
+			span,
+			{
+				height: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_HEIGHT,
+				width: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_WIDTH,
+				x: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_X,
+				y: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_Y,
+			},
+			{
+				height: 40,
+				width: 30,
+				x: 10,
+				y: 20,
+			},
+		)
+		setRectAttributes(
+			span,
+			{
+				height: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_HEIGHT,
+				width: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_WIDTH,
+				x: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_X,
+				y: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_Y,
+			},
+			undefined,
+		)
 
 		expect(attributes).toEqual({
-			'cls.largest_shift_source.current_rect.height': 40,
-			'cls.largest_shift_source.current_rect.width': 30,
-			'cls.largest_shift_source.current_rect.x': 10,
-			'cls.largest_shift_source.current_rect.y': 20,
+			[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_HEIGHT]: 40,
+			[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_WIDTH]: 30,
+			[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_X]: 10,
+			[RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_Y]: 20,
 		})
 	})
 })

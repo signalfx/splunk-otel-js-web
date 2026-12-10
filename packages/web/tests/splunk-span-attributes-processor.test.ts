@@ -22,6 +22,7 @@ import {
 	InMemorySpanExporter,
 	SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace-base'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { describe, expect, it } from 'vitest'
 
 import { NavigationMetricsManager, SessionManager, StorageManager, UserManager } from '../src/managers'
@@ -72,12 +73,12 @@ describe('SplunkSpanAttributesProcessor', () => {
 			const processor = new SpanAttributesProcessor(sessionManager, userManager, {}, true, false)
 			const { exporter, provider, tracer } = createTestTracer(processor)
 			const span = tracer.startSpan('captured-route', {
-				attributes: { 'location.href': 'https://example.com/captured-route' },
+				attributes: { [RumSemConv.LOCATION_HREF]: 'https://example.com/captured-route' },
 			})
 			span.end()
 			await provider.forceFlush()
 
-			expect(exporter.getFinishedSpans()[0].attributes['location.href']).toBe(
+			expect(exporter.getFinishedSpans()[0].attributes[RumSemConv.LOCATION_HREF]).toBe(
 				'https://example.com/captured-route',
 			)
 		})
