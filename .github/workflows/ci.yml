@@ -20,6 +20,9 @@ jobs:
             - name: Setup
               uses: ./.github/actions/setup
 
+            - name: Check generated semantic conventions
+              run: pnpm run semconv:check
+
             - run: pnpm run version:check
 
             - name: Size check
