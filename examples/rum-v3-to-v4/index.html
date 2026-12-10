@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Checkout telemetry examples</title>
+	</head>
+	<body>
+		<h1>Checkout telemetry examples</h1>
+		<p>Choose one tracing setup per page load.</p>
+		<ul>
+			<li><a href="./cdn.html">CDN install</a></li>
+			<li><a href="?scenario=agent">npm agent</a> and <a href="?scenario=replay">optional replay</a></li>
+			<li><a href="?scenario=manual">Manual spans and public RUM API</a></li>
+			<li><a href="?scenario=extensions">Custom processors, exporter, sampler and IDs</a></li>
+			<li><a href="?scenario=redaction">URL redaction before export</a></li>
+			<li><a href="?scenario=fetch">Fetch hook</a></li>
+			<li><a href="?scenario=limits">Provider access and limits</a></li>
+			<li><a href="?scenario=standalone">Application owned OTel</a></li>
+			<li><a href="?scenario=collector">Custom collector</a> and <a href="?scenario=exporter">direct exporter</a></li>
+			<li><a href="./shared-page/">CDN agent with an npm widget</a></li>
+		</ul>
+		<button id="checkout" disabled>Simulate checkout</button>
+		<output id="status" aria-live="polite">Choose a tracing setup.</output>
+		<script type="module" src="./src/app.ts"></script>
+	</body>
+</html>

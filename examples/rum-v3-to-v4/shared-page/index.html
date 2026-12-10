@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Checkout with a separately built widget</title>
+		<script
+			crossorigin="anonymous"
+			src="https://cdn.observability.splunkcloud.com/o11y-gdi-rum/v3/splunk-otel-web.js"
+		></script>
+	</head>
+	<body>
+		<h1>Checkout with a separately built widget</h1>
+		<button id="checkout" disabled>Simulate checkout</button>
+		<output id="status" aria-live="polite"></output>
+		<script type="module" src="./host.ts"></script>
+	</body>
+</html>
