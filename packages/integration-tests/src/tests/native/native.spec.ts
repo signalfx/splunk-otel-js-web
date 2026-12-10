@@ -15,7 +15,9 @@
  * limitations under the License.
  *
  */
+
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -28,7 +30,7 @@ test.describe('external', () => {
 
 		expect(
 			receivedSpans.every(
-				(span) => span.attributes['splunk.rumSessionId'] === '12341234123412341234123412341234',
+				(span) => span.attributes[RumSemConv.SPLUNK_RUM_SESSION_ID] === '12341234123412341234123412341234',
 			),
 		).toBe(true)
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)

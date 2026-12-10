@@ -18,6 +18,7 @@
 
 import { diag, Span, trace, Tracer, TracerProvider } from '@opentelemetry/api'
 import { addHrTimes, isUrlIgnored, millisToHrTime, timeInputToHrTime } from '@opentelemetry/core'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
 import {
@@ -210,9 +211,9 @@ export class SplunkUserInteractionInstrumentation extends UserInteractionInstrum
 			},
 			startTime: spanStartTime,
 		})
-		span.setAttribute('component', this.moduleName)
-		span.setAttribute('location.href', newHref)
-		span.setAttribute('prev.href', oldHref)
+		span.setAttribute(RumSemConv.COMPONENT, this.moduleName)
+		span.setAttribute(RumSemConv.LOCATION_HREF, newHref)
+		span.setAttribute(RumSemConv.PREV_HREF, oldHref)
 		navigationVisibilityRecorder.startCapture(
 			span,
 			span,

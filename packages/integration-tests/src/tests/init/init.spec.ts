@@ -15,7 +15,26 @@
  * limitations under the License.
  *
  */
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+/**
+ *
+ * Copyright 2020-2026 Splunk Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 import { VERSION } from '../../version'
@@ -37,8 +56,8 @@ test.describe('init', () => {
 
 		expect(documentLoadSpans).toHaveLength(1)
 
-		expect(documentLoadSpans[0]).toHaveSpanAttribute('app', 'custom-app')
-		expect(documentLoadSpans[0]).toHaveSpanAttribute('environment', 'custom-environment')
+		expect(documentLoadSpans[0]).toHaveSpanAttribute(RumSemConv.APP, 'custom-app')
+		expect(documentLoadSpans[0]).toHaveSpanAttribute(RumSemConv.ENVIRONMENT, 'custom-environment')
 		expect(documentLoadSpans[0]).toHaveSpanAttribute('key1', 'value1')
 		expect(documentLoadSpans[0]).toHaveSpanAttribute('key2', 'value2')
 
@@ -49,7 +68,7 @@ test.describe('init', () => {
 
 		expect(attributeSetSpans).toHaveLength(1)
 
-		expect(attributeSetSpans[0]).toHaveSpanAttribute('environment', 'custom-environment')
+		expect(attributeSetSpans[0]).toHaveSpanAttribute(RumSemConv.ENVIRONMENT, 'custom-environment')
 		expect(attributeSetSpans[0]).toHaveSpanAttribute('key1', 'newvalue1')
 		expect(attributeSetSpans[0]).toHaveSpanAttribute('key2', 'value2')
 
@@ -95,12 +114,12 @@ test.describe('init', () => {
 		const documentLoadSpans = recordPage.receivedSpans.filter((span) => span.name === 'documentLoad')
 		expect(documentLoadSpans).toHaveLength(1)
 
-		expect(documentLoadSpans[0]).toHaveSpanAttribute('app', 'custom-app')
-		expect(documentLoadSpans[0]).toHaveSpanAttribute('environment', 'custom-environment')
-		expect(documentLoadSpans[0]).toHaveSpanAttribute('telemetry.sdk.name', '@splunk/otel-web')
-		expect(documentLoadSpans[0]).toHaveSpanAttribute('telemetry.sdk.language', 'webjs')
-		expect(documentLoadSpans[0]).toHaveSpanAttribute('telemetry.sdk.version', VERSION)
-		expect(documentLoadSpans[0]).toHaveSpanAttribute('splunk.rumVersion', VERSION)
+		expect(documentLoadSpans[0]).toHaveSpanAttribute(RumSemConv.APP, 'custom-app')
+		expect(documentLoadSpans[0]).toHaveSpanAttribute(RumSemConv.ENVIRONMENT, 'custom-environment')
+		expect(documentLoadSpans[0]).toHaveSpanAttribute(OtelSemConv.ATTR_TELEMETRY_SDK_NAME, '@splunk/otel-web')
+		expect(documentLoadSpans[0]).toHaveSpanAttribute(OtelSemConv.ATTR_TELEMETRY_SDK_LANGUAGE, 'webjs')
+		expect(documentLoadSpans[0]).toHaveSpanAttribute(OtelSemConv.ATTR_TELEMETRY_SDK_VERSION, VERSION)
+		expect(documentLoadSpans[0]).toHaveSpanAttribute(RumSemConv.SPLUNK_RUM_VERSION, VERSION)
 	})
 
 	test('session.start span is emitted for new sessions', async ({ recordPage }) => {
@@ -113,7 +132,7 @@ test.describe('init', () => {
 		expect(sessionStartSpans).toHaveLength(1)
 
 		// Verify the span has a session ID
-		expect(sessionStartSpans[0]).toHaveSpanAttribute('splunk.rumSessionId')
+		expect(sessionStartSpans[0]).toHaveSpanAttribute(RumSemConv.SPLUNK_RUM_SESSION_ID)
 
 		// Clear received spans
 		recordPage.clearReceivedSpans()

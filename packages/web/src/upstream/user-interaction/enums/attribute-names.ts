@@ -16,10 +16,13 @@
  *
  */
 
-export enum AttributeNames {
-	EVENT_TYPE = 'event_type',
-	TARGET_ELEMENT = 'target_element',
-	TARGET_INTERACTIVE = 'target_interactive',
-	TARGET_XPATH = 'target_xpath',
-	HTTP_URL = 'http.url',
-}
+export const AttributeNames = {
+	EVENT_TYPE: RumSemConv.EVENT_TYPE,
+	// Preserve the existing RUM attribute name while the payload contract migrates from http.url to url.full.
+	HTTP_URL: OtelIncubatingSemConv.ATTR_HTTP_URL,
+	TARGET_ELEMENT: RumSemConv.TARGET_ELEMENT,
+	TARGET_INTERACTIVE: RumSemConv.TARGET_INTERACTIVE,
+	TARGET_XPATH: RumSemConv.TARGET_XPATH,
+} as const
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'

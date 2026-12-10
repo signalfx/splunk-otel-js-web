@@ -17,6 +17,7 @@
  */
 
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
 import { setBrowserNavigationPageAttributes } from '../managers/navigation-metrics-manager/navigation-relevance'
@@ -26,6 +27,12 @@ import { isLoafInstrumentationEnabled, isLongAnimationFrameSupported } from './l
 
 const LONGTASK_PERFORMANCE_TYPE = 'longtask'
 const MODULE_NAME = 'splunk-longtask'
+
+const getIndexedAttributeKey = (attributeKey: string, attribution: any, index: number) => {
+	const prefixLength = RumSemConv.LONGTASK_ATTRIBUTION_NAME.lastIndexOf('.')
+	const prefix = attributeKey.slice(0, prefixLength)
+	return attribution > 1 ? `${prefix}[${index}]${attributeKey.slice(prefixLength)}` : attributeKey
+}
 
 /**
  * @deprecated Prefer SplunkLongAnimationFrameInstrumentation via `instrumentations.loaf`.
@@ -77,24 +84,47 @@ export class SplunkLongTaskInstrumentation extends InstrumentationBase {
 			startTime: entry.startTime,
 		})
 
-		span.setAttribute('component', MODULE_NAME)
+		span.setAttribute(RumSemConv.COMPONENT, MODULE_NAME)
 		setBrowserNavigationPageAttributes(span, this.navigationMetricsManager, entry.startTime)
-		span.setAttribute('longtask.name', entry.name)
-		span.setAttribute('longtask.entry_type', entry.entryType)
-		span.setAttribute('longtask.duration', entry.duration)
+		span.setAttribute(RumSemConv.LONGTASK_NAME, entry.name)
+		span.setAttribute(RumSemConv.LONGTASK_ENTRY_TYPE, entry.entryType)
+		span.setAttribute(RumSemConv.LONGTASK_DURATION, entry.duration)
 
 		const attributionList = (entry as any).attribution
 		if (Array.isArray(attributionList)) {
 			attributionList.forEach((attribution, index) => {
-				const prefix = attribution > 1 ? `longtask.attribution[${index}]` : 'longtask.attribution'
-				span.setAttribute(`${prefix}.name`, attribution.name)
-				span.setAttribute(`${prefix}.entry_type`, attribution.entryType)
-				span.setAttribute(`${prefix}.start_time`, attribution.startTime)
-				span.setAttribute(`${prefix}.duration`, attribution.duration)
-				span.setAttribute(`${prefix}.container_type`, attribution.containerType)
-				span.setAttribute(`${prefix}.container_src`, attribution.containerSrc)
-				span.setAttribute(`${prefix}.container_id`, attribution.containerId)
-				span.setAttribute(`${prefix}.container_name`, attribution.containerName)
+				span.setAttribute(
+					getIndexedAttributeKey(RumSemConv.LONGTASK_ATTRIBUTION_NAME, attribution, index),
+					attribution.name,
+				)
+				span.setAttribute(
+					getIndexedAttributeKey(RumSemConv.LONGTASK_ATTRIBUTION_ENTRY_TYPE, attribution, index),
+					attribution.entryType,
+				)
+				span.setAttribute(
+					getIndexedAttributeKey(RumSemConv.LONGTASK_ATTRIBUTION_START_TIME, attribution, index),
+					attribution.startTime,
+				)
+				span.setAttribute(
+					getIndexedAttributeKey(RumSemConv.LONGTASK_ATTRIBUTION_DURATION, attribution, index),
+					attribution.duration,
+				)
+				span.setAttribute(
+					getIndexedAttributeKey(RumSemConv.LONGTASK_ATTRIBUTION_CONTAINER_TYPE, attribution, index),
+					attribution.containerType,
+				)
+				span.setAttribute(
+					getIndexedAttributeKey(RumSemConv.LONGTASK_ATTRIBUTION_CONTAINER_SRC, attribution, index),
+					attribution.containerSrc,
+				)
+				span.setAttribute(
+					getIndexedAttributeKey(RumSemConv.LONGTASK_ATTRIBUTION_CONTAINER_ID, attribution, index),
+					attribution.containerId,
+				)
+				span.setAttribute(
+					getIndexedAttributeKey(RumSemConv.LONGTASK_ATTRIBUTION_CONTAINER_NAME, attribution, index),
+					attribution.containerName,
+				)
 			})
 		}
 

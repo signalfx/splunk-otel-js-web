@@ -16,6 +16,7 @@
  *
  */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -28,9 +29,9 @@ test.describe('keyboard', () => {
 		await recordPage.waitForSpans((spans) => spans.some((span) => span.name === 'keydown'))
 		const keydownSpan = recordPage.receivedSpans.find((span) => span.name === 'keydown')
 
-		expect(keydownSpan).toHaveSpanAttribute('component', 'user-interaction')
-		expect(keydownSpan).toHaveSpanAttribute('event_type', 'keydown')
-		expect(keydownSpan).toHaveSpanAttribute('target_element', 'BODY')
-		expect(keydownSpan).toHaveSpanAttribute('target_xpath', '//html/body')
+		expect(keydownSpan).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+		expect(keydownSpan).toHaveSpanAttribute(RumSemConv.EVENT_TYPE, 'keydown')
+		expect(keydownSpan).toHaveSpanAttribute(RumSemConv.TARGET_ELEMENT, 'BODY')
+		expect(keydownSpan).toHaveSpanAttribute(RumSemConv.TARGET_XPATH, '//html/body')
 	})
 })

@@ -16,6 +16,7 @@
  *
  */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import type { RecordPage } from '../../pages/record-page'
 
@@ -28,16 +29,16 @@ async function expectConfiguredDataAttributes(path: string, recordPage: RecordPa
 	await recordPage.waitForSpans((spans) => spans.some((span) => span.name === 'click'))
 	const clickSpan = recordPage.receivedSpans.find((span) => span.name === 'click')
 
-	expect(clickSpan).toHaveSpanAttribute('component', 'user-interaction')
-	expect(clickSpan).toHaveSpanAttribute('event_type', 'click')
+	expect(clickSpan).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+	expect(clickSpan).toHaveSpanAttribute(RumSemConv.EVENT_TYPE, 'click')
 
 	// Verify configured data attributes are captured (normalized to element.dataset.camelCase format)
 	// 'data-testid' (hyphenated config) -> element.dataset.testid
-	expect(clickSpan).toHaveSpanAttribute('element.dataset.testid', 'submit-button')
+	expect(clickSpan).toHaveSpanAttribute(`${RumSemConv.ELEMENT_DATASET}.testid`, 'submit-button')
 	// 'track' (camelCase config) -> looks up data-track -> element.dataset.track
-	expect(clickSpan).toHaveSpanAttribute('element.dataset.track', 'purchase')
+	expect(clickSpan).toHaveSpanAttribute(`${RumSemConv.ELEMENT_DATASET}.track`, 'purchase')
 	// 'userName' (camelCase config) -> looks up data-user-name -> element.dataset.userName
-	expect(clickSpan).toHaveSpanAttribute('element.dataset.userName', 'john-doe')
+	expect(clickSpan).toHaveSpanAttribute(`${RumSemConv.ELEMENT_DATASET}.userName`, 'john-doe')
 
 	// Non-data attributes should not be captured
 	expect(clickSpan).toNotHaveSpanAttribute('aria-label')

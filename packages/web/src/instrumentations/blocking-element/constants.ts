@@ -19,12 +19,12 @@
 export const BLOCKING_ELEMENT_MODULE_NAME = 'splunk-blocking-element'
 export const BLOCKING_ELEMENT_SPAN_NAME = 'blockingElement'
 
-export const BROWSER_ELEMENT_SELECTOR_ATTRIBUTE = 'browser.element.selector'
-export const BROWSER_ELEMENT_ID_ATTRIBUTE = 'browser.element.id'
-export const BROWSER_ELEMENT_CLASS_ATTRIBUTE = 'browser.element.class'
-export const BROWSER_ELEMENT_TAG_ATTRIBUTE = 'browser.element.tag'
-export const BROWSER_ELEMENT_XPATH_ATTRIBUTE = 'browser.element.xpath'
-export const BROWSER_ELEMENT_COMPLETION_ATTRIBUTE = 'browser.element.completion'
+export const BROWSER_ELEMENT_SELECTOR_ATTRIBUTE = RumSemConv.BROWSER_ELEMENT_SELECTOR
+export const BROWSER_ELEMENT_ID_ATTRIBUTE = RumSemConv.BROWSER_ELEMENT_ID
+export const BROWSER_ELEMENT_CLASS_ATTRIBUTE = RumSemConv.BROWSER_ELEMENT_CLASS
+export const BROWSER_ELEMENT_TAG_ATTRIBUTE = RumSemConv.BROWSER_ELEMENT_TAG
+export const BROWSER_ELEMENT_XPATH_ATTRIBUTE = RumSemConv.BROWSER_ELEMENT_XPATH
+export const BROWSER_ELEMENT_COMPLETION_ATTRIBUTE = RumSemConv.BROWSER_ELEMENT_COMPLETION
 export const BROWSER_ELEMENT_COMPLETION_COMPLETED = 'completed'
 export const BROWSER_ELEMENT_COMPLETION_INTERRUPTED = 'interrupted'
 export const BROWSER_ELEMENT_COMPLETION_TIMEOUT = 'timeout'
@@ -36,3 +36,4 @@ export const MAX_OPEN_ELEMENT_SPANS = 1000
 
 /** Default for maxElementSpanDuration: forcibly ends a span open this long with completion="timeout". */
 export const DEFAULT_MAX_ELEMENT_SPAN_DURATION = 180_000
+import * as RumSemConv from '@splunk/rum-semantic-conventions'

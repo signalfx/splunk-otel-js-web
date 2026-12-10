@@ -17,6 +17,9 @@
  */
 
 import { Span } from '@opentelemetry/api'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { expectDefined } from '@test-utils/assertions'
 import { describe, expect, it, vi } from 'vitest'
 import { LCPMetricWithAttribution } from 'web-vitals/attribution'
@@ -122,11 +125,11 @@ describe('webvitals attribution helpers', () => {
 		} as PerformanceResourceTiming & { responseStatus: number })
 
 		expect(attributes).toEqual({
-			'http.response.body.size': 1000,
-			'http.response.body.uncompressed_size': 2000,
-			'http.response.status_code': 200,
-			'lcp.resource.initiator_type': 'img',
-			'network.protocol.name': 'h2',
+			[OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_BODY_SIZE]: 1000,
+			[OtelSemConv.ATTR_HTTP_RESPONSE_STATUS_CODE]: 200,
+			[OtelSemConv.ATTR_NETWORK_PROTOCOL_NAME]: 'h2',
+			[RumSemConv.HTTP_RESPONSE_BODY_UNCOMPRESSED_SIZE]: 2000,
+			[RumSemConv.LCP_RESOURCE_INITIATOR_TYPE]: 'img',
 		})
 	})
 
@@ -150,16 +153,16 @@ describe('webvitals attribution helpers', () => {
 
 		expect(span.end).toHaveBeenCalled()
 		expect(attributes).toMatchObject({
-			'lcp': 100,
-			'lcp.element_render_delay': 40,
-			'lcp.resource_load_delay': 20,
-			'lcp.resource_load_duration': 30,
-			'lcp.target': 'main>img',
-			'lcp.time_to_first_byte': 10,
-			'lcp.url': TEST_IMAGE_URL,
-			'webvitals.delta': 100,
-			'webvitals.metric_id': 'v5-lcp',
-			'webvitals.navigation_type': 'navigate',
+			[RumSemConv.LCP]: 100,
+			[RumSemConv.LCP_ELEMENT_RENDER_DELAY]: 40,
+			[RumSemConv.LCP_RESOURCE_LOAD_DELAY]: 20,
+			[RumSemConv.LCP_RESOURCE_LOAD_DURATION]: 30,
+			[RumSemConv.LCP_TARGET]: 'main>img',
+			[RumSemConv.LCP_TIME_TO_FIRST_BYTE]: 10,
+			[RumSemConv.LCP_URL]: TEST_IMAGE_URL,
+			[RumSemConv.WEBVITALS_DELTA]: 100,
+			[RumSemConv.WEBVITALS_METRIC_ID]: 'v5-lcp',
+			[RumSemConv.WEBVITALS_NAVIGATION_TYPE]: 'navigate',
 		})
 	})
 
@@ -172,10 +175,10 @@ describe('webvitals attribution helpers', () => {
 
 		expect(span.end).toHaveBeenCalled()
 		expect(attributes).toMatchObject({
-			'lcp': 100,
-			'lcp.target': 'main>img',
-			'lcp.url': TEST_IMAGE_URL,
-			'webvitals.metric_id': 'v5-lcp',
+			[RumSemConv.LCP]: 100,
+			[RumSemConv.LCP_TARGET]: 'main>img',
+			[RumSemConv.LCP_URL]: TEST_IMAGE_URL,
+			[RumSemConv.WEBVITALS_METRIC_ID]: 'v5-lcp',
 		})
 	})
 
@@ -192,10 +195,10 @@ describe('webvitals attribution helpers', () => {
 		})
 
 		expect(span.end).toHaveBeenCalled()
-		expect(attributes['lcp']).toBe(100)
-		expect(attributes['lcp.target']).toBeUndefined()
-		expect(attributes['lcp.url']).toBe(`${TEST_IMAGE_URL}?token=secret#fragment`)
-		expect(attributes['webvitals.metric_id']).toBe('v5-lcp')
+		expect(attributes[RumSemConv.LCP]).toBe(100)
+		expect(attributes[RumSemConv.LCP_TARGET]).toBeUndefined()
+		expect(attributes[RumSemConv.LCP_URL]).toBe(`${TEST_IMAGE_URL}?token=secret#fragment`)
+		expect(attributes[RumSemConv.WEBVITALS_METRIC_ID]).toBe('v5-lcp')
 	})
 
 	it('drops raw target fallback selectors when safe attribution is enabled', async () => {
@@ -206,8 +209,8 @@ describe('webvitals attribution helpers', () => {
 		await reportLCPMetric(instrumentation, { target: '#private-lcp-id' })
 
 		expect(span.end).toHaveBeenCalled()
-		expect(attributes['lcp']).toBe(100)
-		expect(attributes['lcp.target']).toBeUndefined()
+		expect(attributes[RumSemConv.LCP]).toBe(100)
+		expect(attributes[RumSemConv.LCP_TARGET]).toBeUndefined()
 	})
 })
 

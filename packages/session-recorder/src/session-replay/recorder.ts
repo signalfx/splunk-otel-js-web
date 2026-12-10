@@ -15,8 +15,10 @@
  * limitations under the License.
  *
  */
+
 import { context } from '@opentelemetry/api'
 import { suppressTracing } from '@opentelemetry/core'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { JsonObject, JsonValue } from 'type-fest'
 
 import { SplunkRumRecorderConfig } from '../index'
@@ -226,11 +228,11 @@ export class Recorder {
 			const end = (i + 1) * MAX_CHUNK_SIZE
 
 			const dataToConvert: Record<string, any> = {
-				'rr-web.chunk': i + 1,
-				'rr-web.event': eventI,
-				'rr-web.offset': this.logCounter,
-				'rr-web.total-chunks': totalC,
-				'segmentMetadata': JSON.stringify(emitContext.data.metadata),
+				[RumSemConv.RR_WEB_CHUNK]: i + 1,
+				[RumSemConv.RR_WEB_EVENT]: eventI,
+				[RumSemConv.RR_WEB_OFFSET]: this.logCounter,
+				[RumSemConv.RR_WEB_TOTAL_CHUNKS]: totalC,
+				[RumSemConv.SEGMENT_METADATA]: JSON.stringify(emitContext.data.metadata),
 			}
 
 			const bodyChunk = body.slice(start, end)

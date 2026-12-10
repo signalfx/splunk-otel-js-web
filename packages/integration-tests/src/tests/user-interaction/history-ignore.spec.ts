@@ -16,6 +16,7 @@
  *
  */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -32,12 +33,15 @@ test.describe('history', () => {
 		const navigationSpans = recordPage.receivedSpans.filter((span) => span.name === 'routeChange')
 
 		expect(navigationSpans).toHaveLength(1)
-		expect(navigationSpans[0]).toHaveSpanAttribute('component', 'user-interaction')
+		expect(navigationSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
 		expect(navigationSpans[0]).toHaveSpanAttribute(
-			'prev.href',
+			RumSemConv.PREV_HREF,
 			'http://localhost:3000/user-interaction/history-ignore.ejs#another-page',
 		)
-		expect(navigationSpans[0]).toHaveSpanAttribute('location.href', 'http://localhost:3000/user-interaction/page-2')
+		expect(navigationSpans[0]).toHaveSpanAttribute(
+			RumSemConv.LOCATION_HREF,
+			'http://localhost:3000/user-interaction/page-2',
+		)
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
 	})
 })

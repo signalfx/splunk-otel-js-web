@@ -19,6 +19,9 @@
 import { context, diag, propagation, ROOT_CONTEXT, trace } from '@opentelemetry/api'
 import { addHrTimes, hrTimeToMilliseconds, millisToHrTime, timeInputToHrTime } from '@opentelemetry/core'
 import * as tracing from '@opentelemetry/sdk-trace-base'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { expectDefined } from '@test-utils/assertions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -431,7 +434,7 @@ describe('test init', () => {
 			const docLoadTraceId = capturer.spans.find((span) => span.name === 'documentLoad')?.spanContext().traceId
 
 			capturer.spans
-				.filter((span) => span.attributes['component'] === 'document-load' && span.name !== 'pageLoad')
+				.filter((span) => span.attributes[RumSemConv.COMPONENT] === 'document-load' && span.name !== 'pageLoad')
 				.forEach((span) => {
 					expect(span.spanContext().traceId).toBe(docLoadTraceId)
 				})
@@ -446,7 +449,7 @@ describe('test init', () => {
 				BROWSER_NAVIGATION_STATUS_ATTRIBUTE,
 				PAGE_LOAD_METRICS_STATUS_COMPLETED,
 			)
-			expect(documentLoadSpan).toHaveSpanAttributeMatching('screen.xy', /^[0-9]+x[0-9]+$/)
+			expect(documentLoadSpan).toHaveSpanAttributeMatching(RumSemConv.SCREEN_XY, /^[0-9]+x[0-9]+$/)
 
 			const pageLoadSpan = capturer.spans.find((span) => span.name === 'pageLoad')
 			expectDefined(pageLoadSpan, 'pageLoad span presence.')
@@ -461,7 +464,7 @@ describe('test init', () => {
 				Number(pageLoadSpan.attributes[BROWSER_NAVIGATION_PAGE_COMPLETION_TIME_ATTRIBUTE]),
 				5,
 			)
-			expect(pageLoadSpan).toHaveSpanAttribute('component', 'document-load')
+			expect(pageLoadSpan).toHaveSpanAttribute(RumSemConv.COMPONENT, 'document-load')
 			expect(pageLoadSpan).toHaveSpanAttribute(
 				BROWSER_NAVIGATION_STATUS_ATTRIBUTE,
 				PAGE_LOAD_METRICS_STATUS_COMPLETED,
@@ -679,22 +682,34 @@ describe('creating spans is possible', () => {
 		span.end()
 
 		const exposedSpan = span as tracing.Span
-		expect(exposedSpan).toHaveSpanAttribute('location.href')
-		expect(exposedSpan).toHaveSpanAttribute('environment', 'my-env')
-		expect(exposedSpan).toHaveSpanAttribute('app.version', '1.2-test.3')
+		expect(exposedSpan).toHaveSpanAttribute(RumSemConv.LOCATION_HREF)
+		expect(exposedSpan).toHaveSpanAttribute(RumSemConv.ENVIRONMENT, 'my-env')
+		expect(exposedSpan).toHaveSpanAttribute(RumSemConv.APP_VERSION, '1.2-test.3')
 		expect(exposedSpan).toHaveSpanAttribute('customerType', 'GOLD')
-		expect(exposedSpan).toHaveSpanAttribute('splunk.rumSessionId')
+		expect(exposedSpan).toHaveSpanAttribute(RumSemConv.SPLUNK_RUM_SESSION_ID)
 
 		// Attributes set on resource that zipkin exporter merges to span tags
-		expect(exposedSpan.resource.attributes['telemetry.sdk.name'], 'Checking telemetry.sdk.name').toBeTruthy()
 		expect(
-			exposedSpan.resource.attributes['telemetry.sdk.language'],
+			exposedSpan.resource.attributes[OtelSemConv.ATTR_TELEMETRY_SDK_NAME],
+			'Checking telemetry.sdk.name',
+		).toBeTruthy()
+		expect(
+			exposedSpan.resource.attributes[OtelSemConv.ATTR_TELEMETRY_SDK_LANGUAGE],
 			'Checking telemetry.sdk.language',
 		).toBeTruthy()
-		expect(exposedSpan.resource.attributes['telemetry.sdk.version'], 'Checking telemetry.sdk.version').toBeTruthy()
-		expect(exposedSpan.resource.attributes['splunk.rumVersion'], 'Checking splunk.rumVersion').toBeTruthy()
-		expect(exposedSpan.resource.attributes['splunk.scriptInstance'], 'Checking splunk.scriptInstance').toBeTruthy()
-		expect(exposedSpan.resource.attributes['app']).toBe('my-app')
+		expect(
+			exposedSpan.resource.attributes[OtelSemConv.ATTR_TELEMETRY_SDK_VERSION],
+			'Checking telemetry.sdk.version',
+		).toBeTruthy()
+		expect(
+			exposedSpan.resource.attributes[RumSemConv.SPLUNK_RUM_VERSION],
+			'Checking splunk.rumVersion',
+		).toBeTruthy()
+		expect(
+			exposedSpan.resource.attributes[RumSemConv.SPLUNK_SCRIPT_INSTANCE],
+			'Checking splunk.scriptInstance',
+		).toBeTruthy()
+		expect(exposedSpan.resource.attributes[RumSemConv.APP]).toBe('my-app')
 	})
 })
 
@@ -751,15 +766,15 @@ describe('test xhr', () => {
 
 		const span = capturer.spans.find(
 			(s) =>
-				(s.attributes.component === 'xml-http-request' && (s.attributes['http.url'] as string)) ===
-				location.href,
+				(s.attributes.component === 'xml-http-request' &&
+					(s.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] as string)) === location.href,
 		)
 		expectDefined(span)
 		expect(span.name).toBe('HTTP GET')
-		expect(span).toHaveSpanAttribute('component', 'xml-http-request')
-		expect((span.attributes['http.response_content_length'] as number) > 0).toBeTruthy()
-		// expect(span.attributes['link.spanId']).toBe('0000000000000002')
-		expect(span).toHaveSpanAttribute('http.url', location.href)
+		expect(span).toHaveSpanAttribute(RumSemConv.COMPONENT, 'xml-http-request')
+		expect((span.attributes[OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_CONTENT_LENGTH] as number) > 0).toBeTruthy()
+		// expect(span.attributes[RumSemConv.LINK_SPAN_ID]).toBe('0000000000000002')
+		expect(span).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_URL, location.href)
 
 		capturer.clear()
 	})
@@ -792,10 +807,10 @@ describe('test fetch', () => {
 		expect(fetchSpan.name).toBe('HTTP GET')
 
 		// note: temporarily disabled because of instabilities in OTel's code
-		// assert.ok(fetchSpan.attributes['http.response_content_length'] > 0, 'Checking response_content_length.');
+		// assert.ok(fetchSpan.attributes[OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_CONTENT_LENGTH] > 0, 'Checking response_content_length.');
 
-		// expect(fetchSpan.attributes['link.spanId']).toBe('0000000000000002')
-		expect(fetchSpan).toHaveSpanAttribute('http.url', location.href)
+		// expect(fetchSpan.attributes[RumSemConv.LINK_SPAN_ID]).toBe('0000000000000002')
+		expect(fetchSpan).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_URL, location.href)
 	})
 })
 
@@ -844,11 +859,11 @@ describe('test error', () => {
 
 		const span = capturer.spans.at(-1)
 		expectDefined(span)
-		expect(span).toHaveSpanAttribute('component', 'error')
+		expect(span).toHaveSpanAttribute(RumSemConv.COMPONENT, 'error')
 		expect(span.name).toBe('onerror')
-		expect(span).toHaveSpanAttributeContaining('error.stack', 'callChain')
-		expect(span).toHaveSpanAttributeContaining('error.stack', 'reportError')
-		expect(span).toHaveSpanAttributeContaining('error.message', 'war room')
+		expect(span).toHaveSpanAttributeContaining(RumSemConv.ERROR_STACK, 'callChain')
+		expect(span).toHaveSpanAttributeContaining(RumSemConv.ERROR_STACK, 'reportError')
+		expect(span).toHaveSpanAttributeContaining(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, 'war room')
 	})
 })
 
@@ -891,9 +906,9 @@ describe('test stack length', () => {
 
 		const errorSpan = capturer.spans.find((span) => span.attributes.component === 'error')
 		expectDefined(errorSpan)
-		expect(errorSpan).toHaveSpanAttributeContaining('error.stack', 'recurAndThrow')
-		expect((errorSpan.attributes['error.stack'] as string).length <= 4096).toBeTruthy()
-		expect(errorSpan).toHaveSpanAttributeContaining('error.message', 'bad thing')
+		expect(errorSpan).toHaveSpanAttributeContaining(RumSemConv.ERROR_STACK, 'recurAndThrow')
+		expect((errorSpan.attributes[RumSemConv.ERROR_STACK] as string).length <= 4096).toBeTruthy()
+		expect(errorSpan).toHaveSpanAttributeContaining(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, 'bad thing')
 	})
 })
 
@@ -931,11 +946,11 @@ describe('test unhandled promise rejection', () => {
 		// first one is PromiseRejection, second one is from the throw
 		expect(errorSpans[0]).toBeTruthy()
 		expect(errorSpans[0]).toNotHaveSpanAttribute('error')
-		expect(errorSpans[0]).toHaveSpanAttribute('error.type', 'unhandledrejection')
+		expect(errorSpans[0]).toHaveSpanAttribute(OtelSemConv.ATTR_ERROR_TYPE, 'unhandledrejection')
 		expect(errorSpans[1]).toBeTruthy()
-		expect(errorSpans[1]).toHaveSpanAttribute('error')
-		expect(errorSpans[1]).toHaveSpanAttributeContaining('error.stack', 'throwBacon')
-		expect(errorSpans[1]).toHaveSpanAttributeContaining('error.message', 'bacon')
+		expect(errorSpans[1]).toHaveSpanAttribute(RumSemConv.ERROR)
+		expect(errorSpans[1]).toHaveSpanAttributeContaining(RumSemConv.ERROR_STACK, 'throwBacon')
+		expect(errorSpans[1]).toHaveSpanAttributeContaining(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, 'bacon')
 	})
 })
 
@@ -962,7 +977,7 @@ describe('test console.error', () => {
 
 		const errorSpan = capturer.spans.find((span) => span.attributes.component === 'error')
 		expectDefined(errorSpan)
-		expect(errorSpan).toHaveSpanAttribute('error.message', 'has some args')
+		expect(errorSpan).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, 'has some args')
 	})
 })
 
@@ -1042,8 +1057,8 @@ describe('test route change', () => {
 		const span = capturer.spans.find((s) => s.attributes.component === 'user-interaction')
 		expectDefined(span, 'Check if user-interaction span is present.')
 		expect(span.name).toBe('routeChange')
-		expect(span).toHaveSpanAttributeContaining('location.href', '/thisIsAChange#WithAHash')
-		expect(span).toHaveSpanAttribute('prev.href', oldUrl)
+		expect(span).toHaveSpanAttributeContaining(RumSemConv.LOCATION_HREF, '/thisIsAChange#WithAHash')
+		expect(span).toHaveSpanAttribute(RumSemConv.PREV_HREF, oldUrl)
 		history.pushState({}, 'title', '/')
 	})
 
@@ -1121,8 +1136,8 @@ describe('test route change', () => {
 		expectDefined(span, 'Check if user-interaction span is present.')
 		expectDefined(navigationStartTimestamp, 'Check if the logical navigation start time was captured.')
 		expect(span.name).toBe('routeChange')
-		expect(span).toHaveSpanAttributeContaining('location.href', '#hashChange')
-		expect(span).toHaveSpanAttribute('prev.href', oldUrl)
+		expect(span).toHaveSpanAttributeContaining(RumSemConv.LOCATION_HREF, '#hashChange')
+		expect(span).toHaveSpanAttribute(RumSemConv.PREV_HREF, oldUrl)
 		expect(hrTimeToMilliseconds(span.startTime)).toBeCloseTo(navigationStartTimestamp, 3)
 		expect(hrTimeToMilliseconds(span.duration)).toBe(0)
 		history.pushState({}, 'title', '/')
@@ -1142,10 +1157,10 @@ describe('test route change', () => {
 		})
 
 		const spans = capturer.spans.filter((s) => s.name === 'routeChange')
-		expect(spans[0]).toHaveSpanAttribute('prev.href', oldUrl)
-		expect(spans[0]).toHaveSpanAttribute('location.href', `${oldUrl}#a`)
-		expect(spans[1]).toHaveSpanAttribute('prev.href', `${oldUrl}#a`)
-		expect(spans[1]).toHaveSpanAttribute('location.href', `${oldUrl}#b`)
+		expect(spans[0]).toHaveSpanAttribute(RumSemConv.PREV_HREF, oldUrl)
+		expect(spans[0]).toHaveSpanAttribute(RumSemConv.LOCATION_HREF, `${oldUrl}#a`)
+		expect(spans[1]).toHaveSpanAttribute(RumSemConv.PREV_HREF, `${oldUrl}#a`)
+		expect(spans[1]).toHaveSpanAttribute(RumSemConv.LOCATION_HREF, `${oldUrl}#b`)
 
 		history.replaceState({}, 'title', '/')
 	})
@@ -1188,7 +1203,7 @@ describe('test route change navigation metrics timeout', () => {
 					Number(span.attributes[BROWSER_NAVIGATION_PAGE_COMPLETION_TIME_ATTRIBUTE]),
 					5,
 				)
-				expect(span).toHaveSpanAttribute('prev.href', oldUrl)
+				expect(span).toHaveSpanAttribute(RumSemConv.PREV_HREF, oldUrl)
 			},
 			{ timeout: 6000 },
 		)
@@ -1262,8 +1277,8 @@ describe('test route change navigation metrics timeout', () => {
 
 		await vi.waitFor(
 			() => {
-				const firstSpan = capturer.spans.find((span) => span.attributes['location.href'] === firstUrl)
-				const nextSpan = capturer.spans.find((span) => span.attributes['location.href'] === nextUrl)
+				const firstSpan = capturer.spans.find((span) => span.attributes[RumSemConv.LOCATION_HREF] === firstUrl)
+				const nextSpan = capturer.spans.find((span) => span.attributes[RumSemConv.LOCATION_HREF] === nextUrl)
 				expectDefined(firstSpan, 'Check if the interrupted routeChange span is present.')
 				expectDefined(nextSpan, 'Check if the next routeChange span is present.')
 
@@ -1306,7 +1321,7 @@ describe('test route change navigation metrics timeout', () => {
 						BROWSER_NAVIGATION_LOADING_RESOURCE_URLS_ATTRIBUTE,
 						JSON.stringify([slowResourceUrl]),
 					)
-					expect(span).toHaveSpanAttribute('prev.href', oldUrl)
+					expect(span).toHaveSpanAttribute(RumSemConv.PREV_HREF, oldUrl)
 				},
 				{ timeout: 6000 },
 			)
@@ -1341,7 +1356,7 @@ describe('test route change navigation metrics timeout', () => {
 						JSON.stringify([slowResourceUrl]),
 					)
 					expect(span).toHaveSpanAttribute(BROWSER_NAVIGATION_PAGE_COMPLETION_TIME_ATTRIBUTE)
-					expect(span).toHaveSpanAttribute('prev.href', oldUrl)
+					expect(span).toHaveSpanAttribute(RumSemConv.PREV_HREF, oldUrl)
 				},
 				{ timeout: 6000 },
 			)
@@ -1367,7 +1382,7 @@ describe('test route change navigation metrics timeout', () => {
 				expect(span).toNotHaveSpanAttribute(BROWSER_NAVIGATION_LOADING_RESOURCE_COUNT_ATTRIBUTE)
 				expect(span).toNotHaveSpanAttribute(BROWSER_NAVIGATION_LOADING_RESOURCE_URLS_ATTRIBUTE)
 				expect(span).toHaveSpanAttribute(BROWSER_NAVIGATION_PAGE_COMPLETION_TIME_ATTRIBUTE)
-				expect(span).toHaveSpanAttribute('prev.href', oldUrl)
+				expect(span).toHaveSpanAttribute(RumSemConv.PREV_HREF, oldUrl)
 			},
 			{ timeout: 6000 },
 		)
@@ -1580,7 +1595,7 @@ describe('platform attributes', () => {
 
 		// Check that platform.name is in global attributes
 		const globalAttributes = SplunkRum.getGlobalAttributes()
-		expect(globalAttributes['user_agent.os.name']).toBe('Windows')
+		expect(globalAttributes[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]).toBe('Windows')
 	})
 
 	it('should fallback to navigator.platform when userAgentData is not available', () => {
@@ -1596,7 +1611,7 @@ describe('platform attributes', () => {
 		})
 
 		const globalAttributes = SplunkRum.getGlobalAttributes()
-		expect(globalAttributes['user_agent.os.name']).toBe('MacIntel')
+		expect(globalAttributes[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]).toBe('MacIntel')
 	})
 
 	it('should automatically update platform attributes with enhanced information', async () => {
@@ -1619,15 +1634,15 @@ describe('platform attributes', () => {
 
 		// Initially should have basic platform info
 		let globalAttributes = SplunkRum.getGlobalAttributes()
-		expect(globalAttributes['user_agent.os.name']).toBe('Linux')
+		expect(globalAttributes[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]).toBe('Linux')
 
 		// Wait for automatic platform attributes update to complete
 		await new Promise((resolve) => setTimeout(resolve, 100))
 
 		// Should now have enhanced platform info automatically
 		globalAttributes = SplunkRum.getGlobalAttributes()
-		expect(globalAttributes['user_agent.os.name']).toBe('Linux')
-		expect(globalAttributes['user_agent.os.version']).toBe('5.4.0')
+		expect(globalAttributes[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]).toBe('Linux')
+		expect(globalAttributes[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_VERSION]).toBe('5.4.0')
 	})
 
 	it('should apply platform attributes to spans', async () => {
@@ -1656,7 +1671,7 @@ describe('platform attributes', () => {
 		expect(capturer.spans.length).toBeGreaterThan(0)
 		const testSpan = capturer.spans.find((s) => s.name === 'test-span')
 		expectDefined(testSpan)
-		expect(testSpan).toHaveSpanAttribute('user_agent.os.name', 'Windows')
+		expect(testSpan).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME, 'Windows')
 	})
 
 	it('should add experimental browser debug attributes to spans when enabled', async () => {
@@ -1689,10 +1704,10 @@ describe('platform attributes', () => {
 
 		const testSpan = capturer.spans.find((s) => s.name === 'test-span')
 		expectDefined(testSpan)
-		expect(testSpan).toHaveSpanAttribute('browser.debug.hardware_concurrency', 8)
-		expect(testSpan).toHaveSpanAttribute('browser.debug.device_memory_gb', 16)
-		expect(testSpan).toHaveSpanAttribute('browser.debug.connection.effective_type', '4g')
-		expect(testSpan).toHaveSpanAttribute('browser.debug.connection.rtt', 25)
+		expect(testSpan).toHaveSpanAttribute(RumSemConv.BROWSER_DEBUG_HARDWARE_CONCURRENCY, 8)
+		expect(testSpan).toHaveSpanAttribute(RumSemConv.BROWSER_DEBUG_DEVICE_MEMORY_GB, 16)
+		expect(testSpan).toHaveSpanAttribute(RumSemConv.BROWSER_DEBUG_CONNECTION_EFFECTIVE_TYPE, '4g')
+		expect(testSpan).toHaveSpanAttribute(RumSemConv.BROWSER_DEBUG_CONNECTION_RTT, 25)
 	})
 })
 
@@ -1739,7 +1754,7 @@ describe('can produce click events', () => {
 		element.dispatchEvent(new Event('click'))
 
 		expect(capturer.spans.length).toBe(1)
-		expect(capturer.spans[0]).toHaveSpanAttribute('target_interactive', true)
+		expect(capturer.spans[0]).toHaveSpanAttribute(RumSemConv.TARGET_INTERACTIVE, true)
 
 		element.remove()
 	})
@@ -1766,8 +1781,8 @@ describe('can produce click events', () => {
 
 		expect(listener).toHaveBeenCalledTimes(2)
 		expect(capturer.spans).toHaveLength(2)
-		expect(capturer.spans[0]).toHaveSpanAttribute('target_interactive', true)
-		expect(capturer.spans[1]).toHaveSpanAttribute('target_interactive', true)
+		expect(capturer.spans[0]).toHaveSpanAttribute(RumSemConv.TARGET_INTERACTIVE, true)
+		expect(capturer.spans[1]).toHaveSpanAttribute(RumSemConv.TARGET_INTERACTIVE, true)
 		const invalidSelectorWarnings = warnSpy.mock.calls.filter(
 			([message]) => message === 'UserInteractionInstrumentation: Invalid interactive element selector.',
 		)

@@ -28,6 +28,7 @@ import {
 import { Span } from '@opentelemetry/sdk-trace-base'
 import { addSpanNetworkEvents, PerformanceEntries, PerformanceTimingNames as PTN } from '@opentelemetry/sdk-trace-web'
 import { SemanticAttributes, SEMATTRS_HTTP_URL } from '@opentelemetry/semantic-conventions'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { ensurePageLoadMetricsAtLeastDocumentLoadTime, NavigationMetricsManager, SessionManager } from '../managers'
 import {
@@ -77,11 +78,11 @@ function sanitizeNavigationTimingEvents(span: Span, entries: PerformanceEntries)
 
 function addExtraDocLoadTags(span: api.Span) {
 	if (document.referrer && document.referrer !== '') {
-		span.setAttribute('document.referrer', document.referrer)
+		span.setAttribute(RumSemConv.DOCUMENT_REFERRER, document.referrer)
 	}
 
 	if (window.screen) {
-		span.setAttribute('screen.xy', window.screen.width + 'x' + window.screen.height)
+		span.setAttribute(RumSemConv.SCREEN_XY, window.screen.width + 'x' + window.screen.height)
 	}
 }
 
@@ -171,7 +172,7 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 				}
 
 				span.setAttribute(BROWSER_NAVIGATION_OPERATION_ATTRIBUTE, BROWSER_NAVIGATION_DOCUMENT_LOAD_OPERATION)
-				span.setAttribute('component', this.component)
+				span.setAttribute(RumSemConv.COMPONENT, this.component)
 				addExtraDocLoadTags(span)
 				// pageLoad is the canonical span for the initial navigation when experimental
 				// navigation telemetry is enabled. Otherwise preserve the existing documentLoad
@@ -218,7 +219,7 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 			}
 
 			if (span) {
-				span.setAttribute('component', this.component)
+				span.setAttribute(RumSemConv.COMPONENT, this.component)
 			}
 
 			// The upstream instrumentation assigns the document URLs after _startSpan
@@ -229,7 +230,7 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 				exposedSpan.name === AttributeNames.DOCUMENT_LOAD || exposedSpan.name === AttributeNames.DOCUMENT_FETCH
 			if (span && isInitialNavigationSpan) {
 				span.setAttribute(SEMATTRS_HTTP_URL, this.initialDocumentUrl)
-				span.setAttribute('location.href', this.initialDocumentUrl)
+				span.setAttribute(RumSemConv.LOCATION_HREF, this.initialDocumentUrl)
 			}
 
 			if (span && exposedSpan.name !== AttributeNames.DOCUMENT_LOAD) {
@@ -353,11 +354,11 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 			const span = exposedSuper._startSpan(AttributeNames.RESOURCE_FETCH, PTN.FETCH_START, resource, parentSpan)
 			if (span) {
 				span.setAttribute(SEMATTRS_HTTP_URL, resource.name)
-				span.setAttribute('location.href', this.initialDocumentUrl)
+				span.setAttribute(RumSemConv.LOCATION_HREF, this.initialDocumentUrl)
 
 				const cacheHitResult = isCacheHit(resource)
 				if (cacheHitResult !== undefined) {
-					span.setAttribute('http.cache.hit', cacheHitResult)
+					span.setAttribute(RumSemConv.HTTP_CACHE_HIT, cacheHitResult)
 				}
 
 				setResourceTimingDiagnostics(span, resource)
@@ -417,9 +418,9 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 		this.pageLoadSpan = this.tracer.startSpan(PAGE_LOAD_SPAN_NAME, {
 			startTime: this.navigationStartTimeMillis,
 		})
-		this.pageLoadSpan.setAttribute('component', this.component)
+		this.pageLoadSpan.setAttribute(RumSemConv.COMPONENT, this.component)
 		this.pageLoadSpan.setAttribute(SEMATTRS_HTTP_URL, this.initialDocumentUrl)
-		this.pageLoadSpan.setAttribute('location.href', this.initialDocumentUrl)
+		this.pageLoadSpan.setAttribute(RumSemConv.LOCATION_HREF, this.initialDocumentUrl)
 		this.pageLoadSpan.setAttribute(SemanticAttributes.HTTP_USER_AGENT, navigator.userAgent)
 		const startTime = this.navigationStartTimeMillis
 		if (startTime !== undefined) {

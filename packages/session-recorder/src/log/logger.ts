@@ -15,6 +15,7 @@
  * limitations under the License.
  *
  */
+
 import { LogLevel, LogLevelNumber, LogSource, MiddlewareFunction } from './types'
 
 const GROUP_INTERVAL = 1000

@@ -15,8 +15,11 @@
  * limitations under the License.
  *
  */
+
 import { hrTimeToMicroseconds } from '@opentelemetry/core'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { BROWSER_NAVIGATION_ATTRIBUTES, expectBrowserNavigationAttributes } from '../../utils/browser-navigation'
 import { expectDefined, test } from '../../utils/test'
@@ -93,12 +96,12 @@ test.describe('navigation-metrics', () => {
 		const interruptedSpan = recordPage.receivedSpans.find(
 			(span) =>
 				span.name === 'routeChange' &&
-				String(span.attributes['location.href']).includes('#manual-interruption-a'),
+				String(span.attributes[RumSemConv.LOCATION_HREF]).includes('#manual-interruption-a'),
 		)
 		const nextSpan = recordPage.receivedSpans.find(
 			(span) =>
 				span.name === 'routeChange' &&
-				String(span.attributes['location.href']).includes('#manual-interruption-b'),
+				String(span.attributes[RumSemConv.LOCATION_HREF]).includes('#manual-interruption-b'),
 		)
 		expectDefined(interruptedSpan)
 		expectDefined(nextSpan)
@@ -139,12 +142,16 @@ test.describe('navigation-metrics', () => {
 		})
 		await recordPage.waitForSpans((spans) =>
 			spans.some(
-				(span) => span.name === 'onerror' && span.attributes['error.message'] === 'route change operation test',
+				(span) =>
+					span.name === 'onerror' &&
+					span.attributes[OtelIncubatingSemConv.ATTR_ERROR_MESSAGE] === 'route change operation test',
 			),
 		)
 
 		const errorSpan = recordPage.receivedSpans.find(
-			(span) => span.name === 'onerror' && span.attributes['error.message'] === 'route change operation test',
+			(span) =>
+				span.name === 'onerror' &&
+				span.attributes[OtelIncubatingSemConv.ATTR_ERROR_MESSAGE] === 'route change operation test',
 		)
 		const routeChangeSpan = recordPage.receivedSpans.find((span) => span.name === 'routeChange')
 		expectDefined(errorSpan)
@@ -166,8 +173,8 @@ test.describe('navigation-metrics', () => {
 		const fetchUrl = '/some-data?delay=300&resource=route-change-fetch'
 		const fetchSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				span.attributes['component'] === 'fetch' &&
-				span.attributes['http.url'] === `http://localhost:3000${fetchUrl}`,
+				span.attributes[RumSemConv.COMPONENT] === 'fetch' &&
+				span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === `http://localhost:3000${fetchUrl}`,
 		)
 
 		expect(routeChangeSpans).toHaveLength(1)
@@ -209,8 +216,8 @@ test.describe('navigation-metrics', () => {
 		const xhrUrl = '/some-data?delay=300&resource=route-change-xhr'
 		const xhrSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				span.attributes['component'] === 'xml-http-request' &&
-				span.attributes['http.url'] === `http://localhost:3000${xhrUrl}`,
+				span.attributes[RumSemConv.COMPONENT] === 'xml-http-request' &&
+				span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === `http://localhost:3000${xhrUrl}`,
 		)
 
 		expect(routeChangeSpans).toHaveLength(1)
@@ -243,9 +250,11 @@ test.describe('navigation-metrics', () => {
 		const routeChangeSpans = recordPage.receivedSpans.filter((span) => span.name === 'routeChange')
 		const imageResourceSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).includes('/user-interaction/assets/splunk-black.png'),
+				span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource' &&
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).includes(
+					'/user-interaction/assets/splunk-black.png',
+				),
 		)
 
 		expect(routeChangeSpans).toHaveLength(1)
@@ -272,13 +281,17 @@ test.describe('navigation-metrics', () => {
 		await recordPage.locator('#btnFetchAfterPct').click()
 		await recordPage.waitForSpans((spans) =>
 			spans.some(
-				(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data?resource=after-pct-fetch',
+				(span) =>
+					span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] ===
+					'http://localhost:3000/some-data?resource=after-pct-fetch',
 			),
 		)
 
 		const routeChangeSpan = recordPage.receivedSpans.find((span) => span.name === 'routeChange')
 		const afterPctFetchSpan = recordPage.receivedSpans.find(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data?resource=after-pct-fetch',
+			(span) =>
+				span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] ===
+				'http://localhost:3000/some-data?resource=after-pct-fetch',
 		)
 
 		expectDefined(routeChangeSpan)
@@ -296,16 +309,22 @@ test.describe('navigation-metrics', () => {
 		await recordPage.waitForSpans(
 			(spans) =>
 				spans.filter((span) => span.name === 'routeChange').length === 1 &&
-				spans.some((span) => String(span.attributes['http.url']).includes('resource=override-slow-fetch')) &&
-				spans.some((span) => String(span.attributes['http.url']).includes('resource=override-slow-xhr')),
+				spans.some((span) =>
+					String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).includes(
+						'resource=override-slow-fetch',
+					),
+				) &&
+				spans.some((span) =>
+					String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).includes('resource=override-slow-xhr'),
+				),
 		)
 
 		const routeChangeSpan = recordPage.receivedSpans.find((span) => span.name === 'routeChange')
 		const fetchSpan = recordPage.receivedSpans.find((span) =>
-			String(span.attributes['http.url']).includes('resource=override-slow-fetch'),
+			String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).includes('resource=override-slow-fetch'),
 		)
 		const xhrSpan = recordPage.receivedSpans.find((span) =>
-			String(span.attributes['http.url']).includes('resource=override-slow-xhr'),
+			String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).includes('resource=override-slow-xhr'),
 		)
 
 		expectDefined(routeChangeSpan)
@@ -350,19 +369,24 @@ test.describe('navigation-metrics', () => {
 					spans.filter((span) => span.name === 'routeChange').length === 2 &&
 					spans.some(
 						(span) =>
-							span.attributes['component'] === component && span.attributes['http.url'] === requestUrl,
+							span.attributes[RumSemConv.COMPONENT] === component &&
+							span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === requestUrl,
 					),
 			)
 
 			const navigationASpan = recordPage.receivedSpans.find(
 				(span) =>
-					span.name === 'routeChange' && String(span.attributes['location.href']).includes(navigationAHash),
+					span.name === 'routeChange' &&
+					String(span.attributes[RumSemConv.LOCATION_HREF]).includes(navigationAHash),
 			)
 			const navigationBSpan = recordPage.receivedSpans.find(
-				(span) => span.name === 'routeChange' && String(span.attributes['location.href']).includes('#page1'),
+				(span) =>
+					span.name === 'routeChange' && String(span.attributes[RumSemConv.LOCATION_HREF]).includes('#page1'),
 			)
 			const requestSpan = recordPage.receivedSpans.find(
-				(span) => span.attributes['component'] === component && span.attributes['http.url'] === requestUrl,
+				(span) =>
+					span.attributes[RumSemConv.COMPONENT] === component &&
+					span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === requestUrl,
 			)
 
 			expectDefined(navigationASpan)
@@ -418,9 +442,9 @@ test.describe('navigation-metrics', () => {
 		).toBeTruthy()
 
 		// Verify they have different location.href
-		expect(routeChangeSpans[0]).toHaveSpanAttributeContaining('location.href', '#page1')
-		expect(routeChangeSpans[1]).toHaveSpanAttributeContaining('location.href', '#page2')
-		expect(routeChangeSpans[2]).toHaveSpanAttributeContaining('location.href', '#page3')
+		expect(routeChangeSpans[0]).toHaveSpanAttributeContaining(RumSemConv.LOCATION_HREF, '#page1')
+		expect(routeChangeSpans[1]).toHaveSpanAttributeContaining(RumSemConv.LOCATION_HREF, '#page2')
+		expect(routeChangeSpans[2]).toHaveSpanAttributeContaining(RumSemConv.LOCATION_HREF, '#page3')
 	})
 
 	// Temporarily skipped while PCT timeout is disabled.
@@ -438,7 +462,7 @@ test.describe('navigation-metrics', () => {
 		const overrideConfigSpan = routeChangeSpans[1]
 		const globalSlowFetchUrl = '/some-data?delay=1500&resource=global-slow-fetch'
 
-		expect(globalConfigSpan).toHaveSpanAttributeContaining('location.href', '#slow-fetch')
+		expect(globalConfigSpan).toHaveSpanAttributeContaining(RumSemConv.LOCATION_HREF, '#slow-fetch')
 		expectBrowserNavigationAttributes(globalConfigSpan, {
 			pageCompletionTime: 1000,
 			quietTimerResetCount: 0,
@@ -453,7 +477,7 @@ test.describe('navigation-metrics', () => {
 			JSON.stringify([globalSlowFetchUrl]),
 		)
 
-		expect(overrideConfigSpan).toHaveSpanAttributeContaining('location.href', '#network-disabled')
+		expect(overrideConfigSpan).toHaveSpanAttributeContaining(RumSemConv.LOCATION_HREF, '#network-disabled')
 		expectBrowserNavigationAttributes(overrideConfigSpan, {
 			detectedResourceCount: 0,
 			pageCompletionTime: 0,
@@ -478,7 +502,7 @@ test.describe('navigation-metrics', () => {
 		const globalSelectorSpan = routeChangeSpans[0]
 		const overrideSelectorSpan = routeChangeSpans[1]
 
-		expect(globalSelectorSpan).toHaveSpanAttributeContaining('location.href', '#loading-element')
+		expect(globalSelectorSpan).toHaveSpanAttributeContaining(RumSemConv.LOCATION_HREF, '#loading-element')
 		expectBrowserNavigationAttributes(globalSelectorSpan, {
 			detectedResourceCount: 1,
 			quietTimerResetCount: 1,
@@ -492,7 +516,10 @@ test.describe('navigation-metrics', () => {
 		expect(getPageCompletionTime(globalSelectorSpan)).toBeGreaterThan(loadingElementVisibleTimeMs)
 		expect(globalSelectorSpan).toNotHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.loadingResourceCount)
 
-		expect(overrideSelectorSpan).toHaveSpanAttributeContaining('location.href', '#override-loading-element')
+		expect(overrideSelectorSpan).toHaveSpanAttributeContaining(
+			RumSemConv.LOCATION_HREF,
+			'#override-loading-element',
+		)
 		expectBrowserNavigationAttributes(overrideSelectorSpan, {
 			detectedResourceCount: 1,
 			quietTimerResetCount: 1,

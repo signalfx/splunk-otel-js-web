@@ -18,6 +18,7 @@
 
 import { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace-base'
 export type SpanEventType = string
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 type SpanEventListener = (span: ReadableSpan) => void
 
@@ -37,7 +38,7 @@ export class SpanEmitterProcessor implements SpanProcessor {
 	}
 
 	emitSpan(span: ReadableSpan, phase: 'start' | 'end'): void {
-		const component = span.attributes?.['component'] as string | undefined
+		const component = span.attributes?.[RumSemConv.COMPONENT] as string | undefined
 		if (!component) {
 			return
 		}
