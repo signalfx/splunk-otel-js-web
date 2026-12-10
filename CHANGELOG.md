@@ -83,9 +83,18 @@ Keeps document Fetch and Document Load spans on the same timeline even when Page
 
 Prevents a route change during startup from replacing the original document URL on document-load spans.
 
+#### Handle early redirects during media monitoring. [#1955](https://github.com/signalfx/splunk-otel-js-web/pull/1955)
+
+Avoids an observer error when an early redirect leaves the document without a body.
+
 #### Accept omitted optional `anonymousUserId` metadata. [#1962](https://github.com/signalfx/splunk-otel-js-web/pull/1962)
 
 Allows externally managed sessions to initialize when an anonymous user ID is unavailable.
+
+#### Use maintained bot detection rules. [#1974](https://github.com/signalfx/splunk-otel-js-web/pull/1974)
+
+Updates the bot detection rules to `isbot` 5.2.5. Splunk Synthetics traffic remains eligible for collection when bot
+filtering is enabled.
 
 ### Maintenance and security updates
 
@@ -105,15 +114,17 @@ Allows externally managed sessions to initialize when an anonymous user ID is un
 **`@splunk/otel-web-dev-root`, `@splunk/otel-js-web-integration-tests`, `@examples/electron`, `@examples/installing-npm`,
 `@examples/next`, `@examples/todolist`, `@examples/webpack-rum-build-plugin`**
 
-#### Update examples, development tools, and CI workflows. [#1899](https://github.com/signalfx/splunk-otel-js-web/pull/1899) [#1902](https://github.com/signalfx/splunk-otel-js-web/pull/1902) [#1928](https://github.com/signalfx/splunk-otel-js-web/pull/1928) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937) [#1938](https://github.com/signalfx/splunk-otel-js-web/pull/1938) [#1942](https://github.com/signalfx/splunk-otel-js-web/pull/1942) [#1954](https://github.com/signalfx/splunk-otel-js-web/pull/1954) [#1956](https://github.com/signalfx/splunk-otel-js-web/pull/1956) [#1957](https://github.com/signalfx/splunk-otel-js-web/pull/1957) [#1958](https://github.com/signalfx/splunk-otel-js-web/pull/1958) [#1960](https://github.com/signalfx/splunk-otel-js-web/pull/1960) [#1961](https://github.com/signalfx/splunk-otel-js-web/pull/1961) [#1966](https://github.com/signalfx/splunk-otel-js-web/pull/1966) [#1972](https://github.com/signalfx/splunk-otel-js-web/pull/1972) [#1973](https://github.com/signalfx/splunk-otel-js-web/pull/1973)
+#### Update examples, development tools, and CI workflows. [#1899](https://github.com/signalfx/splunk-otel-js-web/pull/1899) [#1902](https://github.com/signalfx/splunk-otel-js-web/pull/1902) [#1928](https://github.com/signalfx/splunk-otel-js-web/pull/1928) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937) [#1938](https://github.com/signalfx/splunk-otel-js-web/pull/1938) [#1942](https://github.com/signalfx/splunk-otel-js-web/pull/1942) [#1954](https://github.com/signalfx/splunk-otel-js-web/pull/1954) [#1956](https://github.com/signalfx/splunk-otel-js-web/pull/1956) [#1957](https://github.com/signalfx/splunk-otel-js-web/pull/1957) [#1958](https://github.com/signalfx/splunk-otel-js-web/pull/1958) [#1960](https://github.com/signalfx/splunk-otel-js-web/pull/1960) [#1961](https://github.com/signalfx/splunk-otel-js-web/pull/1961) [#1966](https://github.com/signalfx/splunk-otel-js-web/pull/1966) [#1972](https://github.com/signalfx/splunk-otel-js-web/pull/1972) [#1973](https://github.com/signalfx/splunk-otel-js-web/pull/1973) [#1976](https://github.com/signalfx/splunk-otel-js-web/pull/1976) [#1977](https://github.com/signalfx/splunk-otel-js-web/pull/1977)
 
 Updates Next.js to 16.4.5 (`GHSA-cjq9-62q9-8jv4`, `GHSA-vcvr-r3jv-pc5j`, `GHSA-mfr8-8qww-v76h`), body-parser to 2.4.0
 ([CVE-2026-111181](https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828)), Electron to 42.11.16
 (`GHSA-jr5w-w6x2-84p9`), and Node.js for local development and CI to 24.22.2 (`CVE-2026-111497`). Refreshes React and its
 types, Electron Forge (8.0.1) and Fuses, `@splunk/otel`, Rsbuild, Webpack, size-limit, Vitest (5.1.1), ESLint, Markdown
-linting, Fastify, and transitive dependencies. `nodemon@3.1.14` still resolves `minimatch@10.2.6` pending an upstream fix.
-GitHub release titles now use the version tag, CDN examples are refreshed, and CI artifact actions and report naming
-are updated.
+linting, Fastify, Rollup (4.70.0), and transitive dependencies, including `proxy-addr` 2.0.8 for
+[CVE-2026-90711](https://github.com/jshttp/proxy-addr/security/advisories/GHSA-jqcg-44mw-7w3h).
+`nodemon@3.1.14` still resolves `minimatch@10.2.6` pending an upstream fix. The npm, Electron, and Next.js examples use
+the named `SplunkRum` import. The PR template, CDN examples, CI artifact actions, and report naming are updated. GitHub
+release titles now use the version tag.
 
 ## 3.2.0
 
