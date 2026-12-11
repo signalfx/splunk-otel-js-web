@@ -94,14 +94,22 @@ describe('Transitive API', () => {
 			expect(spanCapturer.spans[0]).toHaveSpanAttribute('attr2', 'val2')
 		})
 
-		it('can set status', () => {
+		it('can set an error status with a message', () => {
 			const span = getTestSpan()
+			span.setStatus({ code: SpanStatusCode.ERROR, message: 'test error' })
 			span.setStatus({ code: SpanStatusCode.UNSET })
+			span.end()
+
+			expect(spanCapturer.spans[0].status).toEqual({ code: SpanStatusCode.ERROR, message: 'test error' })
+		})
+
+		it('keeps OK status when an error status is set afterward', () => {
+			const span = getTestSpan()
 			span.setStatus({ code: SpanStatusCode.OK })
 			span.setStatus({ code: SpanStatusCode.ERROR })
 			span.end()
 
-			expect(spanCapturer.spans[0].status.code).toBe(SpanStatusCode.ERROR)
+			expect(spanCapturer.spans[0].status.code).toBe(SpanStatusCode.OK)
 		})
 
 		it('can set record an exception', () => {
@@ -139,7 +147,7 @@ describe('Transitive API', () => {
 			expect(spanCapturer.spans).toHaveLength(2)
 
 			const [childSpan, parentSpan] = spanCapturer.spans
-			expect(childSpan.parentSpanId).toBe(parentSpan.spanContext().spanId)
+			expect(childSpan.parentSpanContext?.spanId).toBe(parentSpan.spanContext().spanId)
 			expect(childSpan.spanContext().traceId).toBe(parentSpan.spanContext().traceId)
 		})
 	})

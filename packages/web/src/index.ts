@@ -16,28 +16,28 @@
  *
  */
 
-import { Attributes, diag, DiagConsoleLogger, DiagLogLevel } from '@opentelemetry/api'
-import { _globalThis, CompositePropagator, SDK_INFO, W3CTraceContextPropagator } from '@opentelemetry/core'
+import { Attributes, diag, DiagConsoleLogger, type DiagLogger, DiagLogLevel } from '@opentelemetry/api'
+import { CompositePropagator, SDK_INFO, W3CTraceContextPropagator } from '@opentelemetry/core'
 import { registerInstrumentations } from '@opentelemetry/instrumentation'
-import { Resource, ResourceAttributes } from '@opentelemetry/resources'
+import { defaultResource, type Resource, resourceFromAttributes } from '@opentelemetry/resources'
 import {
 	AlwaysOffSampler,
 	AlwaysOnSampler,
 	BatchSpanProcessor,
-	BufferConfig,
+	BatchSpanProcessorOptions,
 	ConsoleSpanExporter,
 	ParentBasedSampler,
 	SimpleSpanProcessor,
 	SpanExporter,
 	SpanProcessor,
-} from '@opentelemetry/sdk-trace-base'
+} from '@opentelemetry/sdk-trace'
 import { SemanticResourceAttributes } from '@opentelemetry/semantic-conventions'
 
 import { InternalEventTarget, SplunkOtelWebEventTarget } from './event-target'
 import { type SplunkExporterConfig } from './exporters/common'
 import { SplunkOTLPTraceExporter } from './exporters/otlp'
 import { SplunkZipkinExporter } from './exporters/zipkin'
-import { registerGlobal, unregisterGlobal } from './global-utils'
+import { getGlobalDiagnosticLogger, registerGlobal, unregisterGlobal } from './global-utils'
 import {
 	DEFAULT_AUTO_INSTRUMENTED_EVENT_NAMES,
 	DEFAULT_AUTO_INSTRUMENTED_EVENTS,
@@ -135,7 +135,7 @@ interface SplunkOtelWebConfigInternal extends SplunkOtelWebConfig {
 	instrumentations: SplunkOtelWebOptionsInstrumentations
 
 	spanProcessor: {
-		factory: <T extends BufferConfig>(exporter: SpanExporter, config: T) => SpanProcessor
+		factory: (exporter: SpanExporter, config: Omit<BatchSpanProcessorOptions, 'exporter'>) => SpanProcessor
 	}
 }
 
@@ -164,7 +164,8 @@ const OPTIONS_DEFAULTS: SplunkOtelWebConfigInternal = {
 	rumAccessToken: undefined,
 	sessionMetadata: undefined,
 	spanProcessor: {
-		factory: (exporter, config) => new BatchSpanProcessor(exporter, config),
+		factory: (exporter, config) =>
+			new BatchSpanProcessor({ ...config, disableAutoFlushOnDocumentHide: true, exporter }),
 	},
 }
 
@@ -307,6 +308,7 @@ let _postDocLoadInstrumentation: SplunkPostDocLoadResourceInstrumentation | unde
 let _navigationMetricsManager: NavigationMetricsManager | undefined
 let _visibilityChangeListener: (() => void) | undefined
 let _blockingElementInstrumentation: SplunkBlockingElementInstrumentation | undefined
+let _diagnosticLogger: DiagLogger | undefined
 let eventTarget: InternalEventTarget | undefined
 let _sessionStateUnsubscribe: undefined | (() => void)
 const isLatestTagUsed = isAgentLoadedViaLatestTag()
@@ -383,7 +385,11 @@ export const SplunkRum: SplunkOtelWebType = {
 			diag.warn('[Splunk]: SplunkRum.deinit() encountered an error during cleanup.', { error })
 		} finally {
 			inited = false
-			diag.disable()
+			if (_diagnosticLogger && _diagnosticLogger === getGlobalDiagnosticLogger()) {
+				diag.disable()
+			}
+
+			_diagnosticLogger = undefined
 		}
 	},
 
@@ -455,23 +461,19 @@ export const SplunkRum: SplunkOtelWebType = {
 			return
 		}
 
-		// "env" based config still a bad idea for web
-		if (!('OTEL_TRACES_EXPORTER' in _globalThis)) {
-			// @ts-expect-error OTEL_TRACES_EXPORTER is not defined in the global scope
-			_globalThis.OTEL_TRACES_EXPORTER = 'none'
-		}
-
 		if (inited) {
 			diag.warn('[Splunk]: SplunkRum.init() - already initialized.')
 			return
 		}
 
 		try {
-			// touches otel globals, our registerGlobal requires this first
-			diag.setLogger(
-				new DiagConsoleLogger(),
-				(options?.debug ?? isDebugMode()) ? DiagLogLevel.DEBUG : DiagLogLevel.WARN,
-			)
+			// This also creates the registry used to share the agent with the recorder.
+			if (!getGlobalDiagnosticLogger()) {
+				const level = (options?.debug ?? isDebugMode()) ? DiagLogLevel.DEBUG : DiagLogLevel.WARN
+				if (diag.setLogger(new DiagConsoleLogger(), level)) {
+					_diagnosticLogger = getGlobalDiagnosticLogger()
+				}
+			}
 
 			if (isLatestTagUsed) {
 				const { majorVersion } = parseVersion(VERSION)
@@ -613,7 +615,7 @@ export const SplunkRum: SplunkOtelWebType = {
 			// they will be enabled in registerInstrumentations
 			const pluginDefaults = { enabled: false, ignoreUrls }
 
-			const resourceAttrs: ResourceAttributes = {
+			const resourceAttrs: Attributes = {
 				...SDK_INFO,
 				'app': applicationName,
 				[SemanticResourceAttributes.TELEMETRY_SDK_NAME]: '@splunk/otel-web',
@@ -646,7 +648,11 @@ export const SplunkRum: SplunkOtelWebType = {
 				persistence: processedOptions.persistence,
 			})
 
-			this.resource = new Resource(resourceAttrs)
+			const agentResource = resourceFromAttributes(resourceAttrs)
+			this.resource =
+				processedOptions.tracer?.mergeResourceWithDefaults === false
+					? agentResource
+					: defaultResource().merge(agentResource)
 
 			let sessionMetadataFromOptions: NonNullable<ExternalSessionMetadata> | undefined
 			if (processedOptions.sessionMetadata && isValidExternalSessionMetadata(processedOptions.sessionMetadata)) {
@@ -745,7 +751,7 @@ export const SplunkRum: SplunkOtelWebType = {
 			}
 
 			if (processedOptions.debug) {
-				spanProcessors.push(new SimpleSpanProcessor(new ConsoleSpanExporter()))
+				spanProcessors.push(new SimpleSpanProcessor({ exporter: new ConsoleSpanExporter() }))
 			}
 
 			if (options.spanProcessors) {
@@ -820,7 +826,7 @@ export const SplunkRum: SplunkOtelWebType = {
 			}
 			window.addEventListener('visibilitychange', _visibilityChangeListener)
 
-			provider.register({
+			provider.registerGlobalApis({
 				contextManager: new SplunkContextManager({
 					...processedOptions.context,
 					onBeforeContextEnd: () => _postDocLoadInstrumentation?.onBeforeContextChange(),

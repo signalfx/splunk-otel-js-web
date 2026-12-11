@@ -15,7 +15,7 @@
  * limitations under the License.
  *
  */
-import type { TimedEvent } from '@opentelemetry/sdk-trace-base'
+import type { TimedEvent } from '@opentelemetry/sdk-trace'
 /**
  *
  * Copyright 2020-2026 Splunk Inc.

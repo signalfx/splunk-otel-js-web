@@ -17,7 +17,7 @@
  */
 
 import type { Attributes, HrTime, SpanKind, SpanStatusCode } from '@opentelemetry/api'
-import type { TimedEvent } from '@opentelemetry/sdk-trace-base'
+import type { TimedEvent } from '@opentelemetry/sdk-trace'
 
 export interface ExportedTestSpan {
 	readonly attributes: Attributes

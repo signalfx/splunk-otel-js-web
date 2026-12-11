@@ -16,26 +16,28 @@
  *
  */
 
-import { diag } from '@opentelemetry/api'
-import { ExportResult, ExportResultCode } from '@opentelemetry/core'
-import {
-	defaultStatusCodeTagName,
-	defaultStatusErrorTagName,
-	toZipkinSpan,
-} from '@opentelemetry/exporter-zipkin/build/src/transform.js'
-import { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace-base'
+import { SpanKind, SpanStatusCode } from '@opentelemetry/api'
+import { ExportResult, ExportResultCode, hrTimeToMicroseconds } from '@opentelemetry/core'
+import { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace'
 
 import { hasToString } from '../types'
 import { limitLen } from '../utils'
 import {
+	filterSessionSpans,
+	getExportAttributes,
 	NATIVE_BEACON_SENDER,
 	NATIVE_XHR_SENDER,
-	NOOP_ATTRIBUTES_TRANSFORMER,
 	type SplunkExporterConfig,
 } from './common'
 
 const MAX_VALUE_LIMIT = 4096
-const SERVICE_NAME = 'browser'
+const ZIPKIN_SPAN_KIND: Record<SpanKind, ZipkinSpan['kind']> = {
+	[SpanKind.CLIENT]: 'CLIENT',
+	[SpanKind.CONSUMER]: 'CONSUMER',
+	[SpanKind.INTERNAL]: undefined,
+	[SpanKind.PRODUCER]: 'PRODUCER',
+	[SpanKind.SERVER]: 'SERVER',
+}
 
 // TODO: upstream proper exports from ZipkinExporter
 export interface ZipkinAnnotation {
@@ -86,7 +88,7 @@ export class SplunkZipkinExporter implements SpanExporter {
 
 	constructor({
 		beaconSender = NATIVE_BEACON_SENDER,
-		onAttributesSerializing = NOOP_ATTRIBUTES_TRANSFORMER,
+		onAttributesSerializing,
 		url,
 		xhrSender = NATIVE_XHR_SENDER,
 	}: SplunkExporterConfig) {
@@ -97,14 +99,7 @@ export class SplunkZipkinExporter implements SpanExporter {
 	}
 
 	export(spans: ReadableSpan[], resultCallback: (result: ExportResult) => void): void {
-		const spansLength = spans.length
-		spans = spans.filter((span) => Boolean(span.attributes['splunk.rumSessionId']))
-
-		if (spans.length !== spansLength) {
-			diag.debug(
-				'Some spans were dropped because they are missing the splunk.rumSessionId attribute. This usually means the session has reached its maximum allowed duration.',
-			)
-		}
+		spans = filterSessionSpans(spans)
 
 		if (spans.length === 0) {
 			resultCallback({ code: ExportResultCode.SUCCESS })
@@ -130,13 +125,29 @@ export class SplunkZipkinExporter implements SpanExporter {
 	}
 
 	private _mapToZipkinSpan(span: ReadableSpan): ZipkinSpan {
-		const preparedSpan = this._preTranslateSpan(span)
-		const zspan = toZipkinSpan(preparedSpan, SERVICE_NAME, defaultStatusCodeTagName, defaultStatusErrorTagName)
-		return this._postTranslateSpan(zspan)
+		const attributes = getExportAttributes(span, this._onAttributesSerializing)
+		const tags = this._toTags(attributes, span)
+		const { spanId, traceId } = span.spanContext()
+		return this._postTranslateSpan({
+			annotations:
+				span.events.length > 0
+					? span.events.map((event) => ({
+							timestamp: Math.round(hrTimeToMicroseconds(event.time)),
+							value: event.name,
+						}))
+					: undefined,
+			duration: Math.round(hrTimeToMicroseconds(span.duration)),
+			id: spanId,
+			kind: ZIPKIN_SPAN_KIND[span.kind],
+			name: span.name,
+			parentId: span.parentSpanContext?.spanId,
+			tags,
+			timestamp: hrTimeToMicroseconds(span.startTime),
+			traceId,
+		})
 	}
 
 	private _postTranslateSpan(span: ZipkinSpan) {
-		delete span.localEndpoint
 		span.name = limitLen(span.name, MAX_VALUE_LIMIT)
 		for (const [key, value] of Object.entries(span.tags)) {
 			if (hasToString(value)) {
@@ -162,31 +173,17 @@ export class SplunkZipkinExporter implements SpanExporter {
 		return span
 	}
 
-	private _preTranslateSpan(span: ReadableSpan): ReadableSpan {
-		return {
-			attributes: this._onAttributesSerializing
-				? this._onAttributesSerializing(span.attributes, span)
-				: span.attributes,
-			droppedAttributesCount: span.droppedAttributesCount,
-			droppedEventsCount: span.droppedEventsCount,
-			droppedLinksCount: span.droppedLinksCount,
-			duration: span.duration,
-			ended: span.ended,
-			endTime: span.endTime,
-			events: span.events,
-			instrumentationLibrary: span.instrumentationLibrary,
-			kind: span.kind,
-			links: span.links,
-			// todo: once typescript is implemented, conform to ReadableSpan
-			// note: some properties in Span are not enumerable, and as a result cannot be spread or Object.assign'ed
-			name: span.name,
-
-			parentSpanId: span.parentSpanId,
-			resource: span.resource,
-
-			spanContext: span.spanContext.bind(span),
-			startTime: span.startTime,
-			status: span.status,
+	private _toTags(attributes: ZipkinTags, span: ReadableSpan): ZipkinTags {
+		const { droppedAttributesCount, droppedEventsCount, droppedLinksCount, resource, status } = span
+		const tags = {
+			...attributes,
+			...(status.code !== SpanStatusCode.UNSET && { 'otel.status_code': SpanStatusCode[status.code] }),
+			...(status.code === SpanStatusCode.ERROR && status.message && { error: status.message }),
+			...(droppedAttributesCount && { 'otel.dropped_attributes_count': droppedAttributesCount }),
+			...(droppedEventsCount && { 'otel.dropped_events_count': droppedEventsCount }),
+			...(droppedLinksCount && { 'otel.dropped_links_count': droppedLinksCount }),
+			...resource.attributes,
 		}
+		return Object.fromEntries(Object.entries(tags).map(([key, value]) => [key, String(value)]))
 	}
 }

@@ -16,9 +16,9 @@
  *
  */
 
-import { context, diag, propagation, ROOT_CONTEXT, trace } from '@opentelemetry/api'
+import { context, diag, DiagConsoleLogger, propagation, ROOT_CONTEXT, trace } from '@opentelemetry/api'
 import { addHrTimes, hrTimeToMilliseconds, millisToHrTime, timeInputToHrTime } from '@opentelemetry/core'
-import * as tracing from '@opentelemetry/sdk-trace-base'
+import * as tracing from '@opentelemetry/sdk-trace'
 import { expectDefined } from '@test-utils/assertions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -55,13 +55,9 @@ type FrustrationSignalsConfig = {
 }
 
 const doesBeaconUrlEndWith = (suffix: string) => {
-	const sps = (SplunkRum.provider?.getActiveSpanProcessor() as any)._spanProcessors
-	const exporterProcessor = sps.find(
-		(spanProcessor: any) => spanProcessor?._exporter?.beaconUrl || spanProcessor?._exporter?.url,
-	)
-	expectDefined(exporterProcessor, 'Unable to find exporter span processor.')
-	// TODO: refactor to make beaconUrl field private
-	const beaconUrl = exporterProcessor._exporter.beaconUrl || exporterProcessor._exporter.url
+	const exporter = (SplunkRum._processor as any)?._exporter
+	expectDefined(exporter, 'Unable to find the trace exporter.')
+	const beaconUrl = exporter.beaconUrl || exporter.url
 	expect(beaconUrl.endsWith(suffix), `Checking beaconUrl if (${beaconUrl}) ends with ${suffix}`).toBeTruthy()
 }
 
@@ -624,6 +620,31 @@ describe('test init', () => {
 	})
 
 	describe('multiple instance protection', () => {
+		it.each(['1.9.1', '1.10.0'])('preserves a host tracer provider registered with API %s', (version) => {
+			const hostProvider = new tracing.TracerProvider()
+			const hostLogger = new DiagConsoleLogger()
+			const globalApi = { diag: hostLogger, trace: hostProvider, version }
+			setGlobalOtelApi(globalApi)
+			const warn = vi.spyOn(console, 'warn')
+
+			try {
+				init()
+				expect(SplunkRum.inited).toBe(true)
+				expect(SplunkRum.provider?.getTracer('rum').startSpan('rum-test').isRecording()).toBe(true)
+				expect(getGlobalOtelApi().trace).toBe(hostProvider)
+				expect(warn).toHaveBeenCalledWith(
+					expect.stringContaining('OpenTelemetry globals could not be registered'),
+				)
+
+				SplunkRum.deinit()
+				expect(getGlobalOtelApi().trace).toBe(hostProvider)
+				expect(getGlobalOtelApi().diag).toBe(hostLogger)
+			} finally {
+				delete getGlobalOtelApi()['diag']
+				warn.mockRestore()
+			}
+		})
+
 		it('sets the global version flag', () => {
 			init()
 			expect(SplunkRum.inited).toBeTruthy()

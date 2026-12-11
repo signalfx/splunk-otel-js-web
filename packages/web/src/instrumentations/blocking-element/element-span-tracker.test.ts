@@ -17,12 +17,7 @@
  */
 
 import { hrTimeToMilliseconds } from '@opentelemetry/core'
-import {
-	BasicTracerProvider,
-	InMemorySpanExporter,
-	type ReadableSpan,
-	SimpleSpanProcessor,
-} from '@opentelemetry/sdk-trace-base'
+import { InMemorySpanExporter, type ReadableSpan, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BROWSER_ELEMENT_COMPLETION_INTERRUPTED, BROWSER_ELEMENT_COMPLETION_VISIBILITY_HIDDEN } from './constants'
@@ -42,7 +37,7 @@ const createElement = (options: { className?: string; id?: string } = {}): HTMLE
 
 describe('ElementSpanTracker', () => {
 	let exporter: InMemorySpanExporter
-	let provider: BasicTracerProvider
+	let provider: TracerProvider
 
 	const getFinishedSpans = (): ReadableSpan[] => exporter.getFinishedSpans()
 
@@ -52,7 +47,7 @@ describe('ElementSpanTracker', () => {
 
 	beforeEach(() => {
 		exporter = new InMemorySpanExporter()
-		provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] })
+		provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
 	})
 
 	it('creates a root span with component and element attributes', () => {
@@ -64,7 +59,7 @@ describe('ElementSpanTracker', () => {
 
 		const [span] = getFinishedSpans()
 		expect(span.name).toBe('blockingElement')
-		expect(span.parentSpanId).toBeUndefined()
+		expect(span.parentSpanContext?.spanId).toBeUndefined()
 		expect(span.attributes.component).toBe('splunk-blocking-element')
 		expect(span.attributes['browser.element.selector']).toBe(SELECTOR)
 		expect(span.attributes['browser.element.id']).toBe('main-spinner')

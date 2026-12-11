@@ -18,7 +18,7 @@
 
 import { Attributes, diag } from '@opentelemetry/api'
 import { hrTimeToMilliseconds } from '@opentelemetry/core'
-import { Span, SpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { Span, SpanProcessor } from '@opentelemetry/sdk-trace'
 
 import type { SessionState } from '../managers/session-manager/session-state'
 
@@ -28,6 +28,12 @@ import { BROWSER_NAVIGATION_OPERATION_ATTRIBUTE } from '../managers/navigation-m
 // Firefox can report navigation timings slightly before performance.timeOrigin.
 // Without this tolerance, [firefox] cookies > Connectivity events are captured can drop documentFetch spans.
 const SESSION_START_TIME_SKEW_TOLERANCE_MS = 1000
+
+const DOCUMENT_LOAD_SCOPE = '@opentelemetry/instrumentation-document-load'
+const NETWORK_COMPONENTS = new Map([
+	['@opentelemetry/instrumentation-fetch', 'fetch'],
+	['@opentelemetry/instrumentation-xml-http-request', 'xml-http-request'],
+])
 
 export class SpanAttributesProcessor implements SpanProcessor {
 	private readonly _globalAttributes: Attributes
@@ -73,6 +79,30 @@ export class SpanAttributesProcessor implements SpanProcessor {
 		}
 	}
 
+	onEnding(span: Span): void {
+		const scope = span.instrumentationScope.name
+		if (!NETWORK_COMPONENTS.has(scope) && scope !== DOCUMENT_LOAD_SCOPE) {
+			return
+		}
+
+		// The RUM backend and existing URL redaction hooks use the legacy HTTP keys.
+		const attributes = span.attributes
+		if (attributes['url.full'] !== undefined) {
+			attributes['http.url'] ??= attributes['url.full']
+			delete attributes['url.full']
+		}
+
+		const method = attributes['http.request.method_original'] ?? attributes['http.request.method']
+		if (method !== undefined) {
+			attributes['http.method'] ??= method
+		}
+
+		const status = attributes['http.response.status_code']
+		if (status !== undefined) {
+			attributes['http.status_code'] ??= status
+		}
+	}
+
 	onStart(span: Span): void {
 		if (this.navigationMetricsManager && span.attributes[BROWSER_NAVIGATION_OPERATION_ATTRIBUTE] === undefined) {
 			const startTime = hrTimeToMilliseconds(span.startTime) - performance.timeOrigin
@@ -87,6 +117,12 @@ export class SpanAttributesProcessor implements SpanProcessor {
 		}
 
 		span.setAttributes(this._globalAttributes)
+
+		// Upstream no longer supplies component. Set it before the emitter dispatches start events.
+		const component = NETWORK_COMPONENTS.get(span.instrumentationScope.name)
+		if (component) {
+			span.setAttribute('component', component)
+		}
 
 		const sessionState = this.sessionManager.getSessionState()
 

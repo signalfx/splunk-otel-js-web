@@ -34,6 +34,8 @@
 
 Splunk RUM for Browser collects performance metrics, web vitals, errors, and other forms of data for every user session to enable you to detect and troubleshoot problems in your application. For a complete view of your application from browser to back-end, integrate with Splunk APM.
 
+See [the OpenTelemetry SDK 3 migration guide](../../docs/opentelemetry-sdk-3-migration.md) when upgrading code that uses advanced tracing configuration, custom span processors, or OpenTelemetry APIs directly.
+
 ## 🚀 Installation & Setup
 
 ### Package Manager Installation

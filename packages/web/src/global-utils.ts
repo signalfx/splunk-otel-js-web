@@ -16,7 +16,7 @@
  *
  */
 
-import { diag } from '@opentelemetry/api'
+import { diag, type DiagLogger } from '@opentelemetry/api'
 
 import { VERSION } from './version'
 
@@ -30,7 +30,12 @@ const globalThisTyped = globalThis as typeof globalThis & {
 	[GLOBAL_OPENTELEMETRY_API_KEY]?: {
 		[GLOBAL_SPLUNK_RUM_KEY]?: unknown
 		[GLOBAL_SPLUNK_RUM_VERSION_KEY]?: string
+		diag?: DiagLogger
 	}
+}
+
+export function getGlobalDiagnosticLogger(): DiagLogger | undefined {
+	return globalThisTyped[GLOBAL_OPENTELEMETRY_API_KEY]?.diag
 }
 
 /**

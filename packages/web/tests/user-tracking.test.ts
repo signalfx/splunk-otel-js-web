@@ -16,7 +16,7 @@
  *
  */
 
-import * as tracing from '@opentelemetry/sdk-trace-base'
+import * as tracing from '@opentelemetry/sdk-trace'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import SplunkRum from '../src/index'

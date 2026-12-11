@@ -15,7 +15,7 @@
  * limitations under the License.
  *
  */
-import { SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { SimpleSpanProcessor } from '@opentelemetry/sdk-trace'
 import type { ExportedTestSpan } from '@test-utils/test-span'
 
 import SplunkRum from '../../src'
@@ -49,7 +49,7 @@ export function initWithSyncPipeline(additionalOptions = {}): {
 	getFinishedSpans: () => ExportedTestSpan[]
 } {
 	const { clearSpans, exporter, getFinishedSpans } = buildInMemorySplunkExporter()
-	const processor = new SimpleSpanProcessor(exporter)
+	const processor = new SimpleSpanProcessor({ exporter })
 
 	SplunkRum._internalInit({
 		allowInsecureBeacon: true,

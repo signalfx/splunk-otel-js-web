@@ -15,13 +15,13 @@
  * limitations under the License.
  *
  */
-import { hrTimeToMicroseconds } from '@opentelemetry/core'
+import { hrTimeToMicroseconds, hrTimeToMilliseconds } from '@opentelemetry/core'
 import { expect } from '@playwright/test'
 
 import { MAX_LOAF_SCRIPT_SUMMARIES } from '../../../../web/src/instrumentations/loaf/constants'
 import { isLongAnimationFrameSupported } from '../../../../web/src/instrumentations/loaf/support'
 import { RecordPage } from '../../pages/record-page'
-import { test } from '../../utils/test'
+import { expectDefined, test } from '../../utils/test'
 
 const LOAF_SPAN_NAME = 'long-animation-frame'
 const LONGTASK_SPAN_NAME = 'longtask'
@@ -83,9 +83,16 @@ test.describe('long animation frame', () => {
 		await skipIfLoafUnsupported(recordPage)
 
 		await recordPage.goTo('/loaf/buffered.ejs')
-		await recordPage.waitForSpans((spans) => spans.some((span) => span.name === LOAF_SPAN_NAME))
+		const initializedAt = await recordPage.evaluate(
+			() => (window as Window & { bufferedScenarioReady?: Promise<number> }).bufferedScenarioReady,
+		)
+		expectDefined(initializedAt)
 
-		const loafSpan = getLoafSpans(recordPage)[0]
+		await recordPage.waitForSpans((spans) =>
+			spans.some((span) => span.name === LOAF_SPAN_NAME && hrTimeToMilliseconds(span.startTime) < initializedAt),
+		)
+		const loafSpan = getLoafSpans(recordPage).find((span) => hrTimeToMilliseconds(span.startTime) < initializedAt)
+		expectDefined(loafSpan)
 		const duration = Number.parseFloat(String(loafSpan.attributes['loaf.duration']))
 		expect(duration).toBeGreaterThanOrEqual(50)
 		expect(hrTimeToMicroseconds(loafSpan.duration)).toBeCloseTo(duration * 1000, 0)

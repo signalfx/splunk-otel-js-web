@@ -17,11 +17,12 @@
  */
 
 import * as api from '@opentelemetry/api'
-import { timeInputToHrTime } from '@opentelemetry/core'
-import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import { ExportResultCode, timeInputToHrTime } from '@opentelemetry/core'
+import { InMemorySpanExporter, ReadableSpan, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { afterEach, assert, beforeEach, describe, expect, it, Mock, vi } from 'vitest'
 
 import { HTTP_TEST_SERVER_URL } from '../../../tests/servers/http-constants'
+import { SplunkOTLPTraceExporter } from '../src/exporters/otlp'
 import { RateLimitProcessor } from '../src/exporters/rate-limit'
 import { SplunkZipkinExporter } from '../src/exporters/zipkin'
 
@@ -37,7 +38,7 @@ const buildDummySpan = ({ attributes = {}, name = '<name>' } = {}) =>
 		events: [] as { name: string; time: api.HrTime }[],
 		kind: api.SpanKind.CLIENT,
 		name,
-		parentSpanId: '0002' as string | undefined,
+		parentSpanContext: { spanId: '0002', traceId: '0000' },
 		resource: { attributes: {} },
 		spanContext: () => ({
 			spanId: '0001',
@@ -46,6 +47,46 @@ const buildDummySpan = ({ attributes = {}, name = '<name>' } = {}) =>
 		startTime: timeInputToHrTime(new Date()),
 		status: { code: api.SpanStatusCode.UNSET },
 	}) as unknown as ReadableSpan
+
+describe('SplunkOTLPTraceExporter', () => {
+	it('preserves dropped counts and redacts attributes without mutating the SDK span', async () => {
+		const capturer = new InMemorySpanExporter()
+		const provider = new TracerProvider({
+			spanLimits: { attributeCountLimit: 2, eventCountLimit: 1 },
+			spanProcessors: [new SimpleSpanProcessor({ exporter: capturer })],
+		})
+		const span = provider.getTracer('exporter-test').startSpan('redacted', {
+			attributes: {
+				'http.url': TEST_IMAGE_URL,
+				'splunk.rumSessionId': 'test-session',
+				'zDropped': 'over the attribute limit',
+			},
+		})
+		span.addEvent('first event').addEvent('second event').end()
+		await provider.forceFlush()
+
+		const xhrSender = vi.fn()
+		const exporter = new SplunkOTLPTraceExporter({
+			beaconSender: xhrSender,
+			onAttributesSerializing: (attributes) => {
+				delete attributes['http.url']
+				return attributes
+			},
+			url: 'https://localhost',
+			xhrSender,
+		})
+		const captured = capturer.getFinishedSpans()
+		const result = vi.fn()
+		exporter.export(captured, result)
+		expect(result).toHaveBeenCalledWith({ code: ExportResultCode.SUCCESS })
+		const payload = xhrSender.mock.calls[0][1] as string
+		const exportedSpan = JSON.parse(payload).resourceSpans[0].scopeSpans[0].spans[0]
+		expect(exportedSpan).toMatchObject({ droppedAttributesCount: 1, droppedEventsCount: 1 })
+		expect(payload).not.toContain(TEST_IMAGE_URL)
+		expect(captured[0].attributes['http.url']).toBe(TEST_IMAGE_URL)
+		await provider.shutdown()
+	})
+})
 
 describe('SplunkZipkinExporter', () => {
 	let beaconSenderMock: Mock
@@ -224,7 +265,6 @@ describe('SplunkZipkinExporter', () => {
 
 	it('allows hooking into serialization', () => {
 		exporter = new SplunkZipkinExporter({
-			// @ts-expect-error null is not a valid value, but we want to test that it gets stringified to "null"
 			onAttributesSerializing: (attributes) => ({
 				...attributes,
 				key1: 'new value 1',
@@ -306,7 +346,7 @@ describe('Rate Limiter', () => {
 			traceId: '0000',
 		})
 		// @ts-expect-error read-only
-		parentSpan.parentSpanId = undefined
+		parentSpan.parentSpanContext = undefined
 		rateLimiter.onEnd(parentSpan)
 
 		expect(allowedSpans).toHaveLength(101)

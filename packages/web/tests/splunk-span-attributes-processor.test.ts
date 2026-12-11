@@ -16,12 +16,7 @@
  *
  */
 
-import {
-	AlwaysOffSampler,
-	BasicTracerProvider,
-	InMemorySpanExporter,
-	SimpleSpanProcessor,
-} from '@opentelemetry/sdk-trace-base'
+import { AlwaysOffSampler, InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { describe, expect, it } from 'vitest'
 
 import { NavigationMetricsManager, SessionManager, StorageManager, UserManager } from '../src/managers'
@@ -172,7 +167,7 @@ describe('SplunkSpanAttributesProcessor', () => {
 				navigationMetricsManager,
 			)
 			const { exporter, provider, tracer } = createTestTracer(processor)
-			const sampledOutProvider = new BasicTracerProvider({ sampler: new AlwaysOffSampler() })
+			const sampledOutProvider = new TracerProvider({ sampler: new AlwaysOffSampler() })
 			const sampledOutRouteChangeSpan = sampledOutProvider
 				.getTracer('sampled-out-route-change-test')
 				.startSpan(BROWSER_NAVIGATION_ROUTE_CHANGE_OPERATION, { startTime: performance.timeOrigin + 200 })
@@ -202,9 +197,7 @@ describe('SplunkSpanAttributesProcessor', () => {
 
 function createTestTracer(processor: SpanAttributesProcessor) {
 	const exporter = new InMemorySpanExporter()
-	const provider = new BasicTracerProvider()
-	provider.addSpanProcessor(processor)
-	provider.addSpanProcessor(new SimpleSpanProcessor(exporter))
+	const provider = new TracerProvider({ spanProcessors: [processor, new SimpleSpanProcessor({ exporter })] })
 
 	return {
 		exporter,

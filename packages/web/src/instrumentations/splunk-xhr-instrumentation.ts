@@ -20,14 +20,13 @@ import * as api from '@opentelemetry/api'
 import { ROOT_CONTEXT } from '@opentelemetry/api'
 import { isTracingSuppressed, suppressTracing } from '@opentelemetry/core'
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request'
-import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
-import { getResource, parseUrl } from '@opentelemetry/sdk-trace-web'
+import { getResource, parseUrl } from '@opentelemetry/web-common'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
 import { setBrowserNavigationPageAttributes } from '../managers/navigation-metrics-manager/navigation-relevance'
 import { captureTraceParent } from '../servertiming'
 import { SplunkOtelWebConfig, SplunkXhrInstrumentationConfig } from '../types'
-import { observeResourceTimingBufferFull, setResourceTimingDiagnostics } from '../utils/resource-timing'
+import { observeResourceTimingBufferFull, setResourceTimingAttributes } from '../utils/resource-timing'
 
 type XhrMemory = {
 	createdResources?: {
@@ -36,7 +35,6 @@ type XhrMemory = {
 }
 
 type ExposedSuper = {
-	_addResourceObserver: (xhr: XMLHttpRequest, spanUrl: string) => void
 	_createSpan: (xhr: XMLHttpRequest, url: string, method: string) => api.Span | undefined
 	_findResourceAndAddNetworkEvents: (
 		xhrMem: XhrMemory,
@@ -57,14 +55,20 @@ export class SplunkXhrInstrumentation extends XMLHttpRequestInstrumentation {
 		public sessionManager?: SessionManager,
 		public navigationMetricsManager?: NavigationMetricsManager,
 	) {
-		super(config)
+		const applyCustomAttributesOnSpan = config.applyCustomAttributesOnSpan
+		super({
+			...config,
+			applyCustomAttributesOnSpan(span, xhr) {
+				span.setAttribute('http.status_text', xhr.statusText)
+				applyCustomAttributesOnSpan?.(span, xhr)
+			},
+		})
 		observeResourceTimingBufferFull()
 		this.otelConfig = otelConfig
 
 		const separateTraces = config.separateTraces ?? otelConfig.separateTraces ?? false
 
 		const _superCreateSpan = (this as unknown as ExposedSuper)._createSpan.bind(this)
-		const _superAddResourceObserver = (this as unknown as ExposedSuper)._addResourceObserver.bind(this)
 		const exposedSuper = this as unknown as ExposedSuper
 		const _superFindResourceAndAddNetworkEvents = exposedSuper._findResourceAndAddNetworkEvents.bind(this)
 
@@ -106,12 +110,6 @@ export class SplunkXhrInstrumentation extends XMLHttpRequestInstrumentation {
 					}
 				})
 
-				// FIXME long-term answer for deprecating attributes.component?
-				// The upstream _createSpan calls tracer.startSpan() internally, which triggers SpanProcessor.onStart
-				// before this override has a chance to set the component attribute. SpanEmitterProcessor.onStart
-				// relies on component being present to route the event, so 'xml-http-request:start' would never fire.
-				// Work around this by setting component first and then emitting the start event manually.
-				span.setAttribute('component', this.moduleName)
 				setBrowserNavigationPageAttributes(span, this.navigationMetricsManager, startTime)
 				xhr.addEventListener(
 					'loadend',
@@ -125,21 +123,11 @@ export class SplunkXhrInstrumentation extends XMLHttpRequestInstrumentation {
 					},
 					{ once: true },
 				)
-				this.otelConfig.spanEmitter?.emitSpan(span as unknown as ReadableSpan, 'start')
 				// Temporary return to old span name until cleared by backend
 				span.updateName(`HTTP ${method.toUpperCase()}`)
 			}
 
 			return span
-		}
-		;(this as unknown as ExposedSuper)._addResourceObserver = (xhr: XMLHttpRequest, spanUrl: string) => {
-			// Fix: PerformanceObserver feature detection is broken and crashes in IE
-			// Is fixed in 0.29.0 but contrib isn't updated yet
-			if (typeof PerformanceObserver !== 'function' || typeof PerformanceResourceTiming !== 'function') {
-				return
-			}
-
-			_superAddResourceObserver(xhr, spanUrl)
 		}
 		// Resolve the matched entry here so we can add the cross-origin timing attribute.
 		// This repeats the upstream lookup once per XHR span; the original method still handles resource marking,
@@ -158,7 +146,7 @@ export class SplunkXhrInstrumentation extends XMLHttpRequestInstrumentation {
 					resources,
 					exposedSuper._usedResources,
 				)
-				setResourceTimingDiagnostics(span, mainRequest)
+				setResourceTimingAttributes(span, mainRequest)
 			}
 
 			_superFindResourceAndAddNetworkEvents(xhrMem, span, spanUrl, startTime, endTime)

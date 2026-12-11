@@ -279,12 +279,9 @@ const SplunkRumRecorder = {
 			sessionSampler = sampler
 
 			// Mark recorded session as splunk
-			if (SplunkRum.provider) {
-				SplunkRum.provider.resource.attributes['splunk.sessionReplay'] = 'splunk'
-
-				if (isFullVersionTagUsed && typeof __COMMIT_HASH__ === 'string' && __COMMIT_HASH__) {
-					SplunkRum.provider.resource.attributes['splunk.rumVersionFullSessionRecorder'] = __COMMIT_HASH__
-				}
+			resource.attributes['splunk.sessionReplay'] = 'splunk'
+			if (isFullVersionTagUsed && typeof __COMMIT_HASH__ === 'string' && __COMMIT_HASH__) {
+				resource.attributes['splunk.rumVersionFullSessionRecorder'] = __COMMIT_HASH__
 			}
 
 			let exportUrl = beaconEndpoint

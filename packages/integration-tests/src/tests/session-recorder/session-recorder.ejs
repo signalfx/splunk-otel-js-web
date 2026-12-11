@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>Session Replay with Browser RUM</title>
+	<%- renderAgent({}) %>
+	<script src="/session-recorder-artifacts/splunk-otel-web-session-recorder.js" crossorigin="anonymous"></script>
+	<script>
+		SplunkSessionRecorder.init({
+			beaconEndpoint: location.origin + '/api/v1/rumreplay',
+			maxExportIntervalMs: 1000,
+			persistFailedReplayData: false,
+			rumAccessToken: 'test-token',
+		});
+	</script>
+</head>
+<body><h1>Session Replay with Browser RUM</h1></body>
+</html>

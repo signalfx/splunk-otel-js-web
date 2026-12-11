@@ -21,7 +21,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { SplunkOtelWebConfig } from '../types'
 
-import { BROWSER_RESOURCE_CROSS_ORIGIN_TIMING_RESTRICTED_ATTRIBUTE } from '../utils/resource-timing'
+import {
+	BROWSER_RESOURCE_CROSS_ORIGIN_TIMING_RESTRICTED_ATTRIBUTE,
+	getReportedResourceTimings,
+} from '../utils/resource-timing'
 import {
 	SplunkPostDocLoadResourceInstrumentation,
 	type SplunkPostDocLoadResourceInstrumentationConfig,
@@ -61,6 +64,20 @@ afterEach(() => {
 })
 
 describe('post document load resource instrumentation', () => {
+	it('skips an entry recorded by document load and captures a separate request for the same URL', () => {
+		const otelConfig = {}
+		const { instrumentation, startSpan } = createInstrumentation({}, otelConfig)
+		const url = 'https://example.test/script.js'
+		const documentEntry = createResourceEntry('script', url)
+		getReportedResourceTimings(otelConfig).add(documentEntry)
+
+		instrumentation._startPerformanceObserver()
+		MockPerformanceObserver.instances[0].emit([documentEntry, createResourceEntry('script', url)])
+		vi.runAllTimers()
+
+		expect(startSpan).toHaveBeenCalledOnce()
+	})
+
 	it('resolves element resource URLs against the document base', () => {
 		const base = document.createElement('base')
 		base.dataset.testResourceBase = ''
@@ -230,6 +247,7 @@ function createInstrumentation(
 	const span = {
 		addEvent: vi.fn(),
 		end: vi.fn(),
+		isRecording: () => true,
 		setAttribute,
 		setStatus,
 	} as unknown as Span

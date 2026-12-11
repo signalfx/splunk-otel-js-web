@@ -50,6 +50,18 @@ const sourceMapRule = {
 	use: ['source-map-loader'],
 }
 
+// OpenTelemetry SDK 3 ships modern JavaScript. Compile it for the agent's browser targets.
+const otelModuleRule = {
+	include: /[\\/]node_modules[\\/]@opentelemetry[\\/]/,
+	test: /\.m?js$/,
+	use: [
+		{
+			loader: 'swc-loader',
+			options: { env: swcEnv, jsc: { externalHelpers: true } },
+		},
+	],
+}
+
 const makeTsCheckerPlugin = (configFile) =>
 	new ForkTsCheckerWebpackPlugin({
 		typescript: {
@@ -58,7 +70,7 @@ const makeTsCheckerPlugin = (configFile) =>
 		},
 	})
 
-const makeBrowserModuleRules = () => [
+const makeBrowserModuleRules = (otelRule = otelModuleRule) => [
 	{
 		exclude: (filePath) => {
 			const normalizedPath = filePath.replaceAll('\\', '/')
@@ -80,10 +92,11 @@ const makeBrowserModuleRules = () => [
 			},
 		],
 	},
+	otelRule,
 	sourceMapRule,
 ]
 
-const makeLibModuleRules = (moduleType) => [
+const makeLibModuleRules = () => [
 	{
 		exclude: /node_modules/,
 		test: /\.ts$/,
@@ -98,13 +111,11 @@ const makeLibModuleRules = (moduleType) => [
 							syntax: 'typescript',
 						},
 					},
-					module: {
-						type: moduleType,
-					},
 				},
 			},
 		],
 	},
+	otelModuleRule,
 	sourceMapRule,
 ]
 
@@ -202,7 +213,12 @@ const otelApiGlobalsConfig = (env, argv) => {
 		...baseConfig,
 		entry: path.resolve(__dirname, './src/otel-api-globals.ts'),
 		module: {
-			rules: makeBrowserModuleRules(),
+			rules: makeBrowserModuleRules({
+				...otelModuleRule,
+				// The API only needs syntax transpilation for these targets. Usage detection
+				// otherwise mistakes context.with() for Array.prototype.with() in this small bundle.
+				use: [{ loader: 'swc-loader', options: { env: { targets: swcEnv.targets } } }],
+			}),
 		},
 		output: {
 			...baseConfig.output,
@@ -216,14 +232,14 @@ const otelApiGlobalsConfig = (env, argv) => {
 	}
 }
 
-const makeLibConfig = (env, argv, { moduleType, outDir, outputModule, tsconfigFile }) => {
+const makeLibConfig = (env, argv, { outDir, outputModule, tsconfigFile }) => {
 	const baseConfig = getBaseConfig(env, argv)
 	return {
 		...baseConfig,
 		entry: path.resolve(__dirname, './src/index.ts'),
 		experiments: outputModule ? { ...baseConfig.experiments, outputModule: true } : baseConfig.experiments,
 		module: {
-			rules: makeLibModuleRules(moduleType),
+			rules: makeLibModuleRules(),
 		},
 		output: {
 			clean: !isDevelopmentMode(argv),
@@ -239,7 +255,6 @@ const makeLibConfig = (env, argv, { moduleType, outDir, outputModule, tsconfigFi
 
 const cjsConfig = (env, argv) =>
 	makeLibConfig(env, argv, {
-		moduleType: 'commonjs',
 		outDir: './dist/cjs',
 		outputModule: false,
 		tsconfigFile: 'tsconfig.cjs.json',
@@ -247,7 +262,6 @@ const cjsConfig = (env, argv) =>
 
 const esmConfig = (env, argv) =>
 	makeLibConfig(env, argv, {
-		moduleType: 'es6',
 		outDir: './dist/esm',
 		outputModule: true,
 		tsconfigFile: 'tsconfig.esm.json',

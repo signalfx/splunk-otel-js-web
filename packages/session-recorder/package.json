@@ -13,6 +13,9 @@
 		"user experience"
 	],
 	"repository": "github:signalfx/splunk-otel-js-browser",
+	"engines": {
+		"node": ">=22.15.0"
+	},
 	"scripts": {
 		"build": "npm-run-all -s build:*",
 		"build:browser": "webpack --mode production --color",
@@ -43,9 +46,8 @@
 		"dist/esm/**/*.d.ts"
 	],
 	"dependencies": {
-		"@opentelemetry/api": "^1.9.0",
-		"@opentelemetry/core": "^1.25.1",
-		"@opentelemetry/resources": "^1.25.1",
+		"@opentelemetry/api": "catalog:",
+		"@opentelemetry/core": "catalog:",
 		"core-js": "3.49.0",
 		"fflate": "^0.8.3",
 		"nanoid": "^6.0.2",

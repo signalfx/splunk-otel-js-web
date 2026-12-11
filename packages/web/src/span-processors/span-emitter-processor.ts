@@ -16,7 +16,7 @@
  *
  */
 
-import { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace'
 export type SpanEventType = string
 
 type SpanEventListener = (span: ReadableSpan) => void

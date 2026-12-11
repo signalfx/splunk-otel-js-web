@@ -16,75 +16,97 @@
  *
  */
 
-import { diag } from '@opentelemetry/api'
-import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
-import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import { ExportResult, ExportResultCode } from '@opentelemetry/core'
+import { JsonTraceSerializer } from '@opentelemetry/otlp-transformer'
+import { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace'
 
 import {
+	filterSessionSpans,
+	getExportAttributes,
 	NATIVE_BEACON_SENDER,
 	NATIVE_XHR_SENDER,
-	NOOP_ATTRIBUTES_TRANSFORMER,
 	type SplunkExporterConfig,
 } from './common'
 
-export class SplunkOTLPTraceExporter extends OTLPTraceExporter {
-	protected readonly _beaconSender: SplunkExporterConfig['beaconSender']
+export class SplunkOTLPTraceExporter implements SpanExporter {
+	private _shutdown = false
 
-	protected readonly _onAttributesSerializing: SplunkExporterConfig['onAttributesSerializing']
+	constructor(private readonly _options: SplunkExporterConfig) {}
 
-	protected readonly _xhrSender: SplunkExporterConfig['xhrSender']
-
-	constructor(options: SplunkExporterConfig) {
-		super(options)
-		this._beaconSender = options.beaconSender ?? NATIVE_BEACON_SENDER
-		this._onAttributesSerializing = options.onAttributesSerializing || NOOP_ATTRIBUTES_TRANSFORMER
-		this._xhrSender = options.xhrSender ?? NATIVE_XHR_SENDER
+	get url(): string {
+		return this._options.url
 	}
 
-	send(items: ReadableSpan[], onSuccess: () => void): void {
-		if (this._shutdownOnce.isCalled) {
-			diag.debug('Shutdown already started. Cannot send objects')
+	export(spans: ReadableSpan[], resultCallback: (result: ExportResult) => void): void {
+		if (this._shutdown) {
+			resultCallback({ code: ExportResultCode.FAILED, error: new Error('The trace exporter has shut down.') })
 			return
 		}
 
-		const itemsLength = items.length
-		items = items.filter((span) => Boolean(span.attributes['splunk.rumSessionId']))
-
-		if (items.length !== itemsLength) {
-			diag.debug(
-				'Some spans were dropped because they are missing the splunk.rumSessionId attribute. This usually means the session has reached its maximum allowed duration.',
-			)
+		const items = filterSessionSpans(spans)
+		if (items.length > 0) {
+			try {
+				this._send(items)
+			} catch (error) {
+				resultCallback({
+					code: ExportResultCode.FAILED,
+					error: error instanceof Error ? error : new Error(String(error)),
+				})
+				return
+			}
 		}
 
-		items = items.map((span) => {
-			// @ts-expect-error Yep we're overwriting a readonly property here. Deal with it
-			span.attributes = this._onAttributesSerializing
-				? this._onAttributesSerializing(span.attributes, span)
-				: span.attributes
-			return span
-		})
+		resultCallback({ code: ExportResultCode.SUCCESS })
+	}
 
-		if (items.length === 0) {
-			onSuccess()
+	forceFlush(): Promise<void> {
+		return Promise.resolve()
+	}
+
+	shutdown(): Promise<void> {
+		this._shutdown = true
+		return Promise.resolve()
+	}
+
+	private _send(spans: ReadableSpan[]): void {
+		const {
+			beaconSender = NATIVE_BEACON_SENDER,
+			onAttributesSerializing,
+			url,
+			xhrSender = NATIVE_XHR_SENDER,
+		} = this._options
+		// ReadableSpan implementations can expose telemetry through prototype getters.
+		const items = onAttributesSerializing
+			? spans.map<ReadableSpan>((span) => ({
+					attributes: getExportAttributes(span, onAttributesSerializing),
+					droppedAttributesCount: span.droppedAttributesCount,
+					droppedEventsCount: span.droppedEventsCount,
+					droppedLinksCount: span.droppedLinksCount,
+					duration: span.duration,
+					ended: span.ended,
+					endTime: span.endTime,
+					events: span.events,
+					instrumentationScope: span.instrumentationScope,
+					kind: span.kind,
+					links: span.links,
+					name: span.name,
+					parentSpanContext: span.parentSpanContext,
+					resource: span.resource,
+					spanContext: span.spanContext.bind(span),
+					startTime: span.startTime,
+					status: span.status,
+				}))
+			: spans
+		const bytes = JsonTraceSerializer.serializeRequest(items)
+		if (!bytes) {
 			return
 		}
 
-		// @ts-expect-error Say no to private
-		const body = this._serializer.serializeRequest(items) ?? new Uint8Array()
-
-		// Changed: Determine which exporter to use at the time of export
-		if (document.hidden && this._beaconSender && body.length <= 64_000) {
-			this._beaconSender(this.url, body, { type: 'application/json' })
-		} else if (this._xhrSender) {
-			this._xhrSender(this.url, body, {
-				// These headers may only be necessary for otel's collector,
-				// need to test with actual ingest
-				'Accept': 'application/json',
-				'Content-Type': 'application/json',
-				...this.headers,
-			})
+		const body = new TextDecoder().decode(bytes)
+		if (document.hidden && beaconSender && bytes.length <= 64_000) {
+			beaconSender(url, body, { type: 'application/json' })
+		} else {
+			xhrSender(url, body, { 'Accept': 'application/json', 'Content-Type': 'application/json' })
 		}
-
-		onSuccess()
 	}
 }

@@ -34,6 +34,19 @@ let resourceTimingBufferFullObservedAt = Number.NEGATIVE_INFINITY
 let resourceTimingBufferFullListenerInstalled = false
 const BUFFER_FULL_RECENCY_WINDOW_MS = 5000
 
+const reportedResourceTimings = new WeakMap<object, WeakSet<PerformanceResourceTiming>>()
+
+// The document collector and the post-load observer can see the same entry at the load boundary.
+export function getReportedResourceTimings(agentConfig: object): WeakSet<PerformanceResourceTiming> {
+	let entries = reportedResourceTimings.get(agentConfig)
+	if (entries === undefined) {
+		entries = new WeakSet()
+		reportedResourceTimings.set(agentConfig, entries)
+	}
+
+	return entries
+}
+
 /**
  * Records the buffer-full signal for the current document. The event has appeared on Performance in current
  * browsers and on Document in older implementations, so listen on both and install only once.
@@ -88,6 +101,25 @@ export function getResourceTimingUnavailableReason(
 	}
 
 	return 'timing_details_missing'
+}
+
+export function setResourceTimingAttributes(
+	span: Span,
+	resource: PerformanceResourceTiming | undefined,
+	options: { opaqueResponse?: boolean } = {},
+): void {
+	// web-common records timing events but no longer emits the response sizes.
+	const encodedSize = resource?.encodedBodySize
+	const decodedSize = resource?.decodedBodySize
+	if (encodedSize !== undefined) {
+		span.setAttribute('http.response_content_length', encodedSize)
+	}
+
+	if (decodedSize !== undefined && decodedSize !== encodedSize) {
+		span.setAttribute('http.response_content_length_uncompressed', decodedSize)
+	}
+
+	setResourceTimingDiagnostics(span, resource, options)
 }
 
 export function setResourceTimingDiagnostics(

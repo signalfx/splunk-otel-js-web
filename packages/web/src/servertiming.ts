@@ -18,7 +18,7 @@
 
 import { Span } from '@opentelemetry/api'
 import { parseTraceParent } from '@opentelemetry/core'
-import { PerformanceEntries } from '@opentelemetry/sdk-trace-web'
+import { PerformanceEntries } from '@opentelemetry/web-common'
 
 function addTraceParentToSpan(traceParent: string, span: Span): void {
 	const spanContext = parseTraceParent(traceParent)

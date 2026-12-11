@@ -17,8 +17,8 @@
  */
 
 import { addHrTimes, hrTimeToMilliseconds, millisToHrTime, timeInputToHrTime } from '@opentelemetry/core'
-import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor, Span } from '@opentelemetry/sdk-trace-base'
-import { PerformanceEntries, PerformanceTimingNames as PTN } from '@opentelemetry/sdk-trace-web'
+import { InMemorySpanExporter, SimpleSpanProcessor, Span, TracerProvider } from '@opentelemetry/sdk-trace'
+import { PerformanceEntries, PerformanceTimingNames as PTN } from '@opentelemetry/web-common'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { NavigationMetricsManager } from '../managers'
@@ -87,7 +87,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 			undefined,
 			navigationMetricsManager,
 		)
-		instrumentation.setTracerProvider(new BasicTracerProvider())
+		instrumentation.setTracerProvider(new TracerProvider())
 
 		expect(MockPerformanceObserver.instances).toHaveLength(1)
 		expect(MockPerformanceObserver.instances[0].observe).toHaveBeenCalledWith({
@@ -126,7 +126,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 			undefined,
 			navigationMetricsManager,
 		)
-		instrumentation.setTracerProvider(new BasicTracerProvider())
+		instrumentation.setTracerProvider(new TracerProvider())
 		MockPerformanceObserver.instances[0].emit([
 			{ entryType: 'navigation', fetchStart: 12.5, name: location.href } as PerformanceNavigationTiming,
 		])
@@ -169,7 +169,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 			undefined,
 			navigationMetricsManager,
 		)
-		instrumentation.setTracerProvider(new BasicTracerProvider())
+		instrumentation.setTracerProvider(new TracerProvider())
 
 		const initialUrl = location.href
 		const changedUrl = new URL('/signin', initialUrl).href
@@ -241,7 +241,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 		vi.stubGlobal('PerformanceObserver', null)
 
 		instrumentation = new SplunkDocumentLoadInstrumentation({}, { experimental: false })
-		instrumentation.setTracerProvider(new BasicTracerProvider())
+		instrumentation.setTracerProvider(new TracerProvider())
 
 		const entries = { fetchStart: 12.5, loadEventEnd: 20, responseEnd: 18 } as PerformanceEntries
 		const exposedInstrumentation = instrumentation as unknown as {
@@ -265,7 +265,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 		vi.stubGlobal('PerformanceObserver', null)
 
 		instrumentation = new SplunkDocumentLoadInstrumentation({}, { experimental: false })
-		instrumentation.setTracerProvider(new BasicTracerProvider())
+		instrumentation.setTracerProvider(new TracerProvider())
 
 		const initialUrl = location.href
 		const changedUrl = new URL('/signin', initialUrl).href
@@ -328,7 +328,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 
 	it('aligns document spans to navigation start without experimental pageLoad telemetry', () => {
 		const exporter = new InMemorySpanExporter()
-		const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] })
+		const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
 		const navigationStart = 12.5
 		vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
 			{ entryType: 'navigation', fetchStart: navigationStart } as PerformanceNavigationTiming,
@@ -366,7 +366,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 			undefined,
 			navigationMetricsManager,
 		)
-		instrumentation.setTracerProvider(new BasicTracerProvider())
+		instrumentation.setTracerProvider(new TracerProvider())
 
 		const exposedInstrumentation = instrumentation as unknown as {
 			_startSpan(spanName: string, performanceName: string, entries: Record<string, number>): void
@@ -390,7 +390,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 			undefined,
 			navigationMetricsManager,
 		)
-		instrumentation.setTracerProvider(new BasicTracerProvider())
+		instrumentation.setTracerProvider(new TracerProvider())
 
 		const entries = { fetchStart: 12.5, loadEventEnd: 20 } as PerformanceEntries
 		const exposedInstrumentation = instrumentation as unknown as {
@@ -421,7 +421,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 			undefined,
 			navigationMetricsManager,
 		)
-		instrumentation.setTracerProvider(new BasicTracerProvider())
+		instrumentation.setTracerProvider(new TracerProvider())
 
 		const entries = {
 			connectEnd: 0,
@@ -462,7 +462,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 			undefined,
 			navigationMetricsManager,
 		)
-		instrumentation.setTracerProvider(new BasicTracerProvider())
+		instrumentation.setTracerProvider(new TracerProvider())
 
 		const entries = {
 			domComplete: fetchStart + 1,
@@ -507,7 +507,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 
 		instrumentation = new SplunkDocumentLoadInstrumentation({}, { experimental: true })
 		const setAttribute = vi.fn()
-		const span = { addEvent: vi.fn(), setAttribute } as unknown as Span
+		const span = { addEvent: vi.fn(), isRecording: () => true, setAttribute } as unknown as Span
 		const exposedInstrumentation = instrumentation as unknown as {
 			_addCustomAttributesOnResourceSpan: (...args: unknown[]) => void
 			_endSpan: (...args: unknown[]) => void
@@ -547,7 +547,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 
 		instrumentation = new SplunkDocumentLoadInstrumentation({}, { experimental: true })
 		const setAttribute = vi.fn()
-		const span = { addEvent: vi.fn(), setAttribute } as unknown as Span
+		const span = { addEvent: vi.fn(), isRecording: () => true, setAttribute } as unknown as Span
 		const exposedInstrumentation = instrumentation as unknown as {
 			_addCustomAttributesOnResourceSpan: (...args: unknown[]) => void
 			_endSpan: (...args: unknown[]) => void
@@ -580,7 +580,7 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 			undefined,
 			navigationMetricsManager,
 		)
-		instrumentation.setTracerProvider(new BasicTracerProvider())
+		instrumentation.setTracerProvider(new TracerProvider())
 		const [pageLoadSpan] = setCurrentNavigationSpan.mock.calls[0] as [Span, number, string]
 
 		instrumentation.disable()
