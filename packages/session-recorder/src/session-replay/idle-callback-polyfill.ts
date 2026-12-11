@@ -28,23 +28,25 @@
  * fallback is never installed. Browsers with a native implementation are left untouched.
  */
 
-/** Age at which callbacks can run past the idle budget, subject to the drain cap. */
+/** Age at which the head can run past the idle budget and take a turn ahead of expired timeouts. */
 export const MAX_WAIT_MS = 1000
 
 /** Time given to callbacks in each run of the queue while none of them is overdue. */
 export const IDLE_BUDGET_MS = 8
 
-/** Upper bound for a single run of the queue, so a backlog of overdue callbacks cannot block the page. */
+/** Stop starting callbacks after this much time in a single drain. */
 export const MAX_DRAIN_MS = 50
 
 /** Set on the installed `requestIdleCallback` so the polyfill can be recognised. */
 export const POLYFILL_MARKER = '__splunkIdleCallbackPolyfill'
 
 interface PendingCallback {
-	callback: IdleRequestCallback | undefined
+	/** The callback can run past the idle budget once this time is reached. */
+	agedAt: number
+	callback: IdleRequestCallback
 	handle: number
-	/** The callback may run past the idle budget once this time is reached. */
-	runBy: number
+	next?: PendingCallback
+	prev?: PendingCallback
 	/** Caller deadline, or Infinity when no timeout was supplied. */
 	timeoutAt: number
 	timeoutIndex: number
@@ -62,13 +64,13 @@ export interface IdleCallbackTarget {
 }
 
 export function createIdleCallbackPolyfill(): IdleCallbackPolyfill {
-	// Ordinary callbacks run in request order. A min-heap lets expired timeouts run first
-	// without scanning the queue or scheduling a separate timer for each callback.
-	let queue: Array<PendingCallback | undefined> = []
+	// The linked FIFO lets expired and cancelled callbacks unlink without leaving slots behind.
+	// The min-heap finds expired timeouts without scanning the FIFO.
+	let first: PendingCallback | undefined
+	let last: PendingCallback | undefined
 	const callbacksByHandle = new Map<number, PendingCallback>()
 	const timeouts: PendingCallback[] = []
 	let nextHandle = 1
-	let queueHead = 0
 	let isDrainScheduled = false
 
 	const expiresBefore = (left: PendingCallback, right: PendingCallback) =>
@@ -110,20 +112,27 @@ export function createIdleCallbackPolyfill(): IdleCallbackPolyfill {
 	}
 
 	const removePending = (pending: PendingCallback) => {
-		// A cancelled callback or one taken from the heap can still have a FIFO slot.
-		// Release the callback immediately and skip its slot when the head reaches it.
-		pending.callback = undefined
-		callbacksByHandle.delete(pending.handle)
-		if (pending.timeoutIndex >= 0) {
-			const last = timeouts.pop()
-			if (last && last !== pending) {
-				placeTimeout(last, pending.timeoutIndex)
-			}
+		const { next, prev } = pending
+		if (prev) {
+			prev.next = next
+		} else {
+			first = next
 		}
 
-		if (callbacksByHandle.size === 0) {
-			queue = []
-			queueHead = 0
+		if (next) {
+			next.prev = prev
+		} else {
+			last = prev
+		}
+
+		pending.next = undefined
+		pending.prev = undefined
+		callbacksByHandle.delete(pending.handle)
+		if (pending.timeoutIndex >= 0) {
+			const lastTimeout = timeouts.pop()
+			if (lastTimeout && lastTimeout !== pending) {
+				placeTimeout(lastTimeout, pending.timeoutIndex)
+			}
 		}
 	}
 
@@ -140,8 +149,9 @@ export function createIdleCallbackPolyfill(): IdleCallbackPolyfill {
 		isDrainScheduled = false
 		const drainStart = performance.now()
 		const idleDeadline = drainStart + IDLE_BUDGET_MS
+		let agedHeadRan = false
 
-		while (queueHead < queue.length) {
+		while (first) {
 			const now = performance.now()
 			if (now - drainStart >= MAX_DRAIN_MS) {
 				break
@@ -149,33 +159,16 @@ export function createIdleCallbackPolyfill(): IdleCallbackPolyfill {
 
 			const nextTimeout = timeouts[0]
 			const expired = nextTimeout && now >= nextTimeout.timeoutAt ? nextTimeout : undefined
-			const pending = expired ?? queue[queueHead]
-			if (!pending?.callback) {
-				queue[queueHead] = undefined
-				queueHead += 1
-				continue
+			// Set aside one turn per drain for an aged head, then resume deadline order.
+			const agedHeadHasTurn: boolean = !agedHeadRan && now >= first.agedAt
+			const pending = agedHeadHasTurn ? first : (expired ?? first)
+			if (!expired && now >= idleDeadline && now < pending.agedAt) {
+				break
 			}
 
-			if (!expired) {
-				if (now >= idleDeadline && now < pending.runBy) {
-					break
-				}
-
-				queue[queueHead] = undefined
-				queueHead += 1
-			}
-
-			const callback = pending.callback
+			agedHeadRan ||= agedHeadHasTurn
 			removePending(pending)
-			runCallback(callback, pending.timeoutAt, now, idleDeadline)
-		}
-
-		if (queueHead === queue.length) {
-			queue = []
-			queueHead = 0
-		} else if (queueHead >= 1024 && queueHead * 2 >= queue.length) {
-			queue = queue.slice(queueHead)
-			queueHead = 0
+			runCallback(pending.callback, pending.timeoutAt, now, idleDeadline)
 		}
 
 		scheduleDrain()
@@ -201,13 +194,20 @@ export function createIdleCallbackPolyfill(): IdleCallbackPolyfill {
 			nextHandle += 1
 
 			const pending: PendingCallback = {
+				agedAt: now + MAX_WAIT_MS,
 				callback,
 				handle,
-				runBy: Math.min(timeoutAt, now + MAX_WAIT_MS),
+				prev: last,
 				timeoutAt,
 				timeoutIndex: -1,
 			}
-			queue.push(pending)
+			if (last) {
+				last.next = pending
+			} else {
+				first = pending
+			}
+
+			last = pending
 			callbacksByHandle.set(handle, pending)
 			if (Number.isFinite(timeoutAt)) {
 				placeTimeout(pending, timeouts.length)

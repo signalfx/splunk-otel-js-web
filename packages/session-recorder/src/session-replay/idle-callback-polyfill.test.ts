@@ -22,6 +22,7 @@ import {
 	IDLE_BUDGET_MS,
 	type IdleCallbackTarget,
 	installIdleCallbackPolyfill,
+	MAX_DRAIN_MS,
 	MAX_WAIT_MS,
 	POLYFILL_MARKER,
 } from './idle-callback-polyfill'
@@ -187,6 +188,42 @@ describe('createIdleCallbackPolyfill', () => {
 		expect(deadlines.withoutTimeout.didTimeout).toBe(false)
 		expect(deadlines.withElapsedTimeout.didTimeout).toBe(true)
 		expect(deadlines.withElapsedTimeout.timeRemaining).toBe(0)
+	})
+
+	it('gives aged callbacks a turn when expired timeouts keep filling each drain', () => {
+		vi.useFakeTimers({ toFake: ['setTimeout'] })
+		let now = 0
+		vi.spyOn(performance, 'now').mockImplementation(() => now)
+		const polyfill = createIdleCallbackPolyfill()
+		const order: string[] = []
+		let nextTimeout: number
+
+		const requeueTimeout = (deadline: IdleDeadline) => {
+			order.push(`timed:${deadline.didTimeout}`)
+			nextTimeout = polyfill.requestIdleCallback(requeueTimeout, { timeout: 1 })
+			now += MAX_DRAIN_MS
+		}
+
+		polyfill.requestIdleCallback((deadline) => order.push(`first idle:${deadline.didTimeout}`))
+		polyfill.requestIdleCallback((deadline) => order.push(`second idle:${deadline.didTimeout}`))
+		nextTimeout = polyfill.requestIdleCallback(requeueTimeout, { timeout: 1 })
+
+		now = MAX_WAIT_MS - 1
+		vi.advanceTimersByTime(1)
+		expect(order).toEqual(['timed:true'])
+		expect(polyfill.pendingCount()).toBe(3)
+
+		vi.advanceTimersByTime(1)
+		expect(order).toEqual(['timed:true', 'first idle:false', 'timed:true'])
+		expect(polyfill.pendingCount()).toBe(2)
+
+		vi.advanceTimersByTime(1)
+		expect(order).toEqual(['timed:true', 'first idle:false', 'timed:true', 'second idle:false', 'timed:true'])
+
+		polyfill.cancelIdleCallback(nextTimeout)
+		vi.advanceTimersByTime(1)
+		expect(order).toHaveLength(5)
+		expect(polyfill.pendingCount()).toBe(0)
 	})
 
 	it('gives each callback a timeRemaining within the idle budget', async () => {
