@@ -84,6 +84,7 @@ describe('installIdleCallbackPolyfill', () => {
 
 describe('createIdleCallbackPolyfill', () => {
 	afterEach(() => {
+		vi.useRealTimers()
 		vi.restoreAllMocks()
 		vi.unstubAllGlobals()
 	})
@@ -120,6 +121,45 @@ describe('createIdleCallbackPolyfill', () => {
 
 		await waitUntil(() => order.length === 5, 1000)
 		expect(order).toEqual([0, 1, 2, 3, 4])
+	})
+
+	it('runs expired timeouts in deadline order ahead of the idle callback backlog', () => {
+		vi.useFakeTimers({ toFake: ['setTimeout'] })
+		let now = 0
+		vi.spyOn(performance, 'now').mockImplementation(() => now)
+		const polyfill = createIdleCallbackPolyfill()
+		const order: string[] = []
+		const record = (name: string) => (deadline: IdleDeadline) => {
+			order.push(`${name}:${deadline.didTimeout}`)
+		}
+
+		polyfill.requestIdleCallback(() => {
+			order.push('first idle')
+			now += IDLE_BUDGET_MS
+		})
+		polyfill.requestIdleCallback(record('second idle'))
+		polyfill.requestIdleCallback(record('expires during drain'), { timeout: 15 })
+		polyfill.requestIdleCallback(record('later timeout'), { timeout: 10 })
+		const cancelled = polyfill.requestIdleCallback(record('cancelled'), { timeout: 3 })
+		polyfill.requestIdleCallback(record('earliest timeout'), { timeout: 5 })
+		polyfill.requestIdleCallback(record('same timeout'), { timeout: 5 })
+		polyfill.requestIdleCallback(record('unexpired timeout'), { timeout: 20 })
+		polyfill.cancelIdleCallback(cancelled)
+
+		now = 10
+		vi.advanceTimersByTime(1)
+		expect(order).toEqual([
+			'earliest timeout:true',
+			'same timeout:true',
+			'later timeout:true',
+			'first idle',
+			'expires during drain:true',
+		])
+		expect(polyfill.pendingCount()).toBe(2)
+
+		vi.advanceTimersByTime(1)
+		expect(order.slice(-2)).toEqual(['second idle:false', 'unexpired timeout:false'])
+		expect(polyfill.pendingCount()).toBe(0)
 	})
 
 	it('reports didTimeout only when the caller timeout has elapsed', async () => {

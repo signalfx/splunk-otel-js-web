@@ -28,7 +28,7 @@
  * fallback is never installed. Browsers with a native implementation are left untouched.
  */
 
-/** Longest a callback waits when the caller passes no `timeout`, or a longer one. */
+/** Age at which callbacks can run past the idle budget, subject to the drain cap. */
 export const MAX_WAIT_MS = 1000
 
 /** Time given to callbacks in each run of the queue while none of them is overdue. */
@@ -41,13 +41,13 @@ export const MAX_DRAIN_MS = 50
 export const POLYFILL_MARKER = '__splunkIdleCallbackPolyfill'
 
 interface PendingCallback {
-	callback: IdleRequestCallback
-	cancelled: boolean
+	callback: IdleRequestCallback | undefined
 	handle: number
-	/** The callback runs no later than this, idle or not. */
+	/** The callback may run past the idle budget once this time is reached. */
 	runBy: number
-	/** Deadline requested by the caller; used only to report `didTimeout`. */
-	timeoutAt: number | undefined
+	/** Caller deadline, or Infinity when no timeout was supplied. */
+	timeoutAt: number
+	timeoutIndex: number
 }
 
 export interface IdleCallbackPolyfill {
@@ -62,17 +62,73 @@ export interface IdleCallbackTarget {
 }
 
 export function createIdleCallbackPolyfill(): IdleCallbackPolyfill {
-	// Callbacks run in the order they were requested, from a single queue with at most one timer,
-	// so the cost of waiting does not grow with the number of pending callbacks.
+	// Ordinary callbacks run in request order. A min-heap lets expired timeouts run first
+	// without scanning the queue or scheduling a separate timer for each callback.
 	let queue: Array<PendingCallback | undefined> = []
 	const callbacksByHandle = new Map<number, PendingCallback>()
+	const timeouts: PendingCallback[] = []
 	let nextHandle = 1
-	let pendingCallbacksCount = 0
 	let queueHead = 0
 	let isDrainScheduled = false
 
+	const expiresBefore = (left: PendingCallback, right: PendingCallback) =>
+		left.timeoutAt < right.timeoutAt || (left.timeoutAt === right.timeoutAt && left.handle < right.handle)
+
+	const placeTimeout = (pending: PendingCallback, startIndex: number) => {
+		let index = startIndex
+		while (index > 0) {
+			const parentIndex = Math.floor((index - 1) / 2)
+			const parent = timeouts[parentIndex]
+			if (!expiresBefore(pending, parent)) {
+				break
+			}
+
+			timeouts[index] = parent
+			parent.timeoutIndex = index
+			index = parentIndex
+		}
+
+		while (index * 2 + 1 < timeouts.length) {
+			let childIndex = index * 2 + 1
+			const rightIndex = childIndex + 1
+			if (rightIndex < timeouts.length && expiresBefore(timeouts[rightIndex], timeouts[childIndex])) {
+				childIndex = rightIndex
+			}
+
+			const child = timeouts[childIndex]
+			if (!expiresBefore(child, pending)) {
+				break
+			}
+
+			timeouts[index] = child
+			child.timeoutIndex = index
+			index = childIndex
+		}
+
+		timeouts[index] = pending
+		pending.timeoutIndex = index
+	}
+
+	const removePending = (pending: PendingCallback) => {
+		// A cancelled callback or one taken from the heap can still have a FIFO slot.
+		// Release the callback immediately and skip its slot when the head reaches it.
+		pending.callback = undefined
+		callbacksByHandle.delete(pending.handle)
+		if (pending.timeoutIndex >= 0) {
+			const last = timeouts.pop()
+			if (last && last !== pending) {
+				placeTimeout(last, pending.timeoutIndex)
+			}
+		}
+
+		if (callbacksByHandle.size === 0) {
+			queue = []
+			queueHead = 0
+		}
+	}
+
 	const scheduleDrain = () => {
-		if (isDrainScheduled || pendingCallbacksCount === 0) {
+		if (isDrainScheduled || callbacksByHandle.size === 0) {
 			return
 		}
 
@@ -86,31 +142,32 @@ export function createIdleCallbackPolyfill(): IdleCallbackPolyfill {
 		const idleDeadline = drainStart + IDLE_BUDGET_MS
 
 		while (queueHead < queue.length) {
-			const pending = queue[queueHead]
-			if (!pending) {
-				queueHead += 1
-				continue
+			const now = performance.now()
+			if (now - drainStart >= MAX_DRAIN_MS) {
+				break
 			}
 
-			if (pending.cancelled) {
+			const nextTimeout = timeouts[0]
+			const expired = nextTimeout && now >= nextTimeout.timeoutAt ? nextTimeout : undefined
+			const pending = expired ?? queue[queueHead]
+			if (!pending?.callback) {
 				queue[queueHead] = undefined
 				queueHead += 1
 				continue
 			}
 
-			const now = performance.now()
-			const isOverdue = now >= pending.runBy
-			const isIdleBudgetSpent = now >= idleDeadline
-			const isDrainTooLong = now - drainStart >= MAX_DRAIN_MS
-			if (isDrainTooLong || (isIdleBudgetSpent && !isOverdue)) {
-				break
+			if (!expired) {
+				if (now >= idleDeadline && now < pending.runBy) {
+					break
+				}
+
+				queue[queueHead] = undefined
+				queueHead += 1
 			}
 
-			queue[queueHead] = undefined
-			queueHead += 1
-			callbacksByHandle.delete(pending.handle)
-			pendingCallbacksCount -= 1
-			runCallback(pending, now, idleDeadline)
+			const callback = pending.callback
+			removePending(pending)
+			runCallback(callback, pending.timeoutAt, now, idleDeadline)
 		}
 
 		if (queueHead === queue.length) {
@@ -128,16 +185,10 @@ export function createIdleCallbackPolyfill(): IdleCallbackPolyfill {
 		cancelIdleCallback: (handle) => {
 			const pending = callbacksByHandle.get(handle)
 			if (pending) {
-				callbacksByHandle.delete(handle)
-				pending.cancelled = true
-				pendingCallbacksCount -= 1
-				if (pendingCallbacksCount === 0) {
-					queue = []
-					queueHead = 0
-				}
+				removePending(pending)
 			}
 		},
-		pendingCount: () => pendingCallbacksCount,
+		pendingCount: () => callbacksByHandle.size,
 		requestIdleCallback: (callback, options) => {
 			if (typeof callback !== 'function') {
 				throw new TypeError('requestIdleCallback: callback is not a function')
@@ -145,20 +196,23 @@ export function createIdleCallbackPolyfill(): IdleCallbackPolyfill {
 
 			const now = performance.now()
 			const timeout = options?.timeout
-			const hasTimeout = typeof timeout === 'number' && timeout > 0
+			const timeoutAt = typeof timeout === 'number' && timeout > 0 ? now + timeout : Infinity
 			const handle = nextHandle
 			nextHandle += 1
 
 			const pending: PendingCallback = {
 				callback,
-				cancelled: false,
 				handle,
-				runBy: now + (hasTimeout ? Math.min(timeout, MAX_WAIT_MS) : MAX_WAIT_MS),
-				timeoutAt: hasTimeout ? now + timeout : undefined,
+				runBy: Math.min(timeoutAt, now + MAX_WAIT_MS),
+				timeoutAt,
+				timeoutIndex: -1,
 			}
 			queue.push(pending)
 			callbacksByHandle.set(handle, pending)
-			pendingCallbacksCount += 1
+			if (Number.isFinite(timeoutAt)) {
+				placeTimeout(pending, timeouts.length)
+			}
+
 			scheduleDrain()
 
 			return handle
@@ -166,8 +220,8 @@ export function createIdleCallbackPolyfill(): IdleCallbackPolyfill {
 	}
 }
 
-function runCallback(pending: PendingCallback, now: number, idleDeadline: number) {
-	const didTimeout = pending.timeoutAt !== undefined && now >= pending.timeoutAt
+function runCallback(callback: IdleRequestCallback, timeoutAt: number, now: number, idleDeadline: number) {
+	const didTimeout = now >= timeoutAt
 	const deadlineTimestamp = didTimeout ? now : idleDeadline
 	const deadline: IdleDeadline = {
 		didTimeout,
@@ -175,7 +229,7 @@ function runCallback(pending: PendingCallback, now: number, idleDeadline: number
 	}
 
 	try {
-		pending.callback(deadline)
+		callback(deadline)
 	} catch (error) {
 		// Report like an uncaught error in a native idle callback, without stopping the remaining callbacks.
 		reportCallbackError(error)

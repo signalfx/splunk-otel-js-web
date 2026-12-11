@@ -57,8 +57,8 @@ test.describe('session recorder: requestIdleCallback', () => {
 			).runIdleCallbacksOnBusyPage(500),
 		)
 
-		// Registration takes about 1 s and the polyfill runs every callback within 1 s of being registered;
-		// 5 s leaves headroom for slow CI machines.
+		// Registration takes about 1 s, and callbacks can run past the idle budget once they are 1 s old.
+		// The 5 s assertion leaves headroom for the main thread and the capped drain on slow CI machines.
 		expect(result.ran).toBe(500)
 		expect(result.elapsedMs).toBeLessThan(5000)
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
