@@ -17,6 +17,9 @@
  */
 
 import { Span } from '@opentelemetry/api'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { LCPMetricWithAttribution } from 'web-vitals/attribution'
 
 import { isFiniteNumber } from '../../types'
@@ -65,12 +68,12 @@ export function getLCPResourceTimingAttributes(entry: PerformanceResourceTiming)
 	const attributes: Record<string, number | string> = {}
 	const resourceEntry = entry as ResourceTimingWithResponseStatus
 
-	setFiniteAttribute(attributes, 'lcp.resource.transfer_size', resourceEntry.transferSize)
-	setFiniteAttribute(attributes, 'http.response.body.size', resourceEntry.encodedBodySize)
-	setFiniteAttribute(attributes, 'http.response.body.uncompressed_size', resourceEntry.decodedBodySize)
-	setFiniteAttribute(attributes, 'http.response.status_code', resourceEntry.responseStatus)
-	setStringRecordAttribute(attributes, 'network.protocol.name', resourceEntry.nextHopProtocol)
-	setStringRecordAttribute(attributes, 'lcp.resource.initiator_type', resourceEntry.initiatorType)
+	setFiniteAttribute(attributes, RumSemConv.LCP_RESOURCE_TRANSFER_SIZE, resourceEntry.transferSize)
+	setFiniteAttribute(attributes, OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_BODY_SIZE, resourceEntry.encodedBodySize)
+	setFiniteAttribute(attributes, RumSemConv.HTTP_RESPONSE_BODY_UNCOMPRESSED_SIZE, resourceEntry.decodedBodySize)
+	setFiniteAttribute(attributes, OtelSemConv.ATTR_HTTP_RESPONSE_STATUS_CODE, resourceEntry.responseStatus)
+	setStringRecordAttribute(attributes, OtelSemConv.ATTR_NETWORK_PROTOCOL_NAME, resourceEntry.nextHopProtocol)
+	setStringRecordAttribute(attributes, RumSemConv.LCP_RESOURCE_INITIATOR_TYPE, resourceEntry.initiatorType)
 
 	return attributes
 }
@@ -82,13 +85,13 @@ export function setLCPAttributionAttributes(
 ): void {
 	const { attribution } = metric
 
-	setStringAttribute(span, 'lcp.target', options.getTarget(attribution.target))
+	setStringAttribute(span, RumSemConv.LCP_TARGET, options.getTarget(attribution.target))
 
-	setStringAttribute(span, 'lcp.url', options.getLCPUrl(attribution.url))
-	setNumberAttribute(span, 'lcp.time_to_first_byte', attribution.timeToFirstByte)
-	setNumberAttribute(span, 'lcp.resource_load_delay', attribution.resourceLoadDelay)
-	setNumberAttribute(span, 'lcp.resource_load_duration', attribution.resourceLoadDuration)
-	setNumberAttribute(span, 'lcp.element_render_delay', attribution.elementRenderDelay)
+	setStringAttribute(span, RumSemConv.LCP_URL, options.getLCPUrl(attribution.url))
+	setNumberAttribute(span, RumSemConv.LCP_TIME_TO_FIRST_BYTE, attribution.timeToFirstByte)
+	setNumberAttribute(span, RumSemConv.LCP_RESOURCE_LOAD_DELAY, attribution.resourceLoadDelay)
+	setNumberAttribute(span, RumSemConv.LCP_RESOURCE_LOAD_DURATION, attribution.resourceLoadDuration)
+	setNumberAttribute(span, RumSemConv.LCP_ELEMENT_RENDER_DELAY, attribution.elementRenderDelay)
 
 	if (attribution.lcpResourceEntry) {
 		setAttributes(span, getLCPResourceTimingAttributes(attribution.lcpResourceEntry))

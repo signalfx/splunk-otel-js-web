@@ -19,6 +19,7 @@
 import { Link, Tracer } from '@opentelemetry/api'
 import { hrTimeToMilliseconds, isUrlIgnored } from '@opentelemetry/core'
 import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { isString, SplunkOtelWebConfig } from '../../types'
 
@@ -207,18 +208,18 @@ export class DeadClickDetector {
 		const links: Link[] = [{ context: clickSpan.spanContext() }]
 
 		const span = this.tracer.startSpan('frustration', { links, startTime: pending.startTimeMs })
-		span.setAttribute('frustration_type', 'dead')
-		span.setAttribute('interaction_type', 'click')
-		span.setAttribute('component', 'user-interaction')
+		span.setAttribute(RumSemConv.FRUSTRATION_TYPE, 'dead')
+		span.setAttribute(RumSemConv.INTERACTION_TYPE, 'click')
+		span.setAttribute(RumSemConv.COMPONENT, 'user-interaction')
 
-		const targetXpath = clickSpan.attributes['target_xpath']
+		const targetXpath = clickSpan.attributes[RumSemConv.TARGET_XPATH]
 		if (isString(targetXpath)) {
-			span.setAttribute('target_xpath', targetXpath)
+			span.setAttribute(RumSemConv.TARGET_XPATH, targetXpath)
 		}
 
-		const targetText = clickSpan.attributes['target_text']
+		const targetText = clickSpan.attributes[RumSemConv.TARGET_TEXT]
 		if (isString(targetText)) {
-			span.setAttribute('target_text', targetText)
+			span.setAttribute(RumSemConv.TARGET_TEXT, targetText)
 		}
 
 		for (const [key, value] of Object.entries(clickSpan.attributes)) {
@@ -227,7 +228,7 @@ export class DeadClickDetector {
 			}
 		}
 
-		span.setAttribute('click.span_id', clickSpan.spanContext().spanId)
+		span.setAttribute(RumSemConv.CLICK_SPAN_ID, clickSpan.spanContext().spanId)
 
 		span.end(pending.endTimeMs)
 	}
@@ -258,7 +259,7 @@ export class DeadClickDetector {
 	}
 
 	private isInteractiveElement(span: ReadableSpan): boolean {
-		return span.attributes['target_interactive'] === true
+		return span.attributes[RumSemConv.TARGET_INTERACTIVE] === true
 	}
 
 	private isNetworkInClickWindow(networkStartTimeMs: number, clickStartTimeMs: number): boolean {
@@ -269,7 +270,7 @@ export class DeadClickDetector {
 	}
 
 	private onClickSpan(span: ReadableSpan): void {
-		if (span.attributes['event_type'] !== 'click') {
+		if (span.attributes[RumSemConv.EVENT_TYPE] !== 'click') {
 			return
 		}
 

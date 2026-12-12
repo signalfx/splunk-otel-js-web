@@ -15,7 +15,9 @@
  * limitations under the License.
  *
  */
+
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { expectDefined, test } from '../../utils/test'
 
@@ -30,25 +32,25 @@ test.describe('cookies', () => {
 		expect(documentFetchSpans).toHaveLength(2)
 
 		const iframeDocumentFetchSpan = documentFetchSpans.find(
-			(span) => span.attributes['location.href'] === 'http://localhost:3000/cookies/iframe.ejs',
+			(span) => span.attributes[RumSemConv.LOCATION_HREF] === 'http://localhost:3000/cookies/iframe.ejs',
 		)
 		const parentDocumentFetchSpan = documentFetchSpans.find(
-			(span) => span.attributes['location.href'] === 'http://localhost:3000/cookies/cookies.ejs',
+			(span) => span.attributes[RumSemConv.LOCATION_HREF] === 'http://localhost:3000/cookies/cookies.ejs',
 		)
 		expectDefined(iframeDocumentFetchSpan)
 		expectDefined(parentDocumentFetchSpan)
 
 		// same sessionId& instanceId
-		expect(iframeDocumentFetchSpan.attributes['splunk.rumSessionId']).toBe(
-			parentDocumentFetchSpan.attributes['splunk.rumSessionId'],
+		expect(iframeDocumentFetchSpan.attributes[RumSemConv.SPLUNK_RUM_SESSION_ID]).toBe(
+			parentDocumentFetchSpan.attributes[RumSemConv.SPLUNK_RUM_SESSION_ID],
 		)
-		expect(iframeDocumentFetchSpan.attributes['browser.instance.id']).toBe(
-			parentDocumentFetchSpan.attributes['browser.instance.id'],
+		expect(iframeDocumentFetchSpan.attributes[RumSemConv.BROWSER_INSTANCE_ID]).toBe(
+			parentDocumentFetchSpan.attributes[RumSemConv.BROWSER_INSTANCE_ID],
 		)
 
 		// different scriptInstance
-		expect(iframeDocumentFetchSpan.attributes['splunk.scriptInstance']).not.toBe(
-			parentDocumentFetchSpan.attributes['splunk.scriptInstance'],
+		expect(iframeDocumentFetchSpan.attributes[RumSemConv.SPLUNK_SCRIPT_INSTANCE]).not.toBe(
+			parentDocumentFetchSpan.attributes[RumSemConv.SPLUNK_SCRIPT_INSTANCE],
 		)
 
 		const cookie = await recordPage.getCookie('_splunk_rum_sid')
@@ -65,11 +67,11 @@ test.describe('cookies', () => {
 		}
 
 		await recordPage.waitForSpans((spans) =>
-			spans.some((s) => s.name === 'documentFetch' && s.attributes['app'] === 'iframe'),
+			spans.some((s) => s.name === 'documentFetch' && s.attributes[RumSemConv.APP] === 'iframe'),
 		)
 		const documentFetchSpans = recordPage.receivedSpans.filter((span) => span.name === 'documentFetch')
 		expect(documentFetchSpans).toHaveLength(1)
-		expect(documentFetchSpans[0].attributes['splunk.rumSessionId']).toBeTruthy()
+		expect(documentFetchSpans[0].attributes[RumSemConv.SPLUNK_RUM_SESSION_ID]).toBeTruthy()
 
 		const cookie = await recordPage.getCookie('_splunk_rum_sid')
 		expectDefined(cookie)

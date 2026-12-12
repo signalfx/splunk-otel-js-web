@@ -17,6 +17,7 @@
  */
 
 import { context, SpanStatusCode, trace } from '@opentelemetry/api'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import SplunkOtelWeb, { INSTRUMENTATIONS_ALL_DISABLED } from '../src'
@@ -112,8 +113,10 @@ describe('Transitive API', () => {
 
 			expect(spanCapturer.spans[0].status.code).toBe(SpanStatusCode.UNSET)
 			expect(spanCapturer.spans[0].events[0].name).toBe('exception')
-			expect(spanCapturer.spans[0].events[0]?.attributes?.['exception.type']).toBe('Error')
-			expect(spanCapturer.spans[0].events[0]?.attributes?.['exception.message']).toBe('Exception to be recorded.')
+			expect(spanCapturer.spans[0].events[0]?.attributes?.[OtelSemConv.ATTR_EXCEPTION_TYPE]).toBe('Error')
+			expect(spanCapturer.spans[0].events[0]?.attributes?.[OtelSemConv.ATTR_EXCEPTION_MESSAGE]).toBe(
+				'Exception to be recorded.',
+			)
 		})
 	})
 

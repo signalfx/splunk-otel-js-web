@@ -17,6 +17,7 @@
  */
 
 import { Span } from '@opentelemetry/api'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { TTFBMetricWithAttribution } from 'web-vitals/attribution'
 
 import { setNumberAttribute } from '../../utils/span-attributes'
@@ -24,9 +25,9 @@ import { setNumberAttribute } from '../../utils/span-attributes'
 export function setTTFBAttributionAttributes(span: Span, metric: TTFBMetricWithAttribution): void {
 	const { attribution } = metric
 
-	setNumberAttribute(span, 'ttfb.waiting_duration', attribution.waitingDuration)
-	setNumberAttribute(span, 'ttfb.cache_duration', attribution.cacheDuration)
-	setNumberAttribute(span, 'ttfb.dns_duration', attribution.dnsDuration)
-	setNumberAttribute(span, 'ttfb.connection_duration', attribution.connectionDuration)
-	setNumberAttribute(span, 'ttfb.request_duration', attribution.requestDuration)
+	setNumberAttribute(span, RumSemConv.TTFB_WAITING_DURATION, attribution.waitingDuration)
+	setNumberAttribute(span, RumSemConv.TTFB_CACHE_DURATION, attribution.cacheDuration)
+	setNumberAttribute(span, RumSemConv.TTFB_DNS_DURATION, attribution.dnsDuration)
+	setNumberAttribute(span, RumSemConv.TTFB_CONNECTION_DURATION, attribution.connectionDuration)
+	setNumberAttribute(span, RumSemConv.TTFB_REQUEST_DURATION, attribution.requestDuration)
 }

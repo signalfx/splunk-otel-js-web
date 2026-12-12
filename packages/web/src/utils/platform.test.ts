@@ -16,6 +16,9 @@
  *
  */
 
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockNavigator } from '../../tests/utils'
@@ -46,12 +49,12 @@ describe('platform utilities', () => {
 
 			const result = getBasicPlatformInfo()
 			expect(result).toEqual({
-				'user_agent.is_automated': false,
-				'user_agent.is_bot': false,
-				'user_agent.language': 'en-US',
-				'user_agent.mobile': false,
-				'user_agent.original': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-				'user_agent.os.name': 'Windows',
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]: 'Windows',
+				[OtelSemConv.ATTR_USER_AGENT_ORIGINAL]: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+				[RumSemConv.USER_AGENT_IS_AUTOMATED]: false,
+				[RumSemConv.USER_AGENT_IS_BOT]: false,
+				[RumSemConv.USER_AGENT_LANGUAGE]: 'en-US',
+				[RumSemConv.USER_AGENT_MOBILE]: false,
 			})
 		})
 
@@ -64,12 +67,13 @@ describe('platform utilities', () => {
 
 			const result = getBasicPlatformInfo()
 			expect(result).toEqual({
-				'user_agent.is_automated': false,
-				'user_agent.is_bot': false,
-				'user_agent.language': 'en-GB',
-				'user_agent.mobile': undefined,
-				'user_agent.original': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-				'user_agent.os.name': 'MacIntel',
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]: 'MacIntel',
+				[OtelSemConv.ATTR_USER_AGENT_ORIGINAL]:
+					'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+				[RumSemConv.USER_AGENT_IS_AUTOMATED]: false,
+				[RumSemConv.USER_AGENT_IS_BOT]: false,
+				[RumSemConv.USER_AGENT_LANGUAGE]: 'en-GB',
+				[RumSemConv.USER_AGENT_MOBILE]: undefined,
 			})
 		})
 
@@ -81,8 +85,8 @@ describe('platform utilities', () => {
 			})
 
 			const result = getBasicPlatformInfo()
-			expect(result['user_agent.is_bot']).toBe(true)
-			expect(result['user_agent.is_automated']).toBe(false)
+			expect(result[RumSemConv.USER_AGENT_IS_BOT]).toBe(true)
+			expect(result[RumSemConv.USER_AGENT_IS_AUTOMATED]).toBe(false)
 		})
 
 		it('should detect automated browsers via navigator.webdriver', () => {
@@ -94,8 +98,8 @@ describe('platform utilities', () => {
 			})
 
 			const result = getBasicPlatformInfo()
-			expect(result['user_agent.is_bot']).toBe(false)
-			expect(result['user_agent.is_automated']).toBe(true)
+			expect(result[RumSemConv.USER_AGENT_IS_BOT]).toBe(false)
+			expect(result[RumSemConv.USER_AGENT_IS_AUTOMATED]).toBe(true)
 		})
 
 		it('should include experimental browser debug attributes only when requested', () => {
@@ -118,20 +122,20 @@ describe('platform utilities', () => {
 				vendor: 'Google Inc.',
 			})
 
-			expect(getBasicPlatformInfo()).not.toHaveProperty('browser.debug.hardware_concurrency')
+			expect(getBasicPlatformInfo()).not.toHaveProperty(RumSemConv.BROWSER_DEBUG_HARDWARE_CONCURRENCY)
 
 			const result = getBasicPlatformInfo({ includeDebugInfo: true })
 			expect(result).toMatchObject({
-				'browser.debug.connection.downlink': 10,
-				'browser.debug.connection.effective_type': '4g',
-				'browser.debug.connection.rtt': 50,
-				'browser.debug.connection.save_data': false,
-				'browser.debug.device_memory_gb': 8,
-				'browser.debug.hardware_concurrency': 12,
-				'browser.debug.languages': '["en-US","cs-CZ"]',
-				'browser.debug.max_touch_points': 5,
-				'browser.debug.ua.brands': '["Chromium/123"]',
-				'browser.debug.vendor': 'Google Inc.',
+				[RumSemConv.BROWSER_DEBUG_CONNECTION_DOWNLINK]: 10,
+				[RumSemConv.BROWSER_DEBUG_CONNECTION_EFFECTIVE_TYPE]: '4g',
+				[RumSemConv.BROWSER_DEBUG_CONNECTION_RTT]: 50,
+				[RumSemConv.BROWSER_DEBUG_CONNECTION_SAVE_DATA]: false,
+				[RumSemConv.BROWSER_DEBUG_DEVICE_MEMORY_GB]: 8,
+				[RumSemConv.BROWSER_DEBUG_HARDWARE_CONCURRENCY]: 12,
+				[RumSemConv.BROWSER_DEBUG_LANGUAGES]: '["en-US","cs-CZ"]',
+				[RumSemConv.BROWSER_DEBUG_MAX_TOUCH_POINTS]: 5,
+				[RumSemConv.BROWSER_DEBUG_UA_BRANDS]: '["Chromium/123"]',
+				[RumSemConv.BROWSER_DEBUG_VENDOR]: 'Google Inc.',
 			})
 			expect(result).not.toHaveProperty('browser.debug.feature.local_storage')
 			expect(result).not.toHaveProperty('browser.debug.viewport.width')
@@ -160,9 +164,9 @@ describe('platform utilities', () => {
 			})
 
 			const result = getBasicPlatformInfo({ includeDebugInfo: true })
-			expect(result).toHaveProperty('browser.debug.hardware_concurrency', 12)
-			expect(result).not.toHaveProperty('browser.debug.connection.effective_type')
-			expect(result).not.toHaveProperty('browser.debug.device_memory_gb')
+			expect(result).toHaveProperty(RumSemConv.BROWSER_DEBUG_HARDWARE_CONCURRENCY, 12)
+			expect(result).not.toHaveProperty(RumSemConv.BROWSER_DEBUG_CONNECTION_EFFECTIVE_TYPE)
+			expect(result).not.toHaveProperty(RumSemConv.BROWSER_DEBUG_DEVICE_MEMORY_GB)
 		})
 	})
 
@@ -183,13 +187,13 @@ describe('platform utilities', () => {
 
 			const result = await getEnhancedPlatformInfo()
 			expect(result).toEqual({
-				'user_agent.is_automated': false,
-				'user_agent.is_bot': false,
-				'user_agent.language': 'en-US',
-				'user_agent.mobile': undefined,
-				'user_agent.original': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-				'user_agent.os.name': 'Windows',
-				'user_agent.os.version': '10.0.0',
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]: 'Windows',
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_VERSION]: '10.0.0',
+				[OtelSemConv.ATTR_USER_AGENT_ORIGINAL]: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+				[RumSemConv.USER_AGENT_IS_AUTOMATED]: false,
+				[RumSemConv.USER_AGENT_IS_BOT]: false,
+				[RumSemConv.USER_AGENT_LANGUAGE]: 'en-US',
+				[RumSemConv.USER_AGENT_MOBILE]: undefined,
 			})
 			expect(navigator.userAgentData?.getHighEntropyValues).toHaveBeenCalledWith(['platformVersion'])
 		})
@@ -210,13 +214,14 @@ describe('platform utilities', () => {
 
 			const result = await getEnhancedPlatformInfo()
 			expect(result).toEqual({
-				'user_agent.is_automated': false,
-				'user_agent.is_bot': false,
-				'user_agent.language': 'en-US',
-				'user_agent.mobile': undefined,
-				'user_agent.original': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-				'user_agent.os.name': 'macOS',
-				'user_agent.os.version': '14.0.0',
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]: 'macOS',
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_VERSION]: '14.0.0',
+				[OtelSemConv.ATTR_USER_AGENT_ORIGINAL]:
+					'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+				[RumSemConv.USER_AGENT_IS_AUTOMATED]: false,
+				[RumSemConv.USER_AGENT_IS_BOT]: false,
+				[RumSemConv.USER_AGENT_LANGUAGE]: 'en-US',
+				[RumSemConv.USER_AGENT_MOBILE]: undefined,
 			})
 		})
 
@@ -234,12 +239,12 @@ describe('platform utilities', () => {
 
 			const result = await getEnhancedPlatformInfo()
 			expect(result).toEqual({
-				'user_agent.is_automated': false,
-				'user_agent.is_bot': false,
-				'user_agent.language': 'en-US',
-				'user_agent.mobile': undefined,
-				'user_agent.original': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36',
-				'user_agent.os.name': 'Linux',
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]: 'Linux',
+				[OtelSemConv.ATTR_USER_AGENT_ORIGINAL]: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36',
+				[RumSemConv.USER_AGENT_IS_AUTOMATED]: false,
+				[RumSemConv.USER_AGENT_IS_BOT]: false,
+				[RumSemConv.USER_AGENT_LANGUAGE]: 'en-US',
+				[RumSemConv.USER_AGENT_MOBILE]: undefined,
 			})
 			expect(console.warn).toHaveBeenCalledWith(
 				'[Splunk]: Could not get enhanced platform information:',
@@ -256,12 +261,13 @@ describe('platform utilities', () => {
 
 			const result = await getEnhancedPlatformInfo()
 			expect(result).toEqual({
-				'user_agent.is_automated': false,
-				'user_agent.is_bot': false,
-				'user_agent.language': 'en-US',
-				'user_agent.mobile': undefined,
-				'user_agent.original': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
-				'user_agent.os.name': 'iPhone',
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]: 'iPhone',
+				[OtelSemConv.ATTR_USER_AGENT_ORIGINAL]:
+					'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+				[RumSemConv.USER_AGENT_IS_AUTOMATED]: false,
+				[RumSemConv.USER_AGENT_IS_BOT]: false,
+				[RumSemConv.USER_AGENT_LANGUAGE]: 'en-US',
+				[RumSemConv.USER_AGENT_MOBILE]: undefined,
 			})
 		})
 
@@ -297,20 +303,20 @@ describe('platform utilities', () => {
 
 			const result = await getEnhancedPlatformInfo({ includeDebugInfo: true })
 			expect(result).toMatchObject({
-				'browser.debug.device_memory_gb': 8,
-				'browser.debug.hardware_concurrency': 12,
-				'browser.debug.storage.quota': 1000,
-				'browser.debug.storage.usage': 250,
-				'browser.debug.storage.usage_details.caches': 150,
-				'browser.debug.storage.usage_details.indexed_db': 100,
-				'browser.debug.ua.architecture': 'arm',
-				'browser.debug.ua.bitness': '64',
-				'browser.debug.ua.full_version': '123.0.1',
-				'browser.debug.ua.full_version_list': '["Chromium/123.0.1"]',
-				'browser.debug.ua.model': 'Pixel 8',
-				'browser.debug.ua.wow64': false,
-				'user_agent.os.name': 'Android',
-				'user_agent.os.version': '15.0.0',
+				[`${RumSemConv.BROWSER_DEBUG_STORAGE_USAGE_DETAILS}.caches`]: 150,
+				[`${RumSemConv.BROWSER_DEBUG_STORAGE_USAGE_DETAILS}.indexed_db`]: 100,
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]: 'Android',
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_VERSION]: '15.0.0',
+				[RumSemConv.BROWSER_DEBUG_DEVICE_MEMORY_GB]: 8,
+				[RumSemConv.BROWSER_DEBUG_HARDWARE_CONCURRENCY]: 12,
+				[RumSemConv.BROWSER_DEBUG_STORAGE_QUOTA]: 1000,
+				[RumSemConv.BROWSER_DEBUG_STORAGE_USAGE]: 250,
+				[RumSemConv.BROWSER_DEBUG_UA_ARCHITECTURE]: 'arm',
+				[RumSemConv.BROWSER_DEBUG_UA_BITNESS]: '64',
+				[RumSemConv.BROWSER_DEBUG_UA_FULL_VERSION]: '123.0.1',
+				[RumSemConv.BROWSER_DEBUG_UA_FULL_VERSION_LIST]: '["Chromium/123.0.1"]',
+				[RumSemConv.BROWSER_DEBUG_UA_MODEL]: 'Pixel 8',
+				[RumSemConv.BROWSER_DEBUG_UA_WOW64]: false,
 			})
 			expect(getHighEntropyValues).toHaveBeenCalledWith([
 				'architecture',

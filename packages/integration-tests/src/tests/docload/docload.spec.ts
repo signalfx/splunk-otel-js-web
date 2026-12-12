@@ -15,8 +15,11 @@
  * limitations under the License.
  *
  */
+
 import { hrTimeToMilliseconds } from '@opentelemetry/core'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { BROWSER_NAVIGATION_ATTRIBUTES, expectBrowserNavigationAttributes } from '../../utils/browser-navigation'
 import { expectDefined, test } from '../../utils/test'
@@ -80,8 +83,8 @@ test.describe('docload', () => {
 			(span) =>
 				span.name === 'resourceFetch' &&
 				span.attributes.component === 'document-load' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.png?delay=300'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('splunk-black.png?delay=300'),
 		)
 
 		expectDefined(pageLoadSpan)
@@ -104,7 +107,9 @@ test.describe('docload', () => {
 		const resources = ['css-font-img.css', 'splunk-black.png?delay=300', 'iframe.ejs', 'splunk.woff']
 		for (const urlEnd of resources) {
 			const resourceSpan = recordPage.receivedSpans.find(
-				(span) => span.attributes['http.url'] && String(span.attributes['http.url']).endsWith(urlEnd),
+				(span) =>
+					span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] &&
+					String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith(urlEnd),
 			)
 
 			expect(resourceSpan, `${urlEnd} span should exist`).toBeDefined()
@@ -115,9 +120,9 @@ test.describe('docload', () => {
 		for (const urlEnd of ignoredResources) {
 			const resourceSpans = recordPage.receivedSpans.filter(
 				(span) =>
-					span.attributes['component'] === 'document-load' &&
-					typeof span.attributes['http.url'] === 'string' &&
-					String(span.attributes['http.url']).endsWith(urlEnd),
+					span.attributes[RumSemConv.COMPONENT] === 'document-load' &&
+					typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+					String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith(urlEnd),
 			)
 
 			expect(resourceSpans, `${urlEnd} is not captured`).toHaveLength(0)
@@ -135,14 +140,14 @@ test.describe('docload', () => {
 		const scriptFetchSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.name === 'resourceFetch' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).includes('splunk-otel-web.js'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).includes('splunk-otel-web.js'),
 		)
 		const brokenImageFetchSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.name === 'resourceFetch' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).includes('/nosuchimage.jpg'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).includes('/nosuchimage.jpg'),
 		)
 
 		expect(scriptFetchSpans).toHaveLength(1)
@@ -174,7 +179,7 @@ test.describe('docload', () => {
 			Number(pageLoadSpans[0].attributes[BROWSER_NAVIGATION_ATTRIBUTES.pageCompletionTime]),
 			5,
 		)
-		expect(pageLoadSpans[0]).toHaveSpanAttribute('component', 'document-load')
+		expect(pageLoadSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'document-load')
 		expectBrowserNavigationAttributes(pageLoadSpans[0], { status: 'completed' })
 		for (const attributeName of Object.values(BROWSER_NAVIGATION_ATTRIBUTES)) {
 			expect(pageLoadSpans[0].attributes[attributeName]).toEqual(docLoadSpans[0].attributes[attributeName])
@@ -183,8 +188,11 @@ test.describe('docload', () => {
 		expect(scriptFetchSpans).toHaveLength(1)
 		expect(scriptFetchSpans[0].traceId).toBe(docLoadSpans[0].traceId)
 		expect(scriptFetchSpans[0].parentSpanId).toBe(docLoadSpans[0].spanId)
-		expect(scriptFetchSpans[0]).toHaveSpanAttribute('component', 'document-load')
-		expect(scriptFetchSpans[0]).toHaveSpanAttribute('location.href', 'http://localhost:3000/docload/docload.ejs')
+		expect(scriptFetchSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'document-load')
+		expect(scriptFetchSpans[0]).toHaveSpanAttribute(
+			RumSemConv.LOCATION_HREF,
+			'http://localhost:3000/docload/docload.ejs',
+		)
 		expect(scriptFetchSpans[0]).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.operation, 'documentLoad')
 		expect(scriptFetchSpans[0]).toHaveSpanAttribute(
 			BROWSER_NAVIGATION_ATTRIBUTES.pageSpanId,
@@ -194,15 +202,17 @@ test.describe('docload', () => {
 		expect(scriptFetchSpans[0]).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.pctRelevant, true)
 		if (browserName !== 'webkit') {
 			// Webkit does not support https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/responseStatus
-			expect(Number.parseInt(String(scriptFetchSpans[0].attributes['http.status_code']))).toBe(200)
-			expect(scriptFetchSpans[0]).toHaveSpanAttribute('http.cache.hit', false)
+			expect(
+				Number.parseInt(String(scriptFetchSpans[0].attributes[OtelIncubatingSemConv.ATTR_HTTP_STATUS_CODE])),
+			).toBe(200)
+			expect(scriptFetchSpans[0]).toHaveSpanAttribute(RumSemConv.HTTP_CACHE_HIT, false)
 		}
 
 		expect(brokenImageFetchSpans.length).toBeGreaterThanOrEqual(1)
 		expect(brokenImageFetchSpans[0].traceId).toBe(docLoadSpans[0].traceId)
 		expect(brokenImageFetchSpans[0].parentSpanId).toBe(docLoadSpans[0].spanId)
 		expect(brokenImageFetchSpans[0]).toHaveSpanAttribute(
-			'location.href',
+			RumSemConv.LOCATION_HREF,
 			'http://localhost:3000/docload/docload.ejs',
 		)
 		expect(brokenImageFetchSpans[0]).toHaveSpanAttribute(
@@ -212,14 +222,30 @@ test.describe('docload', () => {
 		expect(brokenImageFetchSpans[0]).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.pctRelevant, true)
 		if (browserName !== 'webkit') {
 			// Webkit does not support https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/responseStatus
-			expect(Number.parseInt(String(brokenImageFetchSpans[0].attributes['http.status_code']))).toBe(404)
+			expect(
+				Number.parseInt(
+					String(brokenImageFetchSpans[0].attributes[OtelIncubatingSemConv.ATTR_HTTP_STATUS_CODE]),
+				),
+			).toBe(404)
 		}
 
-		expect(docFetchSpans[0]).toHaveSpanAttribute('component', 'document-load')
-		expect(docFetchSpans[0]).toHaveSpanAttribute('http.url', 'http://localhost:3000/docload/docload.ejs')
-		expect(docFetchSpans[0]).toHaveSpanAttribute('location.href', 'http://localhost:3000/docload/docload.ejs')
-		expect(docLoadSpans[0]).toHaveSpanAttribute('http.url', 'http://localhost:3000/docload/docload.ejs')
-		expect(docLoadSpans[0]).toHaveSpanAttribute('location.href', 'http://localhost:3000/docload/docload.ejs')
+		expect(docFetchSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'document-load')
+		expect(docFetchSpans[0]).toHaveSpanAttribute(
+			OtelIncubatingSemConv.ATTR_HTTP_URL,
+			'http://localhost:3000/docload/docload.ejs',
+		)
+		expect(docFetchSpans[0]).toHaveSpanAttribute(
+			RumSemConv.LOCATION_HREF,
+			'http://localhost:3000/docload/docload.ejs',
+		)
+		expect(docLoadSpans[0]).toHaveSpanAttribute(
+			OtelIncubatingSemConv.ATTR_HTTP_URL,
+			'http://localhost:3000/docload/docload.ejs',
+		)
+		expect(docLoadSpans[0]).toHaveSpanAttribute(
+			RumSemConv.LOCATION_HREF,
+			'http://localhost:3000/docload/docload.ejs',
+		)
 
 		timesMakeSense(docFetchSpans[0].events, 'domainLookupStart', 'domainLookupEnd')
 		timesMakeSense(docFetchSpans[0].events, 'connectStart', 'connectEnd')
@@ -227,20 +253,27 @@ test.describe('docload', () => {
 		timesMakeSense(docFetchSpans[0].events, 'responseStart', 'responseEnd')
 		timesMakeSense(docFetchSpans[0].events, 'fetchStart', 'responseEnd')
 
-		expect(docFetchSpans[0]).toHaveSpanAttribute('link.traceId')
-		expect(docFetchSpans[0]).toHaveSpanAttribute('link.spanId')
+		expect(docFetchSpans[0]).toHaveSpanAttribute(RumSemConv.LINK_TRACE_ID)
+		expect(docFetchSpans[0]).toHaveSpanAttribute(RumSemConv.LINK_SPAN_ID)
 		if (browserName !== 'webkit') {
 			// Webkit does not support https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/responseStatus
-			expect(Number.parseInt(String(docFetchSpans[0].attributes['http.status_code']))).toBe(200)
+			expect(
+				Number.parseInt(String(docFetchSpans[0].attributes[OtelIncubatingSemConv.ATTR_HTTP_STATUS_CODE])),
+			).toBe(200)
 		}
 
-		expect(Number.parseInt(String(scriptFetchSpans[0].attributes['http.response_content_length']))).toBeGreaterThan(
-			0,
-		)
+		expect(
+			Number.parseInt(
+				String(scriptFetchSpans[0].attributes[OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_CONTENT_LENGTH]),
+			),
+		).toBeGreaterThan(0)
 
-		expect(docLoadSpans[0]).toHaveSpanAttribute('component', 'document-load')
-		expect(docLoadSpans[0]).toHaveSpanAttribute('location.href', 'http://localhost:3000/docload/docload.ejs')
-		expect(docLoadSpans[0]).toHaveSpanAttributeMatching('screen.xy', /[0-9]+x[0-9]+/)
+		expect(docLoadSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'document-load')
+		expect(docLoadSpans[0]).toHaveSpanAttribute(
+			RumSemConv.LOCATION_HREF,
+			'http://localhost:3000/docload/docload.ejs',
+		)
+		expect(docLoadSpans[0]).toHaveSpanAttributeMatching(RumSemConv.SCREEN_XY, /[0-9]+x[0-9]+/)
 
 		if (browserName !== 'webkit') {
 			// WebKit reports domInteractive, domContentLoadedEventStart/End, and domComplete as 0
@@ -264,7 +297,11 @@ test.describe('docload', () => {
 			(spans) =>
 				spans.some((span) => span.name === 'pageLoad') &&
 				spans.some((span) => span.name === 'documentLoad') &&
-				spans.some((span) => span.attributes.component === 'fetch' && span.attributes['http.url'] === fetchUrl),
+				spans.some(
+					(span) =>
+						span.attributes.component === 'fetch' &&
+						span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === fetchUrl,
+				),
 		)
 
 		const readyStateAtFetch = await recordPage.evaluate(
@@ -277,7 +314,9 @@ test.describe('docload', () => {
 		const pageLoadSpan = recordPage.receivedSpans.find((span) => span.name === 'pageLoad')
 		const documentLoadSpan = recordPage.receivedSpans.find((span) => span.name === 'documentLoad')
 		const fetchSpan = recordPage.receivedSpans.find(
-			(span) => span.attributes.component === 'fetch' && span.attributes['http.url'] === fetchUrl,
+			(span) =>
+				span.attributes.component === 'fetch' &&
+				span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === fetchUrl,
 		)
 
 		expect(readyStateAtFetch).toBe('loading')
@@ -294,7 +333,9 @@ test.describe('docload', () => {
 
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'documentFetch').length === 1)
 		const ignoredResourceFetchSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/non-impactful-resource.jpg',
+			(span) =>
+				span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] ===
+				'http://localhost:3000/non-impactful-resource.jpg',
 		)
 
 		expect(ignoredResourceFetchSpans).toHaveLength(0)
@@ -309,7 +350,8 @@ test.describe('docload', () => {
 		const ignoredResourceSpan = recordPage.receivedSpans.find(
 			(span) =>
 				span.name === 'resourceFetch' &&
-				span.attributes['http.url'] === 'http://localhost:3000/non-impactful-resource.jpg',
+				span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] ===
+					'http://localhost:3000/non-impactful-resource.jpg',
 		)
 
 		expectDefined(docLoadSpan)
@@ -333,8 +375,8 @@ test.describe('docload', () => {
 				spans.some(
 					(span) =>
 						span.name === 'resourceFetch' &&
-						span.attributes['component'] === 'document-load' &&
-						span.attributes['http.url'] === resourceUrl,
+						span.attributes[RumSemConv.COMPONENT] === 'document-load' &&
+						span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === resourceUrl,
 				),
 		)
 
@@ -344,8 +386,8 @@ test.describe('docload', () => {
 		const resourceSpan = recordPage.receivedSpans.find(
 			(span) =>
 				span.name === 'resourceFetch' &&
-				span.attributes['component'] === 'document-load' &&
-				span.attributes['http.url'] === resourceUrl,
+				span.attributes[RumSemConv.COMPONENT] === 'document-load' &&
+				span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === resourceUrl,
 		)
 
 		expectDefined(docLoadSpan)
@@ -404,7 +446,7 @@ test.describe('docload', () => {
 
 		await recordPage.waitForTimeoutAndFlushData(1000)
 		const documentSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['component'] === 'document-load',
+			(span) => span.attributes[RumSemConv.COMPONENT] === 'document-load',
 		)
 
 		expect(documentSpans).toHaveLength(0)

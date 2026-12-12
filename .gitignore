@@ -22,6 +22,7 @@ tests_output/
 .next
 
 vitest-report
+.vitest/
 .vitest-attachments
 __screenshots__
 

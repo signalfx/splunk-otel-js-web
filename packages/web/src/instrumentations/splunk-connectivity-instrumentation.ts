@@ -17,6 +17,7 @@
  */
 
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { SessionManager } from '../managers'
 import { SplunkOtelWebConfig } from '../types'
@@ -67,7 +68,7 @@ export class SplunkConnectivityInstrumentation extends InstrumentationBase {
 
 	private _createSpan(online: boolean, startTime: number) {
 		const span = this.tracer.startSpan('connectivity', { startTime })
-		span.setAttribute('online', online)
+		span.setAttribute(RumSemConv.ONLINE, online)
 		span.end(startTime)
 	}
 }

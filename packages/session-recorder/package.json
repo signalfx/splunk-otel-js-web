@@ -56,6 +56,7 @@
 	},
 	"devDependencies": {
 		"@splunk/otel-web": "workspace:*",
+		"@splunk/rum-semantic-conventions": "workspace:*",
 		"@swc/core": "^1.15.33",
 		"@swc/helpers": "^0.5.21",
 		"copy-webpack-plugin": "^14.0.0",

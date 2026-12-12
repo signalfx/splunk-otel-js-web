@@ -16,6 +16,7 @@
  *
  */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -29,13 +30,13 @@ test.describe('history', () => {
 		const navigationSpans = recordPage.receivedSpans.filter((span) => span.name === 'routeChange')
 
 		expect(navigationSpans).toHaveLength(1)
-		expect(navigationSpans[0]).toHaveSpanAttribute('component', 'user-interaction')
+		expect(navigationSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
 		expect(navigationSpans[0]).toHaveSpanAttribute(
-			'prev.href',
+			RumSemConv.PREV_HREF,
 			'http://localhost:3000/user-interaction/history.ejs',
 		)
 		expect(navigationSpans[0]).toHaveSpanAttribute(
-			'location.href',
+			RumSemConv.LOCATION_HREF,
 			'http://localhost:3000/user-interaction/history.ejs#another-page',
 		)
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
@@ -54,12 +55,12 @@ test.describe('history', () => {
 		const navigationSpans = recordPage.receivedSpans.filter((span) => span.name === 'routeChange')
 
 		expect(navigationSpans).toHaveLength(2)
-		expect(navigationSpans[0]).toHaveSpanAttribute('component', 'user-interaction')
-		expect(navigationSpans[0]).toHaveSpanAttribute('prev.href', url)
-		expect(navigationSpans[0]).toHaveSpanAttribute('location.href', `${url}#a`)
-		expect(navigationSpans[1]).toHaveSpanAttribute('component', 'user-interaction')
-		expect(navigationSpans[1]).toHaveSpanAttribute('prev.href', `${url}#a`)
-		expect(navigationSpans[1]).toHaveSpanAttribute('location.href', `${url}#b`)
+		expect(navigationSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+		expect(navigationSpans[0]).toHaveSpanAttribute(RumSemConv.PREV_HREF, url)
+		expect(navigationSpans[0]).toHaveSpanAttribute(RumSemConv.LOCATION_HREF, `${url}#a`)
+		expect(navigationSpans[1]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+		expect(navigationSpans[1]).toHaveSpanAttribute(RumSemConv.PREV_HREF, `${url}#a`)
+		expect(navigationSpans[1]).toHaveSpanAttribute(RumSemConv.LOCATION_HREF, `${url}#b`)
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
 	})
 
@@ -74,22 +75,22 @@ test.describe('history', () => {
 		const navigationSpans = recordPage.receivedSpans.filter((span) => span.name === 'routeChange')
 
 		expect(navigationSpans).toHaveLength(3)
-		expect(navigationSpans[1]).toHaveSpanAttribute('component', 'user-interaction')
+		expect(navigationSpans[1]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
 		expect(navigationSpans[1]).toHaveSpanAttribute(
-			'prev.href',
+			RumSemConv.PREV_HREF,
 			'http://localhost:3000/user-interaction/history.ejs#another-page',
 		)
 		expect(navigationSpans[1]).toHaveSpanAttribute(
-			'location.href',
+			RumSemConv.LOCATION_HREF,
 			'http://localhost:3000/user-interaction/history.ejs',
 		)
-		expect(navigationSpans[2]).toHaveSpanAttribute('component', 'user-interaction')
+		expect(navigationSpans[2]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
 		expect(navigationSpans[2]).toHaveSpanAttribute(
-			'prev.href',
+			RumSemConv.PREV_HREF,
 			'http://localhost:3000/user-interaction/history.ejs',
 		)
 		expect(navigationSpans[2]).toHaveSpanAttribute(
-			'location.href',
+			RumSemConv.LOCATION_HREF,
 			'http://localhost:3000/user-interaction/history.ejs#another-page',
 		)
 	})

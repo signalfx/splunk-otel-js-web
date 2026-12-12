@@ -17,6 +17,7 @@
  */
 
 import { Span } from '@opentelemetry/api'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { CLSMetricWithAttribution } from 'web-vitals/attribution'
 
 import { setNumberAttribute, setStringAttribute } from '../../utils/span-attributes'
@@ -30,11 +31,29 @@ export function setCLSAttributionAttributes(
 ): void {
 	const { attribution } = metric
 
-	setStringAttribute(span, 'cls.largest_shift_target', options.getTarget(attribution.largestShiftTarget))
+	setStringAttribute(span, RumSemConv.CLS_LARGEST_SHIFT_TARGET, options.getTarget(attribution.largestShiftTarget))
 
-	setNumberAttribute(span, 'cls.largest_shift_time', attribution.largestShiftTime)
-	setNumberAttribute(span, 'cls.largest_shift_value', attribution.largestShiftValue)
-	setStringAttribute(span, 'cls.load_state', attribution.loadState)
-	setRectAttributes(span, 'cls.largest_shift_source.previous_rect', attribution.largestShiftSource?.previousRect)
-	setRectAttributes(span, 'cls.largest_shift_source.current_rect', attribution.largestShiftSource?.currentRect)
+	setNumberAttribute(span, RumSemConv.CLS_LARGEST_SHIFT_TIME, attribution.largestShiftTime)
+	setNumberAttribute(span, RumSemConv.CLS_LARGEST_SHIFT_VALUE, attribution.largestShiftValue)
+	setStringAttribute(span, RumSemConv.CLS_LOAD_STATE, attribution.loadState)
+	setRectAttributes(
+		span,
+		{
+			height: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_HEIGHT,
+			width: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_WIDTH,
+			x: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_X,
+			y: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_PREVIOUS_RECT_Y,
+		},
+		attribution.largestShiftSource?.previousRect,
+	)
+	setRectAttributes(
+		span,
+		{
+			height: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_HEIGHT,
+			width: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_WIDTH,
+			x: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_X,
+			y: RumSemConv.CLS_LARGEST_SHIFT_SOURCE_CURRENT_RECT_Y,
+		},
+		attribution.largestShiftSource?.currentRect,
+	)
 }

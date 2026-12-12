@@ -17,6 +17,7 @@
  */
 
 import { Span } from '@opentelemetry/api'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { isElement } from '../types'
 
@@ -36,7 +37,7 @@ export function normalizeDataAttributeName(attrName: string): string {
 		.slice(5)
 		.toLowerCase()
 		.replaceAll(/-([a-z])/g, (_, letter) => letter.toUpperCase())
-	return `element.dataset.${suffix}`
+	return `${RumSemConv.ELEMENT_DATASET}.${suffix}`
 }
 
 /**

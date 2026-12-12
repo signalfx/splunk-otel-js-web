@@ -19,13 +19,14 @@
 import { Span } from '@opentelemetry/api'
 import { parseTraceParent } from '@opentelemetry/core'
 import { PerformanceEntries } from '@opentelemetry/sdk-trace-web'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 function addTraceParentToSpan(traceParent: string, span: Span): void {
 	const spanContext = parseTraceParent(traceParent)
 
 	if (spanContext) {
-		span.setAttribute('link.traceId', spanContext.traceId)
-		span.setAttribute('link.spanId', spanContext.spanId)
+		span.setAttribute(RumSemConv.LINK_TRACE_ID, spanContext.traceId)
+		span.setAttribute(RumSemConv.LINK_SPAN_ID, spanContext.spanId)
 	}
 }
 

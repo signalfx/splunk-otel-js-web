@@ -17,6 +17,8 @@
  */
 
 import { SpanKind } from '@opentelemetry/api'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { deinit, initWithDefaultConfig, SpanCapturer } from './utils'
@@ -63,19 +65,19 @@ describe('can produce websocket events', () => {
 		expect(wsSpans).toHaveLength(3)
 
 		wsSpans.forEach((span) => {
-			expect(span).toHaveSpanAttribute('http.url', 'ws://127.0.0.1:8979/')
+			expect(span).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_URL, 'ws://127.0.0.1:8979/')
 		})
 		expect(wsSpans[0].name).toBe('connect')
 		expect(wsSpans[0].kind).toBe(SpanKind.CLIENT)
-		expect(wsSpans[0]).toHaveSpanAttribute('protocols', 'foo')
+		expect(wsSpans[0]).toHaveSpanAttribute(RumSemConv.PROTOCOLS, 'foo')
 		expect(wsSpans[1].name).toBe('send')
 		expect(wsSpans[1].kind).toBe(SpanKind.PRODUCER)
-		expect(wsSpans[1]).toHaveSpanAttribute('http.request_content_length', 12)
-		expect(wsSpans[1]).toHaveSpanAttribute('protocol', 'foo')
+		expect(wsSpans[1]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_REQUEST_CONTENT_LENGTH, 12)
+		expect(wsSpans[1]).toHaveSpanAttribute(RumSemConv.PROTOCOL, 'foo')
 		expect(wsSpans[2].name).toBe('onmessage')
 		expect(wsSpans[2].kind).toBe(SpanKind.CONSUMER)
-		expect(wsSpans[2]).toHaveSpanAttribute('http.response_content_length', 8)
-		expect(wsSpans[2]).toHaveSpanAttribute('protocol', 'foo')
+		expect(wsSpans[2]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_CONTENT_LENGTH, 8)
+		expect(wsSpans[2]).toHaveSpanAttribute(RumSemConv.PROTOCOL, 'foo')
 
 		socket.close()
 	})
@@ -96,8 +98,8 @@ describe('can produce websocket events', () => {
 		await new Promise((resolve) => setTimeout(resolve, 1000))
 		const wsSpans = capturer.spans.filter((span) => span.attributes.component === 'websocket')
 		expect(wsSpans).toHaveLength(3)
-		expect(wsSpans[0]).toHaveSpanAttribute('protocols', '["foo","bar"]')
-		expect(wsSpans[1]).toHaveSpanAttribute('protocol', 'foo')
+		expect(wsSpans[0]).toHaveSpanAttribute(RumSemConv.PROTOCOLS, '["foo","bar"]')
+		expect(wsSpans[1]).toHaveSpanAttribute(RumSemConv.PROTOCOL, 'foo')
 		socket.close()
 	})
 
@@ -110,10 +112,10 @@ describe('can produce websocket events', () => {
 		await new Promise((resolve) => setTimeout(resolve, 1000))
 		const wsSpans = capturer.spans.filter((span) => span.attributes.component === 'websocket')
 		expect(wsSpans).toHaveLength(1)
-		expect(wsSpans[0]).toHaveSpanAttribute('http.url', 'ws://127.0.0.1:31874/')
-		expect(wsSpans[0]).toHaveSpanAttribute('component', 'websocket')
+		expect(wsSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_URL, 'ws://127.0.0.1:31874/')
+		expect(wsSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'websocket')
 		expect(wsSpans[0].name).toBe('connect')
-		expect(wsSpans[0]).toHaveSpanAttribute('error', true)
+		expect(wsSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR, true)
 
 		socket.close()
 	})

@@ -15,7 +15,10 @@
  * limitations under the License.
  *
  */
+
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -24,22 +27,25 @@ test.describe('xhr', () => {
 		await recordPage.goTo('/xhr/xhr-basic.ejs')
 		await recordPage.waitForSpans(
 			(spans) =>
-				spans.filter((span) => span.attributes['http.url'] === 'http://localhost:3000/some-data').length === 1,
+				spans.filter(
+					(span) =>
+						span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3000/some-data',
+				).length === 1,
 		)
 		const xhrSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data',
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3000/some-data',
 		)
 
 		expect(xhrSpans).toHaveLength(1)
-		expect(xhrSpans[0]).toHaveSpanAttribute('component', 'xml-http-request')
-		expect(xhrSpans[0]).toHaveSpanAttribute('http.status_code', 200)
-		expect(xhrSpans[0]).toHaveSpanAttribute('http.status_text', 'OK')
-		expect(xhrSpans[0]).toHaveSpanAttribute('http.method', 'GET')
-		expect(xhrSpans[0]).toHaveSpanAttribute('http.url', 'http://localhost:3000/some-data')
-		expect(xhrSpans[0]).toHaveSpanAttribute('http.response_content_length', 49)
+		expect(xhrSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'xml-http-request')
+		expect(xhrSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_STATUS_CODE, 200)
+		expect(xhrSpans[0]).toHaveSpanAttribute(RumSemConv.HTTP_STATUS_TEXT, 'OK')
+		expect(xhrSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_METHOD, 'GET')
+		expect(xhrSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_URL, 'http://localhost:3000/some-data')
+		expect(xhrSpans[0]).toHaveSpanAttribute(OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_CONTENT_LENGTH, 49)
 		expect(xhrSpans[0].attributes['browser.resource.cross_origin_timing_restricted']).toBeUndefined()
-		expect(xhrSpans[0]).toHaveSpanAttribute('link.traceId')
-		expect(xhrSpans[0]).toHaveSpanAttribute('link.spanId')
+		expect(xhrSpans[0]).toHaveSpanAttribute(RumSemConv.LINK_TRACE_ID)
+		expect(xhrSpans[0]).toHaveSpanAttribute(RumSemConv.LINK_SPAN_ID)
 	})
 
 	test('classifies timing restrictions for cross-origin XHR resources', async ({ recordPage }) => {
@@ -66,7 +72,9 @@ test.describe('xhr', () => {
 		})
 
 		await recordPage.waitForSpans((spans) =>
-			resourceUrls.every((url) => spans.some((span) => span.attributes['http.url'] === url)),
+			resourceUrls.every((url) =>
+				spans.some((span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === url),
+			),
 		)
 		const timingEntries = await recordPage.evaluate(
 			(urls) =>
@@ -85,12 +93,16 @@ test.describe('xhr', () => {
 			resourceUrls,
 		)
 		const resourceSpans = recordPage.receivedSpans.filter((span) =>
-			resourceUrls.includes(String(span.attributes['http.url'])),
+			resourceUrls.includes(String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL])),
 		)
 		expect(resourceSpans).toHaveLength(2)
 
-		const timingRestrictedSpan = resourceSpans.find((span) => span.attributes['http.url'] === resourceUrls[0])
-		const timingExposedSpan = resourceSpans.find((span) => span.attributes['http.url'] === resourceUrls[1])
+		const timingRestrictedSpan = resourceSpans.find(
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === resourceUrls[0],
+		)
+		const timingExposedSpan = resourceSpans.find(
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === resourceUrls[1],
+		)
 		const [restrictedEntry, exposedEntry] = timingEntries
 		expect(restrictedEntry?.requestStart).toBe(0)
 		expect(restrictedEntry?.responseStart).toBe(0)
@@ -126,7 +138,7 @@ test.describe('xhr', () => {
 		await recordPage.waitForTimeout(1000)
 
 		const xhrSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data',
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'http://localhost:3000/some-data',
 		)
 
 		expect(xhrSpans).toHaveLength(0)
@@ -139,7 +151,7 @@ test.describe('xhr', () => {
 
 		const xhrSpans = recordPage.receivedSpans.filter((span) =>
 			['http://localhost:3000/some-data', 'http://localhost:3000/no-server-timings'].includes(
-				String(span.attributes['http.url']),
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]),
 			),
 		)
 		const guardSpans = recordPage.receivedSpans.filter((span) => span.name === 'guard-span')

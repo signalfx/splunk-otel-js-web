@@ -17,6 +17,7 @@
  */
 
 import * as tracing from '@opentelemetry/sdk-trace-base'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import SplunkRum from '../src/index'
@@ -49,13 +50,13 @@ describe('userTracking is reflected', () => {
 		const tracer = getTracer('test')
 
 		const spanWithAnonymousId = createSpan(tracer)
-		expect(spanWithAnonymousId).toHaveSpanAttribute('user.anonymous_id')
-		expect(getCookie(), 'Checking cookie value').equal(spanWithAnonymousId.attributes['user.anonymous_id'])
+		expect(spanWithAnonymousId).toHaveSpanAttribute(RumSemConv.USER_ANONYMOUS_ID)
+		expect(getCookie(), 'Checking cookie value').equal(spanWithAnonymousId.attributes[RumSemConv.USER_ANONYMOUS_ID])
 
 		SplunkRum.setUserTrackingMode('noTracking')
 
 		const spanWithoutAnonymousId = createSpan(tracer)
-		expect(spanWithoutAnonymousId).toNotHaveSpanAttribute('user.anonymous_id')
+		expect(spanWithoutAnonymousId).toNotHaveSpanAttribute(RumSemConv.USER_ANONYMOUS_ID)
 	})
 
 	it('cookies/userTrackingMode is anonymousTracking, then noTracking', () => {
@@ -64,13 +65,13 @@ describe('userTracking is reflected', () => {
 		const tracer = getTracer('test')
 
 		const spanWithAnonymousId = createSpan(tracer)
-		expect(spanWithAnonymousId).toHaveSpanAttribute('user.anonymous_id')
-		expect(getCookie(), 'Checking cookie value').equal(spanWithAnonymousId.attributes['user.anonymous_id'])
+		expect(spanWithAnonymousId).toHaveSpanAttribute(RumSemConv.USER_ANONYMOUS_ID)
+		expect(getCookie(), 'Checking cookie value').equal(spanWithAnonymousId.attributes[RumSemConv.USER_ANONYMOUS_ID])
 
 		SplunkRum.setUserTrackingMode('noTracking')
 
 		const spanWithoutAnonymousId = createSpan(tracer)
-		expect(spanWithoutAnonymousId).toNotHaveSpanAttribute('user.anonymous_id')
+		expect(spanWithoutAnonymousId).toNotHaveSpanAttribute(RumSemConv.USER_ANONYMOUS_ID)
 	})
 
 	it('localStorage/userTrackingMode is anonymousTracking, then noTracking', () => {
@@ -79,15 +80,15 @@ describe('userTracking is reflected', () => {
 		const tracer = getTracer('test')
 
 		const spanWithAnonymousId = createSpan(tracer)
-		expect(spanWithAnonymousId).toHaveSpanAttribute('user.anonymous_id')
+		expect(spanWithAnonymousId).toHaveSpanAttribute(RumSemConv.USER_ANONYMOUS_ID)
 		expect(getLocalStorage(), 'Checking localStorage value').toBe(
-			spanWithAnonymousId.attributes['user.anonymous_id'],
+			spanWithAnonymousId.attributes[RumSemConv.USER_ANONYMOUS_ID],
 		)
 
 		SplunkRum.setUserTrackingMode('noTracking')
 
 		const spanWithoutAnonymousId = createSpan(tracer)
-		expect(spanWithoutAnonymousId).toNotHaveSpanAttribute('user.anonymous_id')
+		expect(spanWithoutAnonymousId).toNotHaveSpanAttribute(RumSemConv.USER_ANONYMOUS_ID)
 	})
 
 	it('localStorage/userTrackingMode is default, then noTracking', () => {
@@ -96,14 +97,14 @@ describe('userTracking is reflected', () => {
 		const tracer = getTracer('test')
 
 		const spanWithAnonymousId = createSpan(tracer)
-		expect(spanWithAnonymousId).toHaveSpanAttribute('user.anonymous_id')
+		expect(spanWithAnonymousId).toHaveSpanAttribute(RumSemConv.USER_ANONYMOUS_ID)
 		expect(getLocalStorage(), 'Checking localStorage value').toBe(
-			spanWithAnonymousId.attributes['user.anonymous_id'],
+			spanWithAnonymousId.attributes[RumSemConv.USER_ANONYMOUS_ID],
 		)
 
 		SplunkRum.setUserTrackingMode('noTracking')
 
 		const spanWithoutAnonymousId = createSpan(tracer)
-		expect(spanWithoutAnonymousId).toNotHaveSpanAttribute('user.anonymous_id')
+		expect(spanWithoutAnonymousId).toNotHaveSpanAttribute(RumSemConv.USER_ANONYMOUS_ID)
 	})
 })

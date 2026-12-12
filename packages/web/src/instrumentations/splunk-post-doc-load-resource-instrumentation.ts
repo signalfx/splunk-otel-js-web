@@ -21,6 +21,7 @@ import { isUrlIgnored } from '@opentelemetry/core'
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
 import { addSpanNetworkEvents } from '@opentelemetry/sdk-trace-web'
 import { SemanticAttributes } from '@opentelemetry/semantic-conventions'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
 import { setBrowserNavigationPageAttributes } from '../managers/navigation-metrics-manager/navigation-relevance'
@@ -131,7 +132,7 @@ export class SplunkPostDocLoadResourceInstrumentation extends InstrumentationBas
 			},
 			this.urlToContextMap[targetUrl.toString()],
 		)
-		span.setAttribute('component', MODULE_NAME)
+		span.setAttribute(RumSemConv.COMPONENT, MODULE_NAME)
 		span.setAttribute(SemanticAttributes.HTTP_URL, entry.name)
 		span.setAttribute(SemanticAttributes.HTTP_METHOD, 'GET')
 		setBrowserNavigationPageAttributes(span, this.navigationMetricsManager, entry.fetchStart, {
@@ -142,7 +143,7 @@ export class SplunkPostDocLoadResourceInstrumentation extends InstrumentationBas
 
 		const cacheHit = isCacheHit(entry)
 		if (cacheHit !== undefined) {
-			span.setAttribute('http.cache.hit', cacheHit)
+			span.setAttribute(RumSemConv.HTTP_CACHE_HIT, cacheHit)
 		}
 
 		setResourceTimingDiagnostics(span, entry)
