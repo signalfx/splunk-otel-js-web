@@ -27,6 +27,8 @@
 		"version:bump": "tsx ./scripts/version-update.mts",
 		"version:check": "tsx ./scripts/version-check.mts",
 		"tag:check": "tsx ./scripts/tag-check.mts",
+		"semconv:generate": "./scripts/semconv/generate.sh",
+		"semconv:check": "./scripts/semconv/check-generated.sh",
 		"size-limit": "size-limit"
 	},
 	"devDependencies": {

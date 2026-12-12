@@ -439,6 +439,8 @@ importers:
         specifier: ^1.63.0
         version: 1.63.0
 
+  packages/rum-semantic-conventions: {}
+
   packages/session-recorder:
     dependencies:
       '@opentelemetry/api':
