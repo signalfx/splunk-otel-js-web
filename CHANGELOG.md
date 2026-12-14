@@ -96,6 +96,13 @@ Allows externally managed sessions to initialize when an anonymous user ID is un
 Updates the bot detection rules to `isbot` 5.2.5. Splunk Synthetics traffic remains eligible for collection when bot
 filtering is enabled.
 
+**`@splunk/otel-web-session-recorder`**
+
+#### Prevent idle callback starvation in Safari. [#1969](https://github.com/signalfx/splunk-otel-js-web/pull/1969)
+
+Adds a bounded `requestIdleCallback` polyfill for browsers without a native implementation. Pending session replay work
+now continues to run during sustained main-thread activity, including callbacks registered without a timeout.
+
 ### Maintenance and security updates
 
 **`@splunk/otel-web`, `@splunk/otel-web-session-recorder`, `@splunk/rum-build-plugins`**
