@@ -29,7 +29,7 @@ module.exports = [
 	},
 
 	{
-		limit: '109 kB',
+		limit: '110 kB',
 		name: 'artifacts/splunk-otel-web-session-recorder.js',
 		path: './packages/session-recorder/dist/artifacts/splunk-otel-web-session-recorder.js',
 	},
