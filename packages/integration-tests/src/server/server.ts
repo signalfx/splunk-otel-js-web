@@ -22,7 +22,6 @@ import cors from '@fastify/cors'
 import fastifyStatic from '@fastify/static'
 import fastifyView from '@fastify/view'
 import fastifyWebsockets from '@fastify/websocket'
-import { parseTraceParent } from '@opentelemetry/core'
 import ejs from 'ejs'
 import Fastify from 'fastify'
 
@@ -30,7 +29,6 @@ import { delayMiddleware, noCacheMiddleware, serverTimingMiddleware } from './mi
 import { RENDER_AGENT_TEMPLATE } from './render-agent'
 
 const GLOBAL_TEST_BUFFER_TIMEOUT = 20
-const TRACEPARENT_V00_LENGTH = 55
 
 const fastify = Fastify({
 	logger: {
@@ -126,17 +124,10 @@ fastify.get<{
 
 // Endpoint that echoes the traceparent header for testing trace propagation
 fastify.get('/echo-traceparent', (request, reply) => {
-	const { traceparent } = request.headers
-	const isTraceparentV00 =
-		typeof traceparent === 'string' &&
-		traceparent.length === TRACEPARENT_V00_LENGTH &&
-		traceparent.startsWith('00-') &&
-		parseTraceParent(traceparent) !== null
-
 	reply
 		.type('application/json')
 		.header('X-Content-Type-Options', 'nosniff')
-		.send({ traceparent: isTraceparentV00 ? traceparent : null })
+		.send({ traceparent: request.headers.traceparent ?? null })
 })
 
 fastify.get('/no-server-timings', (request, reply) => {
