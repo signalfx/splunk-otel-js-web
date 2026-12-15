@@ -22,6 +22,7 @@ import cors from '@fastify/cors'
 import fastifyStatic from '@fastify/static'
 import fastifyView from '@fastify/view'
 import fastifyWebsockets from '@fastify/websocket'
+import { parseTraceParent } from '@opentelemetry/core'
 import ejs from 'ejs'
 import Fastify from 'fastify'
 
@@ -29,6 +30,7 @@ import { delayMiddleware, noCacheMiddleware, serverTimingMiddleware } from './mi
 import { RENDER_AGENT_TEMPLATE } from './render-agent'
 
 const GLOBAL_TEST_BUFFER_TIMEOUT = 20
+const TRACEPARENT_V00_LENGTH = 55
 
 const fastify = Fastify({
 	logger: {
@@ -92,7 +94,14 @@ fastify.post('/api/v2/spans', (request, reply) => {
 })
 
 fastify.post('/echo', (request, reply) => {
-	reply.send(request.body)
+	reply.type('application/json').header('X-Content-Type-Options', 'nosniff')
+
+	const { body } = request
+	if (typeof body !== 'object' || body === null || !('test' in body) || typeof body.test !== 'boolean') {
+		return reply.code(400).send({ error: 'Expected a JSON object with a boolean test property' })
+	}
+
+	return reply.send({ test: body.test })
 })
 
 fastify.get('/some-data', (request, reply) => {
@@ -118,8 +127,17 @@ fastify.get<{
 
 // Endpoint that echoes the traceparent header for testing trace propagation
 fastify.get('/echo-traceparent', (request, reply) => {
-	const traceparent = request.headers['traceparent'] as string | undefined
-	reply.send({ traceparent: traceparent || null })
+	const { traceparent } = request.headers
+	const isTraceparentV00 =
+		typeof traceparent === 'string' &&
+		traceparent.length === TRACEPARENT_V00_LENGTH &&
+		traceparent.startsWith('00-') &&
+		parseTraceParent(traceparent) !== null
+
+	reply
+		.type('application/json')
+		.header('X-Content-Type-Options', 'nosniff')
+		.send({ traceparent: isTraceparentV00 ? traceparent : null })
 })
 
 fastify.get('/no-server-timings', (request, reply) => {
