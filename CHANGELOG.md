@@ -21,15 +21,13 @@ omitted when no other span is recorded.
 
 **`@splunk/otel-web`**
 
-#### Explain when browser resource timing details are unavailable. [#1971](https://github.com/signalfx/splunk-otel-js-web/pull/1971)
+#### Explain browser resource timing availability and cross-origin restrictions. [#1934](https://github.com/signalfx/splunk-otel-js-web/pull/1934) [#1971](https://github.com/signalfx/splunk-otel-js-web/pull/1971)
 
 Document, resource, Fetch, and XHR spans now report `browser.resource.timing_unavailable_reason` when timing phases are
 missing, identifying opaque responses, cross-origin restrictions, timing-buffer exhaustion, Service Worker involvement,
 or an unknown cause. The attribute is omitted when timing phases are available.
 
-#### Report cross-origin timing restrictions on resource spans. [#1934](https://github.com/signalfx/splunk-otel-js-web/pull/1934)
-
-Resource Fetch, Fetch, and XHR spans report `browser.resource.cross_origin_timing_restricted` when browser evidence
+Resource Fetch, Fetch, and XHR spans also report `browser.resource.cross_origin_timing_restricted` when browser evidence
 conclusively identifies whether cross-origin timing is restricted.
 
 #### Report render-blocking status on resource spans. [#1945](https://github.com/signalfx/splunk-otel-js-web/pull/1945)
