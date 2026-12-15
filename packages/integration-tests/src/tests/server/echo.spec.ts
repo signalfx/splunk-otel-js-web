@@ -20,7 +20,7 @@ import { expect, test } from '@playwright/test'
 const baseUrl = 'http://localhost:3000'
 const traceparent = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'
 
-test('echoes only the boolean fixture field as JSON', async ({ request }) => {
+test('echoes a JSON request as a string in the response body field', async ({ request }) => {
 	const response = await request.post(`${baseUrl}/echo`, {
 		data: { label: 'fixture metadata', test: false },
 	})
@@ -28,17 +28,20 @@ test('echoes only the boolean fixture field as JSON', async ({ request }) => {
 	expect(response.ok()).toBe(true)
 	expect(response.headers()['content-type']).toMatch(/^application\/json\b/)
 	expect(response.headers()['x-content-type-options']).toBe('nosniff')
-	expect(await response.json()).toEqual({ test: false })
+	expect(await response.json()).toEqual({ body: '{"label":"fixture metadata","test":false}' })
 })
 
-test('rejects an echo body without a boolean fixture field', async ({ request }) => {
+test('preserves quotes and line breaks in an echoed text request', async ({ request }) => {
+	const text = 'fixture "text"\nsecond line'
 	const response = await request.post(`${baseUrl}/echo`, {
-		data: { test: 'fixture text' },
+		data: text,
+		headers: { 'content-type': 'text/plain' },
 	})
 
-	expect(response.status()).toBe(400)
+	expect(response.ok()).toBe(true)
 	expect(response.headers()['content-type']).toMatch(/^application\/json\b/)
-	expect(await response.json()).toEqual({ error: 'Expected a JSON object with a boolean test property' })
+	expect(response.headers()['x-content-type-options']).toBe('nosniff')
+	expect(await response.json()).toEqual({ body: text })
 })
 
 test('echoes a valid traceparent as JSON', async ({ request }) => {

@@ -94,14 +94,13 @@ fastify.post('/api/v2/spans', (request, reply) => {
 })
 
 fastify.post('/echo', (request, reply) => {
-	reply.type('application/json').header('X-Content-Type-Options', 'nosniff')
-
 	const { body } = request
-	if (typeof body !== 'object' || body === null || !('test' in body) || typeof body.test !== 'boolean') {
-		return reply.code(400).send({ error: 'Expected a JSON object with a boolean test property' })
-	}
+	const text = typeof body === 'string' ? body : JSON.stringify(body)
 
-	return reply.send({ test: body.test })
+	reply
+		.type('application/json')
+		.header('X-Content-Type-Options', 'nosniff')
+		.send({ body: text ?? '' })
 })
 
 fastify.get('/some-data', (request, reply) => {
