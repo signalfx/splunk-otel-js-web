@@ -17,7 +17,6 @@
  */
 
 import type { HrTime, Span } from '@opentelemetry/api'
-import { timeInputToHrTime } from '@opentelemetry/core'
 import { describe, expect, it, vi } from 'vitest'
 
 import { overrideSpanEndTimeWithResponseEnd } from './fetch-span-end-time'
@@ -30,7 +29,7 @@ describe('overrideSpanEndTimeWithResponseEnd', () => {
 		overrideSpanEndTimeWithResponseEnd(span, 1234.5)
 		span.end([1_700_000_000, 0])
 
-		expect(end).toHaveBeenCalledWith(timeInputToHrTime(1234.5))
+		expect(end).toHaveBeenCalledWith(1234.5)
 		expect(span.end).toBe(end)
 	})
 

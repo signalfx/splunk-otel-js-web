@@ -16,8 +16,7 @@
  *
  */
 
-import type { HrTime, Span } from '@opentelemetry/api'
-import { timeInputToHrTime } from '@opentelemetry/core'
+import type { Span } from '@opentelemetry/api'
 
 export function overrideSpanEndTimeWithResponseEnd(span: Span, responseEnd: number | undefined): void {
 	if (typeof responseEnd !== 'number' || !Number.isFinite(responseEnd) || responseEnd <= 0) {
@@ -26,9 +25,9 @@ export function overrideSpanEndTimeWithResponseEnd(span: Span, responseEnd: numb
 
 	const originalEnd = span.end
 	const upstreamEnd = originalEnd.bind(span)
-	const responseEndTime: HrTime = timeInputToHrTime(responseEnd)
 	span.end = () => {
 		span.end = originalEnd
-		upstreamEnd(responseEndTime)
+		// Keep this as a performance timestamp so the SDK can apply its per-span clock correction.
+		upstreamEnd(responseEnd)
 	}
 }
