@@ -71,11 +71,6 @@ keeping its span within its actual interval.
 Avoids invalid offsets in Document Fetch and Document Load spans by removing Navigation Timing events before
 `fetchStart`.
 
-#### Mark document-load fetch spans as page-completion relevant. [#1946](https://github.com/signalfx/splunk-otel-js-web/pull/1946) [#1980](https://github.com/signalfx/splunk-otel-js-web/pull/1980)
-
-When `experimental: true`, marks Document Fetch and associated Resource Fetch spans as PCT-relevant. This remains
-disabled by default.
-
 #### Use a shared navigation start for document fetch and load spans. [#1951](https://github.com/signalfx/splunk-otel-js-web/pull/1951)
 
 Keeps document Fetch and Document Load spans on the same timeline even when Page Load telemetry is disabled.
@@ -92,11 +87,10 @@ Avoids an observer error when an early redirect leaves the document without a bo
 
 Allows externally managed sessions to initialize when an anonymous user ID is unavailable.
 
-#### Use maintained bot detection rules. [#1974](https://github.com/signalfx/splunk-otel-js-web/pull/1974)
+#### Use maintained bot detection rules. [#1974](https://github.com/signalfx/splunk-otel-js-web/pull/1974) [#1980](https://github.com/signalfx/splunk-otel-js-web/pull/1980)
 
 Updates the bot detection rules to `isbot` 5.2.5. Splunk Synthetics traffic remains eligible for collection when bot
-filtering is enabled. If an older browser cannot compile the rules' regular expressions, bot filtering is skipped so
-the RUM agent can continue initializing. [#1980](https://github.com/signalfx/splunk-otel-js-web/pull/1980)
+filtering is enabled.
 
 **`@splunk/otel-web-session-recorder`**
 
