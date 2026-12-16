@@ -92,7 +92,13 @@ fastify.post('/api/v2/spans', (request, reply) => {
 })
 
 fastify.post('/echo', (request, reply) => {
-	reply.send(request.body)
+	const { body } = request
+	const text = typeof body === 'string' ? body : JSON.stringify(body)
+
+	reply
+		.type('application/json')
+		.header('X-Content-Type-Options', 'nosniff')
+		.send({ body: text ?? '' })
 })
 
 fastify.get('/some-data', (request, reply) => {
@@ -118,8 +124,10 @@ fastify.get<{
 
 // Endpoint that echoes the traceparent header for testing trace propagation
 fastify.get('/echo-traceparent', (request, reply) => {
-	const traceparent = request.headers['traceparent'] as string | undefined
-	reply.send({ traceparent: traceparent || null })
+	reply
+		.type('application/json')
+		.header('X-Content-Type-Options', 'nosniff')
+		.send({ traceparent: request.headers.traceparent ?? null })
 })
 
 fastify.get('/no-server-timings', (request, reply) => {
