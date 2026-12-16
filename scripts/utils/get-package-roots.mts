@@ -15,7 +15,7 @@
  * limitations under the License.
  *
  */
-import { accessSync, readdirSync } from 'node:fs'
+import { accessSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 export const getPackageRoots = () => {
@@ -29,8 +29,13 @@ export const getPackageRoots = () => {
 			}
 
 			try {
-				accessSync(path.resolve(packagesDir, dirent.name, 'package.json'))
-				return true
+				const packageJsonPath = path.resolve(packagesDir, dirent.name, 'package.json')
+				accessSync(packageJsonPath)
+
+				const { name } = JSON.parse(readFileSync(packageJsonPath, 'utf8'))
+
+				// Generated semantic convention packages use their own independent versions.
+				return !name.endsWith('-semantic-conventions')
 			} catch {
 				return false
 			}
