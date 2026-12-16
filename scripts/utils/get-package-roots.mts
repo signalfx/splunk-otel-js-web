@@ -21,7 +21,10 @@ import path from 'node:path'
 export const getPackageRoots = () => {
 	const appRoot = process.cwd()
 	const packagesDir = path.resolve(appRoot, 'packages')
-	const generatedSemanticConventionPackages = new Set(['@splunk/rum-semantic-conventions'])
+	const generatedSemanticConventionPackages = new Set([
+		'@splunk/rum-semantic-conventions',
+		'@splunk/otel-client-side-semantic-conventions',
+	])
 
 	return readdirSync(packagesDir, { withFileTypes: true })
 		.filter((dirent) => {
