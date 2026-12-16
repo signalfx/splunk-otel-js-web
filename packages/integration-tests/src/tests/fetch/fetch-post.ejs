@@ -22,9 +22,9 @@
                     'Content-Type': 'application/json'
                 }
 			})
-		).then(response => response.text()).then(res => {
-			console.log({res});
-			document.getElementById('result').innerText = res;
+		).then(response => response.json()).then(({body}) => {
+			console.log({body});
+			document.getElementById('result').textContent = body;
 			setTimeout(function () {
 				// Otel plugin waits for 300ms for resource timings to appear. This should schedule
 				// testing done to be after that.

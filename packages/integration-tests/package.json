@@ -8,7 +8,10 @@
 		"server:same-origin": "PORT=3000 tsx src/server/server.ts",
 		"server:cross-origin": "PORT=3001 tsx src/server/server.ts",
 		"server:socketio": "PORT=3002 tsx src/server/server-socketio.ts",
-		"start": "nodemon --watch server --exec run-p server:* --ext js,ts,ejs",
+		"start": "run-p watch:*",
+		"watch:same-origin": "PORT=3000 tsx watch --clear-screen=false --include 'src/tests/**/*.ejs' src/server/server.ts",
+		"watch:cross-origin": "PORT=3001 tsx watch --clear-screen=false --include 'src/tests/**/*.ejs' src/server/server.ts",
+		"watch:socketio": "PORT=3002 tsx watch --clear-screen=false src/server/server-socketio.ts",
 		"test": "pnpm exec playwright test",
 		"test:e2e": "pnpm run test",
 		"build": "tsc --noEmit",
@@ -18,7 +21,7 @@
 	"license": "Apache-2.0",
 	"devDependencies": {
 		"@fastify/cors": "^11.3.0",
-		"@fastify/static": "^10.1.2",
+		"@fastify/static": "^11.0.0",
 		"@opentelemetry/api": "catalog:",
 		"@opentelemetry/core": "catalog:",
 		"@opentelemetry/sdk-trace-base": "catalog:",
@@ -31,7 +34,6 @@
 		"@types/node": "^25.9.1",
 		"cors": "^2.8.6",
 		"ejs": "^6.0.1",
-		"nodemon": "^3.1.14",
 		"playwright": "^1.63.0"
 	},
 	"bugs": {

@@ -19,7 +19,7 @@ This example shows how to add Splunk Real User Monitoring and Session Replay to 
     SPLUNK_RUM_DEBUG=false
     ```
 
-3. Start the app: `pnpm start`
+3. Start the app: `pnpm --config.node-linker=hoisted start`
 
 ### Environment Variables
 
@@ -51,7 +51,7 @@ The Splunk Browser SDK **only supports monitoring the renderer processes** of an
 **Critical Configuration:** When building Electron apps that use local files (`file://` protocol), you **must** set `persistence: 'localStorage'` in the RUM initialization:
 
 ```typescript
-SplunkOtelWeb.init({
+SplunkRum.init({
 	// ... other config
 	persistence: 'localStorage', // Required for file:// protocol
 })

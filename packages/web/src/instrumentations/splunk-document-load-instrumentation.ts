@@ -236,7 +236,7 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 				const isResourceFetch = exposedSpan.name === AttributeNames.RESOURCE_FETCH
 				const fetchStart = (entries as unknown as Record<string, unknown>)[PTN.FETCH_START]
 
-				if (typeof fetchStart === 'number') {
+				if (this.otelConfig.experimental && typeof fetchStart === 'number') {
 					// Firefox can report a cached document fetch slightly before performance.timeOrigin.
 					// The initial navigation begins at 0 in the manager's relative time coordinate, so
 					// normalize only documentFetch to that boundary. Resource fetches keep their exact
