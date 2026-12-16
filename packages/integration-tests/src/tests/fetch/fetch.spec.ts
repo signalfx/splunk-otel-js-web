@@ -21,6 +21,42 @@ import { test } from '../../utils/test'
 import { timesMakeSense } from '../../utils/time-make-sense'
 
 test.describe('fetch', () => {
+	test('ends the span at Resource Timing responseEnd when response processing is delayed', async ({ recordPage }) => {
+		await recordPage.goTo('/fetch/fetch.ejs')
+
+		const { blockedUntil, body, responseEnd, url } = await recordPage.evaluate(async () => {
+			const requestUrl = new URL(`/fetch/delayed-body?cacheBust=${Date.now()}`, location.href).href
+			const response = await fetch(requestUrl)
+			const busyUntil = performance.now() + 500
+			while (performance.now() < busyUntil) {
+				// Keep the main thread busy while the final response bytes arrive.
+			}
+
+			const responseBody = await response.text()
+			const entry = performance
+				.getEntriesByName(requestUrl)
+				.find((candidate): candidate is PerformanceResourceTiming => candidate.entryType === 'resource')
+
+			return {
+				blockedUntil: performance.timeOrigin + busyUntil,
+				body: responseBody,
+				responseEnd: entry && performance.timeOrigin + entry.responseEnd,
+				url: requestUrl,
+			}
+		})
+
+		expect(body).toBe('first-last')
+		expect(responseEnd).toBeDefined()
+		expect(responseEnd).toBeLessThan(blockedUntil - 250)
+
+		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes['http.url'] === url))
+		const fetchSpan = recordPage.receivedSpans.find((span) => span.attributes['http.url'] === url)
+		expect(fetchSpan).toBeDefined()
+		const spanEnd = fetchSpan!.endTime[0] * 1000 + fetchSpan!.endTime[1] / 1_000_000
+		expect(Math.abs(spanEnd - responseEnd!)).toBeLessThan(2)
+		expect(spanEnd).toBeLessThan(blockedUntil - 250)
+	})
+
 	test('span created for fetch includes all properties', async ({ recordPage }) => {
 		await recordPage.goTo('/fetch/fetch.ejs')
 
