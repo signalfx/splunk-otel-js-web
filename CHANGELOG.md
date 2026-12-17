@@ -17,16 +17,6 @@ No mandatory code or configuration changes are required.
 `session.start` is emitted once after the first non-lifecycle span ends, using the session's original start time. It is
 omitted when no other span is recorded.
 
-### Fixes
-
-**`@splunk/otel-web`**
-
-#### End Fetch spans at Resource Timing `responseEnd` when available. [#1978](https://github.com/signalfx/splunk-otel-js-web/pull/1978)
-
-Fetch spans now use the matching Resource Timing entry's `responseEnd` timestamp when it is available, preventing delayed
-JavaScript response-body processing from extending the span beyond the end of the network transfer. The existing end
-timestamp remains the fallback when no usable entry is available.
-
 ### Automatically enabled improvements
 
 **`@splunk/otel-web`**
@@ -99,6 +89,12 @@ Allows externally managed sessions to initialize when an anonymous user ID is un
 
 Updates the bot detection rules to `isbot` 5.2.5. Splunk Synthetics traffic remains eligible for collection when bot
 filtering is enabled.
+
+#### End Fetch spans at Resource Timing `responseEnd` when available. [#1978](https://github.com/signalfx/splunk-otel-js-web/pull/1978)
+
+Fetch spans now use the matching Resource Timing entry's `responseEnd` timestamp when it is available, preventing delayed
+JavaScript response-body processing from extending the span beyond the end of the network transfer. The existing end
+timestamp remains the fallback when no usable entry is available.
 
 **`@splunk/otel-web-session-recorder`**
 
