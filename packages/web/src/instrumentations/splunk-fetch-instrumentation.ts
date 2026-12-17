@@ -27,6 +27,7 @@ import { setBrowserNavigationPageAttributes } from '../managers/navigation-metri
 import { captureTraceParent } from '../servertiming'
 import { SplunkFetchInstrumentationConfig, SplunkOtelWebConfig } from '../types'
 import { observeResourceTimingBufferFull, setResourceTimingDiagnostics } from '../utils/resource-timing'
+import { overrideSpanEndTimeWithResponseEnd } from './fetch-span-end-time'
 
 type FetchSpanData = {
 	entries: PerformanceResourceTiming[]
@@ -148,6 +149,7 @@ export class SplunkFetchInstrumentation extends FetchInstrumentation {
 			}
 
 			_superFindResourceAndAddNetworkEvents(span, spanData, endTime)
+			overrideSpanEndTimeWithResponseEnd(span, mainRequest?.responseEnd)
 		}
 
 		const _superAddHeaders = (this as unknown as ExposedSuper)._addHeaders.bind(this)

@@ -17,6 +17,16 @@ No mandatory code or configuration changes are required.
 `session.start` is emitted once after the first non-lifecycle span ends, using the session's original start time. It is
 omitted when no other span is recorded.
 
+### Fixes
+
+**`@splunk/otel-web`**
+
+#### End Fetch spans at Resource Timing `responseEnd` when available. [#1978](https://github.com/signalfx/splunk-otel-js-web/pull/1978)
+
+Fetch spans now use the matching Resource Timing entry's `responseEnd` timestamp when it is available, preventing delayed
+JavaScript response-body processing from extending the span beyond the end of the network transfer. The existing end
+timestamp remains the fallback when no usable entry is available.
+
 ### Automatically enabled improvements
 
 **`@splunk/otel-web`**
@@ -101,12 +111,12 @@ now continues to run during sustained main-thread activity, including callbacks 
 
 **`@splunk/otel-web`, `@splunk/otel-web-session-recorder`, `@splunk/rum-build-plugins`**
 
-#### Update published package dependencies. [#1907](https://github.com/signalfx/splunk-otel-js-web/pull/1907) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937) [#1961](https://github.com/signalfx/splunk-otel-js-web/pull/1961) [#1973](https://github.com/signalfx/splunk-otel-js-web/pull/1973)
+#### Update published package dependencies. [#1907](https://github.com/signalfx/splunk-otel-js-web/pull/1907) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937) [#1961](https://github.com/signalfx/splunk-otel-js-web/pull/1961) [#1973](https://github.com/signalfx/splunk-otel-js-web/pull/1973) [#1984](https://github.com/signalfx/splunk-otel-js-web/pull/1984)
 
 - The web agent and session recorder use Nano ID 6.0.2, and all three packages build with Webpack 5.113.0.
 - The session recorder uses `fflate` 0.8.3, which includes the fix for
   [CVE-2026-45820](https://github.com/advisories/GHSA-px8p-9vwx-vf98).
-- The build plugins use Axios 1.20.0, which includes fixes for
+- The build plugins use Axios 1.22.0 and FormData 4.0.7. Axios includes fixes for
   [CVE-2026-101904](https://github.com/advisories/GHSA-j8rh-479h-cp32) and
   [CVE-2026-101907](https://github.com/advisories/GHSA-r4gj-5m52-g5wh), among others. The repository lockfile also moves
   Axios's `follow-redirects` dependency to 1.16.3, which includes the fix for
@@ -115,7 +125,7 @@ now continues to run during sustained main-thread activity, including callbacks 
 **`@splunk/otel-web-dev-root`, `@splunk/otel-js-web-integration-tests`, `@examples/electron`, `@examples/installing-npm`,
 `@examples/next`, `@examples/todolist`, `@examples/webpack-rum-build-plugin`**
 
-#### Update examples, development tools, and CI workflows. [#1899](https://github.com/signalfx/splunk-otel-js-web/pull/1899) [#1902](https://github.com/signalfx/splunk-otel-js-web/pull/1902) [#1928](https://github.com/signalfx/splunk-otel-js-web/pull/1928) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937) [#1938](https://github.com/signalfx/splunk-otel-js-web/pull/1938) [#1942](https://github.com/signalfx/splunk-otel-js-web/pull/1942) [#1954](https://github.com/signalfx/splunk-otel-js-web/pull/1954) [#1956](https://github.com/signalfx/splunk-otel-js-web/pull/1956) [#1957](https://github.com/signalfx/splunk-otel-js-web/pull/1957) [#1958](https://github.com/signalfx/splunk-otel-js-web/pull/1958) [#1960](https://github.com/signalfx/splunk-otel-js-web/pull/1960) [#1961](https://github.com/signalfx/splunk-otel-js-web/pull/1961) [#1966](https://github.com/signalfx/splunk-otel-js-web/pull/1966) [#1972](https://github.com/signalfx/splunk-otel-js-web/pull/1972) [#1973](https://github.com/signalfx/splunk-otel-js-web/pull/1973) [#1976](https://github.com/signalfx/splunk-otel-js-web/pull/1976) [#1977](https://github.com/signalfx/splunk-otel-js-web/pull/1977)
+#### Update examples, development tools, and CI workflows. [#1899](https://github.com/signalfx/splunk-otel-js-web/pull/1899) [#1902](https://github.com/signalfx/splunk-otel-js-web/pull/1902) [#1928](https://github.com/signalfx/splunk-otel-js-web/pull/1928) [#1937](https://github.com/signalfx/splunk-otel-js-web/pull/1937) [#1938](https://github.com/signalfx/splunk-otel-js-web/pull/1938) [#1942](https://github.com/signalfx/splunk-otel-js-web/pull/1942) [#1954](https://github.com/signalfx/splunk-otel-js-web/pull/1954) [#1956](https://github.com/signalfx/splunk-otel-js-web/pull/1956) [#1957](https://github.com/signalfx/splunk-otel-js-web/pull/1957) [#1958](https://github.com/signalfx/splunk-otel-js-web/pull/1958) [#1960](https://github.com/signalfx/splunk-otel-js-web/pull/1960) [#1961](https://github.com/signalfx/splunk-otel-js-web/pull/1961) [#1966](https://github.com/signalfx/splunk-otel-js-web/pull/1966) [#1972](https://github.com/signalfx/splunk-otel-js-web/pull/1972) [#1973](https://github.com/signalfx/splunk-otel-js-web/pull/1973) [#1976](https://github.com/signalfx/splunk-otel-js-web/pull/1976) [#1977](https://github.com/signalfx/splunk-otel-js-web/pull/1977) [#1985](https://github.com/signalfx/splunk-otel-js-web/pull/1985) [#1986](https://github.com/signalfx/splunk-otel-js-web/pull/1986)
 
 Updates Next.js to 16.4.5 (`GHSA-cjq9-62q9-8jv4`, `GHSA-vcvr-r3jv-pc5j`, `GHSA-mfr8-8qww-v76h`), body-parser to 2.4.0
 ([CVE-2026-111181](https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828)), Electron to 42.11.16
@@ -123,7 +133,8 @@ Updates Next.js to 16.4.5 (`GHSA-cjq9-62q9-8jv4`, `GHSA-vcvr-r3jv-pc5j`, `GHSA-m
 types, Electron Forge (8.0.1) and Fuses, `@splunk/otel`, Rsbuild, Webpack, size-limit, Vitest (5.1.1), ESLint, Markdown
 linting, Fastify, Rollup (4.70.0), and transitive dependencies, including `proxy-addr` 2.0.8 for
 [CVE-2026-90711](https://github.com/jshttp/proxy-addr/security/advisories/GHSA-jqcg-44mw-7w3h).
-`nodemon@3.1.14` still resolves `minimatch@10.2.6` pending an upstream fix. The npm, Electron, and Next.js examples use
+The integration-test fixture server hardens echo responses, and the development server now uses `tsx watch` instead of
+`nodemon`. The npm, Electron, and Next.js examples use
 the named `SplunkRum` import. The PR template, CDN examples, CI artifact actions, and report naming are updated. GitHub
 release titles now use the version tag.
 
