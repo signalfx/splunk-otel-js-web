@@ -15,6 +15,8 @@
  * limitations under the License.
  *
  */
+
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
 
 import { test } from '../../utils/test'
@@ -29,6 +31,6 @@ test.describe('redacting-attributes', () => {
 		const receivedSpans = recordPage.receivedSpans
 		const clickSpans = receivedSpans.filter((span) => span.name === 'click')
 
-		expect(clickSpans.every((s) => s.attributes['http.url'] === '[redacted]'))
+		expect(clickSpans.every((s) => s.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === '[redacted]'))
 	})
 })

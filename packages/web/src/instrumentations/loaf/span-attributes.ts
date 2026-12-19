@@ -17,6 +17,7 @@
  */
 
 import { Span } from '@opentelemetry/api'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { setNumberAttribute, setRoundedNumberAttribute, setStringAttribute } from '../../utils/span-attributes'
 import { LOAF_MODULE_NAME } from './constants'
@@ -24,41 +25,42 @@ import { getLoafScriptSummaries } from './script-summary'
 import { getLoafScriptTimingOffsets } from './script-timing-offsets'
 import { type PerformanceLongAnimationFrameTiming } from './types'
 
+const getAttributeKey = (index: number, field: string) => `${RumSemConv.LOAF_SCRIPT}[${index}].${field}`
+
 export function setLoafEntryAttributes(span: Span, entry: PerformanceLongAnimationFrameTiming): void {
-	span.setAttribute('component', LOAF_MODULE_NAME)
-	setStringAttribute(span, 'loaf.name', entry.name)
-	setStringAttribute(span, 'loaf.entry_type', entry.entryType)
-	setRoundedNumberAttribute(span, 'loaf.duration', entry.duration)
-	setRoundedNumberAttribute(span, 'loaf.blocking_duration', entry.blockingDuration)
-	setRoundedNumberAttribute(span, 'loaf.paint_time', entry.paintTime)
-	setRoundedNumberAttribute(span, 'loaf.presentation_time', entry.presentationTime)
-	setRoundedNumberAttribute(span, 'loaf.render_start', entry.renderStart)
-	setRoundedNumberAttribute(span, 'loaf.style_and_layout_start', entry.styleAndLayoutStart)
-	setRoundedNumberAttribute(span, 'loaf.first_ui_event_timestamp', entry.firstUIEventTimestamp)
-	setRoundedNumberAttribute(span, 'loaf.entry_start_time', entry.startTime)
+	span.setAttribute(RumSemConv.COMPONENT, LOAF_MODULE_NAME)
+	setStringAttribute(span, RumSemConv.LOAF_NAME, entry.name)
+	setStringAttribute(span, RumSemConv.LOAF_ENTRY_TYPE, entry.entryType)
+	setRoundedNumberAttribute(span, RumSemConv.LOAF_DURATION, entry.duration)
+	setRoundedNumberAttribute(span, RumSemConv.LOAF_BLOCKING_DURATION, entry.blockingDuration)
+	setRoundedNumberAttribute(span, RumSemConv.LOAF_PAINT_TIME, entry.paintTime)
+	setRoundedNumberAttribute(span, RumSemConv.LOAF_PRESENTATION_TIME, entry.presentationTime)
+	setRoundedNumberAttribute(span, RumSemConv.LOAF_RENDER_START, entry.renderStart)
+	setRoundedNumberAttribute(span, RumSemConv.LOAF_STYLE_AND_LAYOUT_START, entry.styleAndLayoutStart)
+	setRoundedNumberAttribute(span, RumSemConv.LOAF_FIRST_UI_EVENT_TIMESTAMP, entry.firstUIEventTimestamp)
+	setRoundedNumberAttribute(span, RumSemConv.LOAF_ENTRY_START_TIME, entry.startTime)
 
 	const scripts = Array.isArray(entry.scripts) ? entry.scripts : []
-	setRoundedNumberAttribute(span, 'loaf.script_count', scripts.length)
+	setRoundedNumberAttribute(span, RumSemConv.LOAF_SCRIPT_COUNT, scripts.length)
 
 	getLoafScriptSummaries(scripts).forEach((script, index) => {
-		const prefix = `loaf.script[${index}]`
 		const offsets = getLoafScriptTimingOffsets(script, entry)
-		setNumberAttribute(span, `${prefix}.end_offset_micros`, offsets?.endOffsetMicros)
-		setNumberAttribute(span, `${prefix}.start_offset_micros`, offsets?.startOffsetMicros)
-		setRoundedNumberAttribute(span, `${prefix}.duration`, script.duration)
-		setRoundedNumberAttribute(span, `${prefix}.execution_start`, script.executionStart)
-		setStringAttribute(span, `${prefix}.invoker`, script.invoker)
-		setStringAttribute(span, `${prefix}.invoker_type`, script.invokerType)
-		setRoundedNumberAttribute(span, `${prefix}.pause_duration`, script.pauseDuration)
-		setRoundedNumberAttribute(span, `${prefix}.source_char_position`, script.sourceCharPosition)
-		setStringAttribute(span, `${prefix}.source_url`, script.sourceURL)
-		setStringAttribute(span, `${prefix}.source_function_name`, script.sourceFunctionName)
+		setNumberAttribute(span, getAttributeKey(index, 'end_offset_micros'), offsets?.endOffsetMicros)
+		setNumberAttribute(span, getAttributeKey(index, 'start_offset_micros'), offsets?.startOffsetMicros)
+		setRoundedNumberAttribute(span, getAttributeKey(index, 'duration'), script.duration)
+		setRoundedNumberAttribute(span, getAttributeKey(index, 'execution_start'), script.executionStart)
+		setStringAttribute(span, getAttributeKey(index, 'invoker'), script.invoker)
+		setStringAttribute(span, getAttributeKey(index, 'invoker_type'), script.invokerType)
+		setRoundedNumberAttribute(span, getAttributeKey(index, 'pause_duration'), script.pauseDuration)
+		setRoundedNumberAttribute(span, getAttributeKey(index, 'source_char_position'), script.sourceCharPosition)
+		setStringAttribute(span, getAttributeKey(index, 'source_url'), script.sourceURL)
+		setStringAttribute(span, getAttributeKey(index, 'source_function_name'), script.sourceFunctionName)
 		setRoundedNumberAttribute(
 			span,
-			`${prefix}.forced_style_and_layout_duration`,
+			getAttributeKey(index, 'forced_style_and_layout_duration'),
 			script.forcedStyleAndLayoutDuration,
 		)
-		setRoundedNumberAttribute(span, `${prefix}.start_time`, script.startTime)
-		setStringAttribute(span, `${prefix}.window_attribution`, script.windowAttribution)
+		setRoundedNumberAttribute(span, getAttributeKey(index, 'start_time'), script.startTime)
+		setStringAttribute(span, getAttributeKey(index, 'window_attribution'), script.windowAttribution)
 	})
 }

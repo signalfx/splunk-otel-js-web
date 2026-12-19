@@ -15,7 +15,9 @@
  * limitations under the License.
  *
  */
+
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -36,20 +38,20 @@ test.describe('long task', () => {
 		expect(longTaskSpans.length).toBeGreaterThanOrEqual(1)
 
 		for (const span of longTaskSpans) {
-			expect(span).toHaveSpanAttribute('component', 'splunk-longtask')
-			expect(span).toHaveSpanAttribute('longtask.entry_type', 'longtask')
-			expect(span).toHaveSpanAttribute('longtask.attribution.name', 'unknown')
-			expect(span).toHaveSpanAttribute('longtask.attribution.entry_type', 'taskattribution')
-			expect(span).toHaveSpanAttribute('longtask.attribution.start_time', 0)
-			expect(span).toHaveSpanAttribute('longtask.attribution.duration', 0)
-			expect(span).toHaveSpanAttribute('longtask.attribution.container_type', 'window')
-			expect(span).toHaveSpanAttribute('longtask.attribution.container_src', '')
-			expect(span).toHaveSpanAttribute('longtask.attribution.container_id', '')
-			expect(span).toHaveSpanAttribute('longtask.attribution.container_name', '')
+			expect(span).toHaveSpanAttribute(RumSemConv.COMPONENT, 'splunk-longtask')
+			expect(span).toHaveSpanAttribute(RumSemConv.LONGTASK_ENTRY_TYPE, 'longtask')
+			expect(span).toHaveSpanAttribute(RumSemConv.LONGTASK_ATTRIBUTION_NAME, 'unknown')
+			expect(span).toHaveSpanAttribute(RumSemConv.LONGTASK_ATTRIBUTION_ENTRY_TYPE, 'taskattribution')
+			expect(span).toHaveSpanAttribute(RumSemConv.LONGTASK_ATTRIBUTION_START_TIME, 0)
+			expect(span).toHaveSpanAttribute(RumSemConv.LONGTASK_ATTRIBUTION_DURATION, 0)
+			expect(span).toHaveSpanAttribute(RumSemConv.LONGTASK_ATTRIBUTION_CONTAINER_TYPE, 'window')
+			expect(span).toHaveSpanAttribute(RumSemConv.LONGTASK_ATTRIBUTION_CONTAINER_SRC, '')
+			expect(span).toHaveSpanAttribute(RumSemConv.LONGTASK_ATTRIBUTION_CONTAINER_ID, '')
+			expect(span).toHaveSpanAttribute(RumSemConv.LONGTASK_ATTRIBUTION_CONTAINER_NAME, '')
 
-			expect(['self', 'unknown'].includes(String(span.attributes['longtask.name']))).toBeTruthy()
+			expect(['self', 'unknown'].includes(String(span.attributes[RumSemConv.LONGTASK_NAME]))).toBeTruthy()
 
-			const longTaskSpanDuration = Number.parseFloat(String(span.attributes['longtask.duration']))
+			const longTaskSpanDuration = Number.parseFloat(String(span.attributes[RumSemConv.LONGTASK_DURATION]))
 			// Long Tasks API spec defines 50ms as the minimum threshold, so exactly 50 is valid
 			expect(
 				longTaskSpanDuration,
@@ -77,7 +79,9 @@ test.describe('long task', () => {
 
 		// Browser initialization may produce additional longtasks beyond the one explicitly generated in buffered.ejs
 		expect(longTaskSpans.length).toBeGreaterThanOrEqual(1)
-		const longTaskSpanDuration = Number.parseFloat(String(longTaskSpans[0].attributes['longtask.duration']))
+		const longTaskSpanDuration = Number.parseFloat(
+			String(longTaskSpans[0].attributes[RumSemConv.LONGTASK_DURATION]),
+		)
 		expect(longTaskSpans[0]).toHaveSpanDuration(longTaskSpanDuration * 1000)
 	})
 

@@ -17,6 +17,7 @@
  */
 
 import { PerformanceEntries } from '@opentelemetry/sdk-trace-web'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { describe, expect, it } from 'vitest'
 
 import { captureTraceParent, captureTraceParentFromPerformanceEntries } from '../src/servertiming'
@@ -31,8 +32,8 @@ describe('server timing', () => {
 
 		captureTraceParent('traceparent;desc="00-000000000000000078499d3266d75d5f-7e1c10b3c482edbe-01"', span)
 
-		expect(span).toHaveSpanAttribute('link.traceId', '000000000000000078499d3266d75d5f')
-		expect(span).toHaveSpanAttribute('link.spanId', '7e1c10b3c482edbe')
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_TRACE_ID, '000000000000000078499d3266d75d5f')
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_SPAN_ID, '7e1c10b3c482edbe')
 	})
 
 	it('captureTraceParent() - should handle random and sampled trace flags', () => {
@@ -40,8 +41,8 @@ describe('server timing', () => {
 
 		captureTraceParent(`traceparent;desc="00-${TRACE_ID}-${SPAN_ID}-03"`, span)
 
-		expect(span).toHaveSpanAttribute('link.traceId', TRACE_ID)
-		expect(span).toHaveSpanAttribute('link.spanId', SPAN_ID)
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_TRACE_ID, TRACE_ID)
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_SPAN_ID, SPAN_ID)
 	})
 
 	it('captureTraceParent() - should deal with multiple values', () => {
@@ -51,8 +52,8 @@ describe('server timing', () => {
 			'other;dur=1234, traceparent;desc="00-000000000000000078499d3266d75d5f-7e1c10b3c482edbe-01",misc;desc="stuff"',
 			span,
 		)
-		expect(span).toHaveSpanAttribute('link.traceId', '000000000000000078499d3266d75d5f')
-		expect(span).toHaveSpanAttribute('link.spanId', '7e1c10b3c482edbe')
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_TRACE_ID, '000000000000000078499d3266d75d5f')
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_SPAN_ID, '7e1c10b3c482edbe')
 	})
 
 	it('captureTraceParent() - should ignore an invalid traceparent', () => {
@@ -60,16 +61,16 @@ describe('server timing', () => {
 
 		captureTraceParent(`traceparent;desc="00-${TRACE_ID}-${SPAN_ID}-0g"`, span)
 
-		expect(span).toNotHaveSpanAttribute('link.traceId')
-		expect(span).toNotHaveSpanAttribute('link.spanId')
+		expect(span).toNotHaveSpanAttribute(RumSemConv.LINK_TRACE_ID)
+		expect(span).toNotHaveSpanAttribute(RumSemConv.LINK_SPAN_ID)
 	})
 
 	it('should deal with single quotes', () => {
 		const span = createSpan('test')
 
 		captureTraceParent("traceparent;desc='00-000000000000000078499d3266d75d5f-7e1c10b3c482edbe-01'", span)
-		expect(span).toHaveSpanAttribute('link.traceId', '000000000000000078499d3266d75d5f')
-		expect(span).toHaveSpanAttribute('link.spanId', '7e1c10b3c482edbe')
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_TRACE_ID, '000000000000000078499d3266d75d5f')
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_SPAN_ID, '7e1c10b3c482edbe')
 	})
 
 	it('captureTraceParentFromPerformanceEntries() - should handle absence of serverTiming', () => {
@@ -77,7 +78,7 @@ describe('server timing', () => {
 		const span = createSpan('test')
 
 		captureTraceParentFromPerformanceEntries(entries, span)
-		expect(span).toNotHaveSpanAttribute('link.traceId')
+		expect(span).toNotHaveSpanAttribute(RumSemConv.LINK_TRACE_ID)
 	})
 
 	it('should deal with multiple entries', () => {
@@ -90,8 +91,8 @@ describe('server timing', () => {
 		const span = createSpan('test')
 
 		captureTraceParentFromPerformanceEntries(entries as PerformanceEntries, span)
-		expect(span).toHaveSpanAttribute('link.traceId', '000000000000000078499d3266d75d5f')
-		expect(span).toHaveSpanAttribute('link.spanId', '7e1c10b3c482edbe')
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_TRACE_ID, '000000000000000078499d3266d75d5f')
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_SPAN_ID, '7e1c10b3c482edbe')
 	})
 
 	it('captureTraceParentFromPerformanceEntries() - should handle random and sampled trace flags', () => {
@@ -102,7 +103,7 @@ describe('server timing', () => {
 
 		captureTraceParentFromPerformanceEntries(entries as PerformanceEntries, span)
 
-		expect(span).toHaveSpanAttribute('link.traceId', TRACE_ID)
-		expect(span).toHaveSpanAttribute('link.spanId', SPAN_ID)
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_TRACE_ID, TRACE_ID)
+		expect(span).toHaveSpanAttribute(RumSemConv.LINK_SPAN_ID, SPAN_ID)
 	})
 })

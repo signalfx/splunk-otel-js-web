@@ -17,6 +17,7 @@
  */
 
 import { context, ROOT_CONTEXT, type Span, SpanStatusCode } from '@opentelemetry/api'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { SplunkOtelWebConfig } from '../types'
@@ -110,7 +111,7 @@ describe('post document load resource instrumentation', () => {
 
 		expect(startSpan).toHaveBeenCalledOnce()
 		expect(startSpan).toHaveBeenCalledWith('resourceFetch', expect.objectContaining({ startTime: 10 }), undefined)
-		expect(setAttribute).toHaveBeenCalledWith('http.url', 'https://example.test/icon.svg')
+		expect(setAttribute).toHaveBeenCalledWith(OtelIncubatingSemConv.ATTR_HTTP_URL, 'https://example.test/icon.svg')
 	})
 
 	it('does not create resource spans for additional initiator types by default', () => {
@@ -137,7 +138,7 @@ describe('post document load resource instrumentation', () => {
 		])
 		vi.runAllTimers()
 
-		expect(setAttribute).toHaveBeenCalledWith('http.status_code', 404)
+		expect(setAttribute).toHaveBeenCalledWith(OtelIncubatingSemConv.ATTR_HTTP_STATUS_CODE, 404)
 		expect(setStatus).toHaveBeenCalledWith({ code: SpanStatusCode.ERROR })
 	})
 
@@ -208,8 +209,14 @@ describe('post document load resource instrumentation', () => {
 
 		expect(startSpan).toHaveBeenCalledOnce()
 		expect(startSpan).toHaveBeenCalledWith('resourceFetch', expect.objectContaining({ startTime: 10 }), undefined)
-		expect(setAttribute).toHaveBeenCalledWith('http.url', 'https://example.test/font.woff2')
-		expect(setAttribute).not.toHaveBeenCalledWith('http.url', 'https://example.test/icon.svg')
+		expect(setAttribute).toHaveBeenCalledWith(
+			OtelIncubatingSemConv.ATTR_HTTP_URL,
+			'https://example.test/font.woff2',
+		)
+		expect(setAttribute).not.toHaveBeenCalledWith(
+			OtelIncubatingSemConv.ATTR_HTTP_URL,
+			'https://example.test/icon.svg',
+		)
 	})
 })
 

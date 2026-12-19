@@ -22,6 +22,7 @@ import { isTracingSuppressed, suppressTracing } from '@opentelemetry/core'
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request'
 import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
 import { getResource, parseUrl } from '@opentelemetry/sdk-trace-web'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
 import { setBrowserNavigationPageAttributes } from '../managers/navigation-metrics-manager/navigation-relevance'
@@ -84,8 +85,8 @@ export class SplunkXhrInstrumentation extends XMLHttpRequestInstrumentation {
 				// Record parent span reference so the relationship is not lost
 				if (span && parentContext?.traceId) {
 					span.setAttributes({
-						'link.interaction.spanId': parentContext.spanId,
-						'link.interaction.traceId': parentContext.traceId,
+						[RumSemConv.LINK_INTERACTION_SPAN_ID]: parentContext.spanId,
+						[RumSemConv.LINK_INTERACTION_TRACE_ID]: parentContext.traceId,
 					})
 				}
 			} else {
@@ -111,7 +112,7 @@ export class SplunkXhrInstrumentation extends XMLHttpRequestInstrumentation {
 				// before this override has a chance to set the component attribute. SpanEmitterProcessor.onStart
 				// relies on component being present to route the event, so 'xml-http-request:start' would never fire.
 				// Work around this by setting component first and then emitting the start event manually.
-				span.setAttribute('component', this.moduleName)
+				span.setAttribute(RumSemConv.COMPONENT, this.moduleName)
 				setBrowserNavigationPageAttributes(span, this.navigationMetricsManager, startTime)
 				xhr.addEventListener(
 					'loadend',

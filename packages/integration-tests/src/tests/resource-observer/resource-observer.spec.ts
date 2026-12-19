@@ -15,7 +15,10 @@
  * limitations under the License.
  *
  */
+
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -26,47 +29,47 @@ test.describe('resource observer', () => {
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'guard-span').length === 1)
 		const agentSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-otel-web.js'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('splunk-otel-web.js'),
 		)
 		const audioSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('image.png?media=audio'),
+				span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource' &&
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('image.png?media=audio'),
 		)
 		const imageSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('image.png?noCache=true'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('image.png?noCache=true'),
 		)
 		const imageBlackSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.svg?delay=100'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('splunk-black.svg?delay=100'),
 		)
 		const scriptSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('test.js'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('test.js'),
 		)
 		const videoSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('image.png?media=video'),
+				span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource' &&
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('image.png?media=video'),
 		)
 		const cssSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('css-font-img.css?postload=true'),
+				span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource' &&
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('css-font-img.css?postload=true'),
 		)
 		const fontSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk.woff'),
+				span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource' &&
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('splunk.woff'),
 		)
 
 		expect(agentSpans).toHaveLength(1)
@@ -77,27 +80,30 @@ test.describe('resource observer', () => {
 		expect(imageBlackSpans).toHaveLength(1)
 		expect(imageBlackSpans[0].events.length).toBe(8)
 		expect(imageBlackSpans[0]).toHaveSpanAttribute(
-			'http.url',
+			OtelIncubatingSemConv.ATTR_HTTP_URL,
 			'http://localhost:3000/resource-observer/assets/splunk-black.svg?delay=100',
 		)
-		expect(imageBlackSpans[0]).toHaveSpanAttribute('http.cache.hit', false)
+		expect(imageBlackSpans[0]).toHaveSpanAttribute(RumSemConv.HTTP_CACHE_HIT, false)
 
 		expect(scriptSpans).toHaveLength(1)
 		expect(scriptSpans[0].events.length).toBe(8)
-		expect(scriptSpans[0]).toHaveSpanAttribute('http.url', 'http://localhost:3000/resource-observer/assets/test.js')
-		expect(scriptSpans[0]).toHaveSpanAttribute('http.cache.hit', false)
+		expect(scriptSpans[0]).toHaveSpanAttribute(
+			OtelIncubatingSemConv.ATTR_HTTP_URL,
+			'http://localhost:3000/resource-observer/assets/test.js',
+		)
+		expect(scriptSpans[0]).toHaveSpanAttribute(RumSemConv.HTTP_CACHE_HIT, false)
 
 		expect(cssSpans).toHaveLength(1)
-		expect(cssSpans[0]).toHaveSpanAttribute('component', 'splunk-post-doc-load-resource')
+		expect(cssSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'splunk-post-doc-load-resource')
 		expect(cssSpans[0]).toHaveSpanAttribute(
-			'http.url',
+			OtelIncubatingSemConv.ATTR_HTTP_URL,
 			'http://localhost:3000/resource-observer/assets/css-font-img.css?postload=true',
 		)
 
 		expect(fontSpans).toHaveLength(1)
-		expect(fontSpans[0]).toHaveSpanAttribute('component', 'splunk-post-doc-load-resource')
+		expect(fontSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'splunk-post-doc-load-resource')
 		expect(fontSpans[0]).toHaveSpanAttribute(
-			'http.url',
+			OtelIncubatingSemConv.ATTR_HTTP_URL,
 			'http://localhost:3000/resource-observer/assets/splunk.woff',
 		)
 	})
@@ -126,17 +132,21 @@ test.describe('resource observer', () => {
 				spans.some((span) => span.name === 'routeChange') &&
 				spans.some(
 					(span) =>
-						span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-						typeof span.attributes['http.url'] === 'string' &&
-						String(span.attributes['http.url']).endsWith('splunk-black.svg?afterRouteChange=true'),
+						span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource' &&
+						typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+						String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith(
+							'splunk-black.svg?afterRouteChange=true',
+						),
 				),
 		)
 
 		const routeResourceSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.svg?afterRouteChange=true'),
+				span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource' &&
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith(
+					'splunk-black.svg?afterRouteChange=true',
+				),
 		)
 
 		expect(routeResourceSpans).toHaveLength(1)
@@ -150,13 +160,13 @@ test.describe('resource observer', () => {
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'guard-span').length === 1)
 		const imageBlackSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.svg'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('splunk-black.svg'),
 		)
 		const scriptSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('test.js'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('test.js'),
 		)
 
 		expect(imageBlackSpans).toHaveLength(0)
@@ -169,14 +179,14 @@ test.describe('resource observer', () => {
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'guard-span').length === 1)
 		const imageBlackSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.svg'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('splunk-black.svg'),
 		)
 
 		expect(imageBlackSpans).toHaveLength(1)
-		expect(imageBlackSpans[0]).toHaveSpanAttribute('component', 'document-load')
+		expect(imageBlackSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'document-load')
 		if (browserName !== 'webkit') {
-			expect(imageBlackSpans[0]).toHaveSpanAttribute('http.cache.hit', false)
+			expect(imageBlackSpans[0]).toHaveSpanAttribute(RumSemConv.HTTP_CACHE_HIT, false)
 		}
 	})
 
@@ -191,13 +201,13 @@ test.describe('resource observer', () => {
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'guard-span').length === 1)
 		const imageSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('image.png?noCache=true'),
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('image.png?noCache=true'),
 		)
 
 		expect(imageSpans).toHaveLength(2)
-		expect(imageSpans[0]).toHaveSpanAttribute('component', 'document-load')
-		expect(imageSpans[1]).toHaveSpanAttribute('component', 'splunk-post-doc-load-resource')
+		expect(imageSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'document-load')
+		expect(imageSpans[1]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'splunk-post-doc-load-resource')
 		expect(imageSpans[0].traceId).not.toBe(imageSpans[1].traceId)
 	})
 
@@ -208,16 +218,16 @@ test.describe('resource observer', () => {
 
 		const imageRootSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.png') &&
-				span.attributes['component'] === 'splunk-post-doc-load-resource',
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('splunk-black.png') &&
+				span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource',
 		)
 		const imageParentSpans = recordPage.receivedSpans.filter((span) => span.name === 'image-parent')
 		const imageChildSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.svg') &&
-				span.attributes['component'] === 'splunk-post-doc-load-resource',
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('splunk-black.svg') &&
+				span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource',
 		)
 
 		expect(imageRootSpans).toHaveLength(1)
@@ -233,16 +243,16 @@ test.describe('resource observer', () => {
 
 		const scriptRootSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('test.js') &&
-				span.attributes['component'] === 'splunk-post-doc-load-resource',
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('test.js') &&
+				span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource',
 		)
 		const scriptParentSpans = recordPage.receivedSpans.filter((span) => span.name === 'script-parent')
 		const scriptChildSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('test-alt.js') &&
-				span.attributes['component'] === 'splunk-post-doc-load-resource',
+				typeof span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL] === 'string' &&
+				String(span.attributes[OtelIncubatingSemConv.ATTR_HTTP_URL]).endsWith('test-alt.js') &&
+				span.attributes[RumSemConv.COMPONENT] === 'splunk-post-doc-load-resource',
 		)
 
 		expect(scriptRootSpans).toHaveLength(1)

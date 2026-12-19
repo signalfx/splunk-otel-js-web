@@ -21,13 +21,17 @@ import { Span } from '@opentelemetry/api'
 import { setNumberAttribute } from '../../utils/span-attributes'
 import { LayoutShiftRect } from './types'
 
-export function setRectAttributes(span: Span, prefix: string, rect: LayoutShiftRect | undefined): void {
+export function setRectAttributes(
+	span: Span,
+	keys: { height: string; width: string; x: string; y: string },
+	rect: LayoutShiftRect | undefined,
+): void {
 	if (!rect) {
 		return
 	}
 
-	setNumberAttribute(span, `${prefix}.x`, rect.x)
-	setNumberAttribute(span, `${prefix}.y`, rect.y)
-	setNumberAttribute(span, `${prefix}.width`, rect.width)
-	setNumberAttribute(span, `${prefix}.height`, rect.height)
+	setNumberAttribute(span, keys.x, rect.x)
+	setNumberAttribute(span, keys.y, rect.y)
+	setNumberAttribute(span, keys.width, rect.width)
+	setNumberAttribute(span, keys.height, rect.height)
 }

@@ -15,7 +15,10 @@
  * limitations under the License.
  *
  */
+
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { ExportedTestSpan } from '@test-utils/test-span.js'
 
 import { RecordPage } from '../../pages/record-page'
@@ -23,18 +26,18 @@ import { test } from '../../utils/test'
 
 const errorClickFilter = (span: ExportedTestSpan) =>
 	span.name === 'frustration' &&
-	span.attributes['frustration_type'] === 'error' &&
-	span.attributes['interaction_type'] === 'click'
+	span.attributes[RumSemConv.FRUSTRATION_TYPE] === 'error' &&
+	span.attributes[RumSemConv.INTERACTION_TYPE] === 'click'
 
 const deadClickFilter = (span: ExportedTestSpan) =>
 	span.name === 'frustration' &&
-	span.attributes['frustration_type'] === 'dead' &&
-	span.attributes['interaction_type'] === 'click'
+	span.attributes[RumSemConv.FRUSTRATION_TYPE] === 'dead' &&
+	span.attributes[RumSemConv.INTERACTION_TYPE] === 'click'
 
 const thrashedCursorFilter = (span: ExportedTestSpan) =>
 	span.name === 'frustration' &&
-	span.attributes['frustration_type'] === 'thrash' &&
-	span.attributes['interaction_type'] === 'cursor'
+	span.attributes[RumSemConv.FRUSTRATION_TYPE] === 'thrash' &&
+	span.attributes[RumSemConv.INTERACTION_TYPE] === 'cursor'
 
 test.describe('Frustration signals', () => {
 	test.describe('Rage clicks', () => {
@@ -48,8 +51,8 @@ test.describe('Frustration signals', () => {
 				recordPage.receivedSpans.filter(
 					(span) =>
 						span.name === 'frustration' &&
-						span.attributes['frustration_type'] === 'rage' &&
-						span.attributes['interaction_type'] === 'click',
+						span.attributes[RumSemConv.FRUSTRATION_TYPE] === 'rage' &&
+						span.attributes[RumSemConv.INTERACTION_TYPE] === 'click',
 				),
 			).toHaveLength(0)
 			expect(recordPage.receivedSpans.filter(({ name }) => name === 'click')).toHaveLength(8)
@@ -64,16 +67,16 @@ test.describe('Frustration signals', () => {
 					spans.filter(
 						(span) =>
 							span.name === 'frustration' &&
-							span.attributes['frustration_type'] === 'rage' &&
-							span.attributes['interaction_type'] === 'click',
+							span.attributes[RumSemConv.FRUSTRATION_TYPE] === 'rage' &&
+							span.attributes[RumSemConv.INTERACTION_TYPE] === 'click',
 					).length === 2 && spans.filter((span) => span.name === 'click').length === 8,
 			)
 
 			const rageClickSpans = recordPage.receivedSpans.filter(
 				(span) =>
 					span.name === 'frustration' &&
-					span.attributes['frustration_type'] === 'rage' &&
-					span.attributes['interaction_type'] === 'click',
+					span.attributes[RumSemConv.FRUSTRATION_TYPE] === 'rage' &&
+					span.attributes[RumSemConv.INTERACTION_TYPE] === 'click',
 			)
 
 			expect(rageClickSpans).toHaveLength(2) // h1 and #no-rage
@@ -90,9 +93,9 @@ test.describe('Frustration signals', () => {
 				spans.some(
 					(span) =>
 						span.name === 'frustration' &&
-						span.attributes['frustration_type'] === 'rage' &&
-						span.attributes['interaction_type'] === 'click' &&
-						span.attributes['target_xpath'] === '//html/body/h1',
+						span.attributes[RumSemConv.FRUSTRATION_TYPE] === 'rage' &&
+						span.attributes[RumSemConv.INTERACTION_TYPE] === 'click' &&
+						span.attributes[RumSemConv.TARGET_XPATH] === '//html/body/h1',
 				),
 			)
 			await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'click').length === 8)
@@ -100,8 +103,8 @@ test.describe('Frustration signals', () => {
 			const rageClickSpans = recordPage.receivedSpans.filter(
 				(span) =>
 					span.name === 'frustration' &&
-					span.attributes['frustration_type'] === 'rage' &&
-					span.attributes['interaction_type'] === 'click',
+					span.attributes[RumSemConv.FRUSTRATION_TYPE] === 'rage' &&
+					span.attributes[RumSemConv.INTERACTION_TYPE] === 'click',
 			)
 
 			expect(rageClickSpans).toHaveLength(1) // just h1
@@ -132,12 +135,15 @@ test.describe('Frustration signals', () => {
 
 			expect(errorClickSpans).toHaveLength(1)
 			expect(errorClickSpans[0]).toHaveSpanDurationGreaterThanOrEqual(0)
-			expect(errorClickSpans[0]).toHaveSpanAttribute('component', 'user-interaction')
-			expect(errorClickSpans[0]).toHaveSpanAttribute('error.message', 'async error from click')
-			expect(errorClickSpans[0]).toHaveSpanAttribute('error.object', 'ReferenceError')
-			expect(errorClickSpans[0]).toHaveSpanAttribute('error.source', 'onerror')
-			expect(errorClickSpans[0]).toHaveSpanAttribute('target_xpath')
-			expect(errorClickSpans[0]).toHaveSpanAttribute('error.span_id')
+			expect(errorClickSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+			expect(errorClickSpans[0]).toHaveSpanAttribute(
+				OtelIncubatingSemConv.ATTR_ERROR_MESSAGE,
+				'async error from click',
+			)
+			expect(errorClickSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR_OBJECT, 'ReferenceError')
+			expect(errorClickSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR_SOURCE, 'onerror')
+			expect(errorClickSpans[0]).toHaveSpanAttribute(RumSemConv.TARGET_XPATH)
+			expect(errorClickSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR_SPAN_ID)
 			expect(errorClickSpans[0]).toNotHaveSpanAttribute('error.trace_id')
 		})
 
@@ -160,8 +166,11 @@ test.describe('Frustration signals', () => {
 			const errorClickSpans = recordPage.receivedSpans.filter(errorClickFilter)
 
 			expect(errorClickSpans).toHaveLength(1)
-			expect(errorClickSpans[0]).toHaveSpanAttribute('error.message', 'console error from click')
-			expect(errorClickSpans[0]).toHaveSpanAttribute('error.source', 'console.error')
+			expect(errorClickSpans[0]).toHaveSpanAttribute(
+				OtelIncubatingSemConv.ATTR_ERROR_MESSAGE,
+				'console error from click',
+			)
+			expect(errorClickSpans[0]).toHaveSpanAttribute(RumSemConv.ERROR_SOURCE, 'console.error')
 		})
 	})
 
@@ -186,9 +195,9 @@ test.describe('Frustration signals', () => {
 
 			expect(deadClickSpans).toHaveLength(1)
 			expect(deadClickSpans[0]).toHaveSpanDurationGreaterThanOrEqual(0)
-			expect(deadClickSpans[0]).toHaveSpanAttribute('component', 'user-interaction')
-			expect(deadClickSpans[0]).toHaveSpanAttribute('target_xpath')
-			expect(deadClickSpans[0]).toHaveSpanAttribute('click.span_id')
+			expect(deadClickSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+			expect(deadClickSpans[0]).toHaveSpanAttribute(RumSemConv.TARGET_XPATH)
+			expect(deadClickSpans[0]).toHaveSpanAttribute(RumSemConv.CLICK_SPAN_ID)
 		})
 
 		test('Dead click detects click on link with no response', async ({ recordPage }) => {
@@ -201,7 +210,7 @@ test.describe('Frustration signals', () => {
 			const deadClickSpans = recordPage.receivedSpans.filter(deadClickFilter)
 
 			expect(deadClickSpans).toHaveLength(1)
-			expect(deadClickSpans[0]).toHaveSpanAttribute('target_xpath')
+			expect(deadClickSpans[0]).toHaveSpanAttribute(RumSemConv.TARGET_XPATH)
 		})
 
 		test('Dead click does not trigger when DOM mutation occurs', async ({ recordPage }) => {
@@ -241,7 +250,7 @@ test.describe('Frustration signals', () => {
 			const deadClickSpans = recordPage.receivedSpans.filter(deadClickFilter)
 
 			expect(deadClickSpans).toHaveLength(1)
-			expect(deadClickSpans[0]).toHaveSpanAttribute('target_xpath')
+			expect(deadClickSpans[0]).toHaveSpanAttribute(RumSemConv.TARGET_XPATH)
 		})
 
 		test('Dead click detects click on element with role=button', async ({ recordPage }) => {
@@ -254,7 +263,7 @@ test.describe('Frustration signals', () => {
 			const deadClickSpans = recordPage.receivedSpans.filter(deadClickFilter)
 
 			expect(deadClickSpans).toHaveLength(1)
-			expect(deadClickSpans[0]).toHaveSpanAttribute('target_xpath')
+			expect(deadClickSpans[0]).toHaveSpanAttribute(RumSemConv.TARGET_XPATH)
 		})
 
 		test('Dead click does not trigger for anchor with href', async ({ recordPage }) => {
@@ -278,8 +287,8 @@ test.describe('Frustration signals', () => {
 
 			expect(thrashSpans.length).toBeGreaterThanOrEqual(1)
 			expect(thrashSpans[0]).toHaveSpanDurationGreaterThan(0)
-			expect(thrashSpans[0]).toHaveSpanAttribute('component', 'user-interaction')
-			expect(thrashSpans[0]).toHaveSpanAttribute('thrashing_score')
+			expect(thrashSpans[0]).toHaveSpanAttribute(RumSemConv.COMPONENT, 'user-interaction')
+			expect(thrashSpans[0]).toHaveSpanAttribute(RumSemConv.THRASHING_SCORE)
 		})
 
 		test('does not emit spans when explicitly disabled', async ({ recordPage }) => {

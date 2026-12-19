@@ -20,6 +20,8 @@ import { context, Span, SpanKind, trace } from '@opentelemetry/api'
 import { isUrlIgnored } from '@opentelemetry/core'
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
 // FIXME convert into otel-js-contrib Plugin and upstream
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import * as shimmer from 'shimmer'
 
 import { SessionManager } from '../managers'
@@ -65,14 +67,15 @@ export class SplunkWebSocketInstrumentation extends InstrumentationBase<SplunkWe
 						kind: SpanKind.CLIENT,
 					})
 					if (url) {
-						connectSpan.setAttribute('http.url', stringUrl)
+						// Keep the legacy http.url key for compatibility with existing RUM consumers.
+						connectSpan.setAttribute(OtelIncubatingSemConv.ATTR_HTTP_URL, stringUrl)
 					}
 
 					if (protocols) {
 						if (typeof protocols === 'string') {
-							connectSpan.setAttribute('protocols', protocols)
+							connectSpan.setAttribute(RumSemConv.PROTOCOLS, protocols)
 						} else {
-							connectSpan.setAttribute('protocols', JSON.stringify(protocols))
+							connectSpan.setAttribute(RumSemConv.PROTOCOLS, JSON.stringify(protocols))
 						}
 					}
 
@@ -137,9 +140,9 @@ export class SplunkWebSocketInstrumentation extends InstrumentationBase<SplunkWe
 	}
 
 	private endSpanExceptionally(span: Span, err: Error) {
-		span.setAttribute('error', true)
-		span.setAttribute('error.message', err.message)
-		span.setAttribute('error.object', err.name || err.constructor?.name || 'Error')
+		span.setAttribute(RumSemConv.ERROR, true)
+		span.setAttribute(OtelIncubatingSemConv.ATTR_ERROR_MESSAGE, err.message)
+		span.setAttribute(RumSemConv.ERROR_OBJECT, err.name || err.constructor?.name || 'Error')
 		//TODO Should we do span.setStatus( someErrorCode ) ? Currently all failed spans are CanonicalCode.OK
 		span.end()
 	}
@@ -178,7 +181,7 @@ export class SplunkWebSocketInstrumentation extends InstrumentationBase<SplunkWe
 					if (hasSizeLikeProperty(sizeObject)) {
 						const size = getSize(sizeObject)
 						if (size !== undefined) {
-							span.setAttribute('http.response_content_length', size)
+							span.setAttribute(OtelIncubatingSemConv.ATTR_HTTP_RESPONSE_CONTENT_LENGTH, size)
 						}
 					}
 				}
@@ -224,7 +227,7 @@ export class SplunkWebSocketInstrumentation extends InstrumentationBase<SplunkWe
 			if (args.length > 0 && hasSizeLikeProperty(args[0])) {
 				const sendSize = getSize(args[0])
 				if (sendSize) {
-					span.setAttribute('http.request_content_length', sendSize)
+					span.setAttribute(OtelIncubatingSemConv.ATTR_HTTP_REQUEST_CONTENT_LENGTH, sendSize)
 				}
 			}
 
@@ -271,9 +274,10 @@ export class SplunkWebSocketInstrumentation extends InstrumentationBase<SplunkWe
 
 	private startSpan(ws: WebSocket, name: string, spanKind: SpanKind) {
 		const span = this.tracer.startSpan(name, { kind: spanKind })
-		span.setAttribute('component', 'websocket')
-		span.setAttribute('protocol', ws.protocol)
-		span.setAttribute('http.url', ws.url)
+		span.setAttribute(RumSemConv.COMPONENT, 'websocket')
+		span.setAttribute(RumSemConv.PROTOCOL, ws.protocol)
+		// Keep the legacy http.url key for compatibility with existing RUM consumers.
+		span.setAttribute(OtelIncubatingSemConv.ATTR_HTTP_URL, ws.url)
 		// FIXME anything else?
 		return span
 	}
