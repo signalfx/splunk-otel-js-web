@@ -331,7 +331,9 @@ const config = [
 	{
 		ignores: [
 			'**/dist/',
+			'packages/rum-semantic-conventions/src/',
 			'**/node_modules/',
+			'.vitest/',
 			'.git/',
 			'.github/',
 			'.idea',
