@@ -1,0 +1,10 @@
+templates:
+  - template: typescript.j2
+    filter: 'semconv_grouped_attributes({v2: true, exclude_deprecated: false})'
+    application_mode: single
+    file_name: src/attribute-keys.ts
+
+  - template: typescript.d.ts.j2
+    filter: 'semconv_grouped_attributes({v2: true, exclude_deprecated: false})'
+    application_mode: single
+    file_name: src/attribute-keys.d.ts

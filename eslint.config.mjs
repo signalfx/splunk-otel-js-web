@@ -331,6 +331,7 @@ const config = [
 	{
 		ignores: [
 			'**/dist/',
+			'packages/otel-client-side-semantic-conventions/src/',
 			'packages/rum-semantic-conventions/src/',
 			'**/node_modules/',
 			'.vitest/',
