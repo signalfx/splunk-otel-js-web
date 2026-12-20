@@ -19,6 +19,7 @@
 import { diag } from '@opentelemetry/api'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import {
 	NATIVE_BEACON_SENDER,
@@ -48,7 +49,7 @@ export class SplunkOTLPTraceExporter extends OTLPTraceExporter {
 		}
 
 		const itemsLength = items.length
-		items = items.filter((span) => Boolean(span.attributes['splunk.rumSessionId']))
+		items = items.filter((span) => Boolean(span.attributes[RumSemConv.SPLUNK_RUM_SESSION_ID]))
 
 		if (items.length !== itemsLength) {
 			diag.debug(

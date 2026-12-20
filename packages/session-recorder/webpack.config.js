@@ -171,7 +171,7 @@ const cjsConfig = (env, argv) => {
 									},
 								},
 								module: {
-									type: 'commonjs',
+									type: 'es6',
 								},
 							},
 						},

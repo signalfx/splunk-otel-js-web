@@ -23,6 +23,7 @@ import {
 	type ReadableSpan,
 	SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace-base'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BROWSER_ELEMENT_COMPLETION_INTERRUPTED, BROWSER_ELEMENT_COMPLETION_VISIBILITY_HIDDEN } from './constants'
@@ -66,11 +67,11 @@ describe('ElementSpanTracker', () => {
 		expect(span.name).toBe('blockingElement')
 		expect(span.parentSpanId).toBeUndefined()
 		expect(span.attributes.component).toBe('splunk-blocking-element')
-		expect(span.attributes['browser.element.selector']).toBe(SELECTOR)
-		expect(span.attributes['browser.element.id']).toBe('main-spinner')
-		expect(span.attributes['browser.element.class']).toBe('loading-spinner')
-		expect(span.attributes['browser.element.tag']).toBe('DIV')
-		expect(span.attributes['browser.element.xpath']).toBe('//*[@id="main-spinner"]')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_SELECTOR]).toBe(SELECTOR)
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_ID]).toBe('main-spinner')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_CLASS]).toBe('loading-spinner')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_TAG]).toBe('DIV')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_XPATH]).toBe('//*[@id="main-spinner"]')
 	})
 
 	it('no-ops the span on a duplicate startSpan for the same element', () => {
@@ -106,7 +107,7 @@ describe('ElementSpanTracker', () => {
 		tracker.completeSpan(element, endTime)
 
 		const [span] = getFinishedSpans()
-		expect(span.attributes['browser.element.completion']).toBe('completed')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('completed')
 		expect(hrTimeToMilliseconds(span.duration)).toBeCloseTo(250, 0)
 		expect(tracker.has(element)).toBe(false)
 		expect(tracker.openCount).toBe(0)
@@ -129,7 +130,7 @@ describe('ElementSpanTracker', () => {
 		tracker.interruptSpan(element, BROWSER_ELEMENT_COMPLETION_INTERRUPTED)
 
 		const [span] = getFinishedSpans()
-		expect(span.attributes['browser.element.completion']).toBe('interrupted')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('interrupted')
 		expect(tracker.has(element)).toBe(false)
 	})
 
@@ -145,9 +146,9 @@ describe('ElementSpanTracker', () => {
 
 		const finishedSpans = getFinishedSpans()
 		expect(finishedSpans).toHaveLength(2)
-		expect(finishedSpans.every((span) => span.attributes['browser.element.completion'] === 'interrupted')).toBe(
-			true,
-		)
+		expect(
+			finishedSpans.every((span) => span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION] === 'interrupted'),
+		).toBe(true)
 		expect(tracker.openCount).toBe(0)
 	})
 
@@ -159,7 +160,7 @@ describe('ElementSpanTracker', () => {
 		tracker.interruptSpan(element, BROWSER_ELEMENT_COMPLETION_VISIBILITY_HIDDEN)
 
 		const [span] = getFinishedSpans()
-		expect(span.attributes['browser.element.completion']).toBe('visibility_hidden')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('visibility_hidden')
 	})
 
 	it('interrupts every open span with a caller-provided completion value', () => {
@@ -175,7 +176,9 @@ describe('ElementSpanTracker', () => {
 		const finishedSpans = getFinishedSpans()
 		expect(finishedSpans).toHaveLength(2)
 		expect(
-			finishedSpans.every((span) => span.attributes['browser.element.completion'] === 'visibility_hidden'),
+			finishedSpans.every(
+				(span) => span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION] === 'visibility_hidden',
+			),
 		).toBe(true)
 	})
 
@@ -206,7 +209,7 @@ describe('ElementSpanTracker', () => {
 		tracker.completeSpan(svg, performance.now())
 
 		const [span] = getFinishedSpans()
-		expect(span.attributes['browser.element.class']).toBe('loading-spinner')
+		expect(span.attributes[RumSemConv.BROWSER_ELEMENT_CLASS]).toBe('loading-spinner')
 	})
 
 	describe('multi-selector consolidation', () => {
@@ -228,7 +231,7 @@ describe('ElementSpanTracker', () => {
 			tracker.completeSpan(element, performance.now())
 
 			const [span] = getFinishedSpans()
-			expect(span.attributes['browser.element.selector']).toBe(`${OTHER_SELECTOR},${SELECTOR}`)
+			expect(span.attributes[RumSemConv.BROWSER_ELEMENT_SELECTOR]).toBe(`${OTHER_SELECTOR},${SELECTOR}`)
 		})
 
 		it('accumulates a selector gained mid-span into the final completion attribute', () => {
@@ -241,7 +244,7 @@ describe('ElementSpanTracker', () => {
 			tracker.completeSpan(element, performance.now())
 
 			const [span] = getFinishedSpans()
-			expect(span.attributes['browser.element.selector']).toBe(`${SELECTOR},${OTHER_SELECTOR}`)
+			expect(span.attributes[RumSemConv.BROWSER_ELEMENT_SELECTOR]).toBe(`${SELECTOR},${OTHER_SELECTOR}`)
 		})
 
 		it('keeps a previously matched selector in the final attribute even after the element stops matching it', () => {
@@ -255,7 +258,7 @@ describe('ElementSpanTracker', () => {
 			tracker.completeSpan(element, performance.now())
 
 			const [span] = getFinishedSpans()
-			expect(span.attributes['browser.element.selector']).toBe(`${SELECTOR},${OTHER_SELECTOR}`)
+			expect(span.attributes[RumSemConv.BROWSER_ELEMENT_SELECTOR]).toBe(`${SELECTOR},${OTHER_SELECTOR}`)
 		})
 	})
 
@@ -306,7 +309,7 @@ describe('ElementSpanTracker', () => {
 			vi.advanceTimersByTime(5000)
 
 			const [span] = getFinishedSpans()
-			expect(span.attributes['browser.element.completion']).toBe('timeout')
+			expect(span.attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('timeout')
 			expect(tracker.has(element)).toBe(false)
 			expect(tracker.openCount).toBe(0)
 		})
@@ -339,7 +342,7 @@ describe('ElementSpanTracker', () => {
 
 			const finishedSpans = getFinishedSpans()
 			expect(finishedSpans).toHaveLength(1)
-			expect(finishedSpans[0].attributes['browser.element.completion']).toBe('completed')
+			expect(finishedSpans[0].attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('completed')
 		})
 
 		it('does not time out a span that is interrupted before maxElementSpanDuration elapses', () => {
@@ -354,7 +357,7 @@ describe('ElementSpanTracker', () => {
 
 			const finishedSpans = getFinishedSpans()
 			expect(finishedSpans).toHaveLength(1)
-			expect(finishedSpans[0].attributes['browser.element.completion']).toBe('interrupted')
+			expect(finishedSpans[0].attributes[RumSemConv.BROWSER_ELEMENT_COMPLETION]).toBe('interrupted')
 		})
 	})
 })

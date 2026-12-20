@@ -17,6 +17,9 @@
  */
 
 import { Attributes } from '@opentelemetry/api'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { isValidAttributeValue } from './attributes'
 import { isBot } from './is-bot'
@@ -74,25 +77,31 @@ function toSnakeCase(value: string): string {
 function getBasicBrowserDebugInfo(): Attributes {
 	const attributes: Attributes = {}
 
-	setDebugAttribute(attributes, 'browser.debug.hardware_concurrency', () => navigator.hardwareConcurrency)
-	setDebugAttribute(attributes, 'browser.debug.device_memory_gb', () => navigator.deviceMemory)
-	setDebugAttribute(attributes, 'browser.debug.max_touch_points', () => navigator.maxTouchPoints)
-	setDebugAttribute(attributes, 'browser.debug.cookie_enabled', () => navigator.cookieEnabled)
-	setDebugAttribute(attributes, 'browser.debug.do_not_track', () => navigator.doNotTrack)
-	setDebugAttribute(attributes, 'browser.debug.languages', () =>
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_HARDWARE_CONCURRENCY, () => navigator.hardwareConcurrency)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_DEVICE_MEMORY_GB, () => navigator.deviceMemory)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_MAX_TOUCH_POINTS, () => navigator.maxTouchPoints)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_COOKIE_ENABLED, () => navigator.cookieEnabled)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_DO_NOT_TRACK, () => navigator.doNotTrack)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_LANGUAGES, () =>
 		navigator.languages ? [...navigator.languages] : undefined,
 	)
-	setDebugAttribute(attributes, 'browser.debug.vendor', () => navigator.vendor)
-	setDebugAttribute(attributes, 'browser.debug.pdf_viewer_enabled', () => navigator.pdfViewerEnabled)
-	setDebugAttribute(attributes, 'browser.debug.online', () => navigator.onLine)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_VENDOR, () => navigator.vendor)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_PDF_VIEWER_ENABLED, () => navigator.pdfViewerEnabled)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_ONLINE, () => navigator.onLine)
 
-	setDebugAttribute(attributes, 'browser.debug.connection.type', () => navigator.connection?.type)
-	setDebugAttribute(attributes, 'browser.debug.connection.effective_type', () => navigator.connection?.effectiveType)
-	setDebugAttribute(attributes, 'browser.debug.connection.downlink', () => navigator.connection?.downlink)
-	setDebugAttribute(attributes, 'browser.debug.connection.rtt', () => navigator.connection?.rtt)
-	setDebugAttribute(attributes, 'browser.debug.connection.save_data', () => navigator.connection?.saveData)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_CONNECTION_TYPE, () => navigator.connection?.type)
+	setDebugAttribute(
+		attributes,
+		RumSemConv.BROWSER_DEBUG_CONNECTION_EFFECTIVE_TYPE,
+		() => navigator.connection?.effectiveType,
+	)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_CONNECTION_DOWNLINK, () => navigator.connection?.downlink)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_CONNECTION_RTT, () => navigator.connection?.rtt)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_CONNECTION_SAVE_DATA, () => navigator.connection?.saveData)
 
-	setDebugAttribute(attributes, 'browser.debug.ua.brands', () => formatBrandVersions(navigator.userAgentData?.brands))
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_UA_BRANDS, () =>
+		formatBrandVersions(navigator.userAgentData?.brands),
+	)
 
 	return attributes
 }
@@ -102,14 +111,14 @@ function getHighEntropyBrowserDebugInfo(
 ): Attributes {
 	const attributes: Attributes = {}
 
-	setDebugAttribute(attributes, 'browser.debug.ua.architecture', () => highEntropy?.architecture)
-	setDebugAttribute(attributes, 'browser.debug.ua.bitness', () => highEntropy?.bitness)
-	setDebugAttribute(attributes, 'browser.debug.ua.full_version', () => highEntropy?.uaFullVersion)
-	setDebugAttribute(attributes, 'browser.debug.ua.full_version_list', () =>
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_UA_ARCHITECTURE, () => highEntropy?.architecture)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_UA_BITNESS, () => highEntropy?.bitness)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_UA_FULL_VERSION, () => highEntropy?.uaFullVersion)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_UA_FULL_VERSION_LIST, () =>
 		formatBrandVersions(highEntropy?.fullVersionList),
 	)
-	setDebugAttribute(attributes, 'browser.debug.ua.model', () => highEntropy?.model)
-	setDebugAttribute(attributes, 'browser.debug.ua.wow64', () => highEntropy?.wow64)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_UA_MODEL, () => highEntropy?.model)
+	setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_UA_WOW64, () => highEntropy?.wow64)
 
 	return attributes
 }
@@ -124,11 +133,15 @@ async function getStorageDebugInfo(): Promise<Attributes> {
 
 		const estimate = (await navigator.storage.estimate()) as StorageEstimateWithDetails
 
-		setDebugAttribute(attributes, 'browser.debug.storage.quota', () => estimate.quota)
-		setDebugAttribute(attributes, 'browser.debug.storage.usage', () => estimate.usage)
+		setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_STORAGE_QUOTA, () => estimate.quota)
+		setDebugAttribute(attributes, RumSemConv.BROWSER_DEBUG_STORAGE_USAGE, () => estimate.usage)
 
 		for (const [key, value] of Object.entries(estimate.usageDetails ?? {})) {
-			setDebugAttribute(attributes, `browser.debug.storage.usage_details.${toSnakeCase(key)}`, () => value)
+			setDebugAttribute(
+				attributes,
+				`${RumSemConv.BROWSER_DEBUG_STORAGE_USAGE_DETAILS}.${toSnakeCase(key)}`,
+				() => value,
+			)
 		}
 	} catch (error) {
 		console.warn('[Splunk]: Could not get browser storage debug information:', error)
@@ -140,12 +153,12 @@ async function getStorageDebugInfo(): Promise<Attributes> {
 export function getBasicPlatformInfo(options: PlatformInfoOptions = {}) {
 	const userAgentData = navigator.userAgentData
 	const basicInfo = {
-		'user_agent.is_automated': !!navigator.webdriver,
-		'user_agent.is_bot': isBot(navigator.userAgent),
-		'user_agent.language': navigator.language,
-		'user_agent.mobile': userAgentData?.mobile,
-		'user_agent.original': navigator.userAgent,
-		'user_agent.os.name': userAgentData?.platform || navigator.platform,
+		[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_NAME]: userAgentData?.platform || navigator.platform,
+		[OtelSemConv.ATTR_USER_AGENT_ORIGINAL]: navigator.userAgent,
+		[RumSemConv.USER_AGENT_IS_AUTOMATED]: !!navigator.webdriver,
+		[RumSemConv.USER_AGENT_IS_BOT]: isBot(navigator.userAgent),
+		[RumSemConv.USER_AGENT_LANGUAGE]: navigator.language,
+		[RumSemConv.USER_AGENT_MOBILE]: userAgentData?.mobile,
 	}
 
 	if (!options.includeDebugInfo) {
@@ -187,7 +200,7 @@ export async function getEnhancedPlatformInfo(options: PlatformInfoOptions = {})
 		if (highEntropy?.platformVersion) {
 			return {
 				...enhancedInfo,
-				'user_agent.os.version': highEntropy.platformVersion,
+				[OtelIncubatingSemConv.ATTR_USER_AGENT_OS_VERSION]: highEntropy.platformVersion,
 			}
 		}
 

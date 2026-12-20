@@ -19,6 +19,8 @@
 import { Attributes, diag } from '@opentelemetry/api'
 import { hrTimeToMilliseconds } from '@opentelemetry/core'
 import { Span, SpanProcessor } from '@opentelemetry/sdk-trace-base'
+import * as OtelSemConv from '@opentelemetry/semantic-conventions'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import type { SessionState } from '../managers/session-manager/session-state'
 
@@ -54,7 +56,7 @@ export class SpanAttributesProcessor implements SpanProcessor {
 
 	onEnd(span: Span): void {
 		const spanEndTimeSeconds = span.endTime[0]
-		const sessionId = (span.attributes['splunk.rumSessionId'] as string | undefined) ?? ''
+		const sessionId = (span.attributes[RumSemConv.SPLUNK_RUM_SESSION_ID] as string | undefined) ?? ''
 		const sessionState = this.sessionManager.sessionHistory.get(sessionId)
 		if (sessionState) {
 			const sessionMaxDurationTimeInSeconds = (sessionState.startTime + SESSION_DURATION_MS) / 1000
@@ -82,8 +84,8 @@ export class SpanAttributesProcessor implements SpanProcessor {
 			)
 		}
 
-		if (span.attributes['location.href'] === undefined) {
-			span.setAttribute('location.href', location.href)
+		if (span.attributes[RumSemConv.LOCATION_HREF] === undefined) {
+			span.setAttribute(RumSemConv.LOCATION_HREF, location.href)
 		}
 
 		span.setAttributes(this._globalAttributes)
@@ -107,19 +109,19 @@ export class SpanAttributesProcessor implements SpanProcessor {
 				spanStartTime: hrTimeToMilliseconds(span.startTime),
 			})
 		} else {
-			span.setAttribute('splunk.rumSessionId', sessionState.id)
+			span.setAttribute(RumSemConv.SPLUNK_RUM_SESSION_ID, sessionState.id)
 		}
 
 		const anonymousUserId = this.userManager.getAnonymousIdIfEnabled()
 		if (anonymousUserId) {
-			span.setAttribute('user.anonymous_id', anonymousUserId)
+			span.setAttribute(RumSemConv.USER_ANONYMOUS_ID, anonymousUserId)
 		}
 
-		span.setAttribute('browser.instance.visibility_state', document.visibilityState)
+		span.setAttribute(RumSemConv.BROWSER_INSTANCE_VISIBILITY_STATE, document.visibilityState)
 
 		// Remove 'unknown_service' service.name from resource
-		if (span.resource.attributes['service.name'] === 'unknown_service') {
-			delete span.resource.attributes['service.name']
+		if (span.resource.attributes[OtelSemConv.ATTR_SERVICE_NAME] === 'unknown_service') {
+			delete span.resource.attributes[OtelSemConv.ATTR_SERVICE_NAME]
 		}
 	}
 

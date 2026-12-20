@@ -17,14 +17,13 @@
  */
 
 import { Span } from '@opentelemetry/api'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import type { INPMetricWithAttribution } from 'web-vitals/attribution'
 
 import { setNumberAttribute, setStringAttribute } from '../../utils/span-attributes'
 import { WebVitalsAttributionOptions } from './types'
 
 type INPLongestScriptEntry = NonNullable<INPMetricWithAttribution['attribution']['longestScript']>['entry']
-
-const LONGEST_SCRIPT_ATTRIBUTE_PREFIX = 'inp.longest_script'
 
 export function setINPAttributionAttributes(
 	span: Span,
@@ -33,23 +32,23 @@ export function setINPAttributionAttributes(
 ): void {
 	const { attribution } = metric
 
-	setStringAttribute(span, 'inp.interaction_target', options.getTarget(attribution.interactionTarget))
+	setStringAttribute(span, RumSemConv.INP_INTERACTION_TARGET, options.getTarget(attribution.interactionTarget))
 
-	setNumberAttribute(span, 'inp.interaction_time', attribution.interactionTime)
-	setStringAttribute(span, 'inp.interaction_type', attribution.interactionType)
-	setNumberAttribute(span, 'inp.next_paint_time', attribution.nextPaintTime)
-	setNumberAttribute(span, 'inp.input_delay', attribution.inputDelay)
-	setNumberAttribute(span, 'inp.processing_duration', attribution.processingDuration)
-	setNumberAttribute(span, 'inp.presentation_delay', attribution.presentationDelay)
-	setStringAttribute(span, 'inp.load_state', attribution.loadState)
-	setNumberAttribute(span, 'inp.total_script_duration', attribution.totalScriptDuration)
-	setNumberAttribute(span, 'inp.total_style_and_layout_duration', attribution.totalStyleAndLayoutDuration)
-	setNumberAttribute(span, 'inp.total_paint_duration', attribution.totalPaintDuration)
-	setNumberAttribute(span, 'inp.total_unattributed_duration', attribution.totalUnattributedDuration)
-	setStringAttribute(span, 'inp.longest_script_subpart', attribution.longestScript?.subpart)
+	setNumberAttribute(span, RumSemConv.INP_INTERACTION_TIME, attribution.interactionTime)
+	setStringAttribute(span, RumSemConv.INP_INTERACTION_TYPE, attribution.interactionType)
+	setNumberAttribute(span, RumSemConv.INP_NEXT_PAINT_TIME, attribution.nextPaintTime)
+	setNumberAttribute(span, RumSemConv.INP_INPUT_DELAY, attribution.inputDelay)
+	setNumberAttribute(span, RumSemConv.INP_PROCESSING_DURATION, attribution.processingDuration)
+	setNumberAttribute(span, RumSemConv.INP_PRESENTATION_DELAY, attribution.presentationDelay)
+	setStringAttribute(span, RumSemConv.INP_LOAD_STATE, attribution.loadState)
+	setNumberAttribute(span, RumSemConv.INP_TOTAL_SCRIPT_DURATION, attribution.totalScriptDuration)
+	setNumberAttribute(span, RumSemConv.INP_TOTAL_STYLE_AND_LAYOUT_DURATION, attribution.totalStyleAndLayoutDuration)
+	setNumberAttribute(span, RumSemConv.INP_TOTAL_PAINT_DURATION, attribution.totalPaintDuration)
+	setNumberAttribute(span, RumSemConv.INP_TOTAL_UNATTRIBUTED_DURATION, attribution.totalUnattributedDuration)
+	setStringAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_SUBPART, attribution.longestScript?.subpart)
 	setNumberAttribute(
 		span,
-		'inp.longest_script_intersecting_duration',
+		RumSemConv.INP_LONGEST_SCRIPT_INTERSECTING_DURATION,
 		attribution.longestScript?.intersectingDuration,
 	)
 
@@ -62,14 +61,14 @@ export function setINPAttributionAttributes(
 }
 
 function setINPLongestScriptAttributes(span: Span, script: INPLongestScriptEntry): void {
-	setNumberAttribute(span, `${LONGEST_SCRIPT_ATTRIBUTE_PREFIX}.duration`, script.duration)
-	setNumberAttribute(span, `${LONGEST_SCRIPT_ATTRIBUTE_PREFIX}.execution_start`, script.executionStart)
-	setStringAttribute(span, `${LONGEST_SCRIPT_ATTRIBUTE_PREFIX}.invoker`, script.invoker)
-	setStringAttribute(span, `${LONGEST_SCRIPT_ATTRIBUTE_PREFIX}.invoker_type`, script.invokerType)
-	setNumberAttribute(span, `${LONGEST_SCRIPT_ATTRIBUTE_PREFIX}.pause_duration`, script.pauseDuration)
-	setNumberAttribute(span, `${LONGEST_SCRIPT_ATTRIBUTE_PREFIX}.source_char_position`, script.sourceCharPosition)
-	setStringAttribute(span, `${LONGEST_SCRIPT_ATTRIBUTE_PREFIX}.source_function_name`, script.sourceFunctionName)
-	setStringAttribute(span, `${LONGEST_SCRIPT_ATTRIBUTE_PREFIX}.source_url`, script.sourceURL)
-	setNumberAttribute(span, `${LONGEST_SCRIPT_ATTRIBUTE_PREFIX}.start_time`, script.startTime)
-	setStringAttribute(span, `${LONGEST_SCRIPT_ATTRIBUTE_PREFIX}.window_attribution`, script.windowAttribution)
+	setNumberAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_DURATION, script.duration)
+	setNumberAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_EXECUTION_START, script.executionStart)
+	setStringAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_INVOKER, script.invoker)
+	setStringAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_INVOKER_TYPE, script.invokerType)
+	setNumberAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_PAUSE_DURATION, script.pauseDuration)
+	setNumberAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_SOURCE_CHAR_POSITION, script.sourceCharPosition)
+	setStringAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_SOURCE_FUNCTION_NAME, script.sourceFunctionName)
+	setStringAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_SOURCE_URL, script.sourceURL)
+	setNumberAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_START_TIME, script.startTime)
+	setStringAttribute(span, RumSemConv.INP_LONGEST_SCRIPT_WINDOW_ATTRIBUTION, script.windowAttribution)
 }

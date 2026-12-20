@@ -32,6 +32,8 @@ import {
 	SpanProcessor,
 } from '@opentelemetry/sdk-trace-base'
 import { SemanticResourceAttributes } from '@opentelemetry/semantic-conventions'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { InternalEventTarget, SplunkOtelWebEventTarget } from './event-target'
 import { type SplunkExporterConfig } from './exporters/common'
@@ -615,16 +617,16 @@ export const SplunkRum: SplunkOtelWebType = {
 
 			const resourceAttrs: ResourceAttributes = {
 				...SDK_INFO,
-				'app': applicationName,
+				[RumSemConv.APP]: applicationName,
+				// Splunk specific attributes
+				[RumSemConv.SPLUNK_RUM_VERSION]: VERSION,
+				[RumSemConv.SPLUNK_SCRIPT_INSTANCE]: instanceId,
 				[SemanticResourceAttributes.TELEMETRY_SDK_NAME]: '@splunk/otel-web',
 				[SemanticResourceAttributes.TELEMETRY_SDK_VERSION]: VERSION,
-				// Splunk specific attributes
-				'splunk.rumVersion': VERSION,
-				'splunk.scriptInstance': instanceId,
 			}
 
 			if (BrowserInstanceService.id) {
-				resourceAttrs['browser.instance.id'] = BrowserInstanceService.id
+				resourceAttrs[RumSemConv.BROWSER_INSTANCE_ID] = BrowserInstanceService.id
 			}
 
 			const syntheticsRunId = getSyntheticsRunId()
@@ -638,7 +640,7 @@ export const SplunkRum: SplunkOtelWebType = {
 			}
 
 			if (isFullVersionTagUsed && typeof __COMMIT_HASH__ === 'string' && __COMMIT_HASH__) {
-				resourceAttrs['splunk.rumVersionFull'] = __COMMIT_HASH__
+				resourceAttrs[RumSemConv.SPLUNK_RUM_VERSION_FULL] = __COMMIT_HASH__
 			}
 
 			const storageManager = new StorageManager({
@@ -706,10 +708,14 @@ export const SplunkRum: SplunkOtelWebType = {
 				this.userManager,
 				{
 					...(deploymentEnvironment
-						? { 'deployment.environment': deploymentEnvironment, 'environment': deploymentEnvironment }
+						? {
+								// Retain deprecated deployment.environment for compatibility; migration to deployment.environment.name requires a schema change.
+								[OtelIncubatingSemConv.ATTR_DEPLOYMENT_ENVIRONMENT]: deploymentEnvironment,
+								[RumSemConv.ENVIRONMENT]: deploymentEnvironment,
+							}
 						: {}),
-					...(version ? { 'app.version': version } : {}),
-					...(isLatestTagUsed ? { 'splunk.rum.is_latest_tag': true } : {}),
+					...(version ? { [RumSemConv.APP_VERSION]: version } : {}),
+					...(isLatestTagUsed ? { [RumSemConv.SPLUNK_RUM_IS_LATEST_TAG]: true } : {}),
 					...processedOptions.globalAttributes,
 					...basicPlatformInfo,
 				},

@@ -15,6 +15,7 @@
  * limitations under the License.
  *
  */
+
 import { expect } from '@playwright/test'
 
 import { test } from '../../utils/test'
@@ -29,6 +30,9 @@ test.describe('redacting-attributes', () => {
 		const receivedSpans = recordPage.receivedSpans
 		const clickSpans = receivedSpans.filter((span) => span.name === 'click')
 
-		expect(clickSpans.every((s) => s.attributes['http.url'] === '[redacted]'))
+		expect(clickSpans.length).toBeGreaterThan(0)
+		for (const clickSpan of clickSpans) {
+			expect(clickSpan.attributes['http.url']).toBe('[redacted]')
+		}
 	})
 })

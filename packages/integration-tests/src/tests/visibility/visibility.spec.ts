@@ -16,6 +16,7 @@
  *
  */
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 
@@ -33,7 +34,7 @@ test.describe('visibility', () => {
 		const visibilitySpans = receivedSpans.filter((span) => span.name === 'visibility')
 
 		expect(visibilitySpans).toHaveLength(2)
-		expect(visibilitySpans[0]).toHaveSpanAttribute('hidden', true)
-		expect(visibilitySpans[1]).toHaveSpanAttribute('hidden', false)
+		expect(visibilitySpans[0]).toHaveSpanAttribute(RumSemConv.HIDDEN, true)
+		expect(visibilitySpans[1]).toHaveSpanAttribute(RumSemConv.HIDDEN, false)
 	})
 })

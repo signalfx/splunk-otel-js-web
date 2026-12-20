@@ -18,6 +18,7 @@
 
 import { hrTimeToMicroseconds } from '@opentelemetry/core'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { BROWSER_NAVIGATION_ATTRIBUTES, expectBrowserNavigationAttributes } from '../../utils/browser-navigation'
 import { test } from '../../utils/test'
@@ -31,9 +32,9 @@ test.describe('blocking-element', () => {
 		await recordPage.waitForSpans((spans) => spans.some((span) => span.name === 'blockingElement'))
 		const blockingElementSpan = recordPage.receivedSpans.find((span) => span.name === 'blockingElement')
 
-		expect(blockingElementSpan).toHaveSpanAttribute('browser.element.selector', '.stable-spinner')
-		expect(blockingElementSpan).toHaveSpanAttribute('browser.element.id', 'stable-spinner')
-		expect(blockingElementSpan).toHaveSpanAttribute('browser.element.completion', 'completed')
+		expect(blockingElementSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_SELECTOR, '.stable-spinner')
+		expect(blockingElementSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_ID, 'stable-spinner')
+		expect(blockingElementSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_COMPLETION, 'completed')
 	})
 
 	test('emits an independent span per element, one completed and one still open', async ({ recordPage }) => {
@@ -47,9 +48,9 @@ test.describe('blocking-element', () => {
 		expect(blockingElementSpans).toHaveLength(1)
 
 		const [completedSpan] = blockingElementSpans
-		expect(completedSpan).toHaveSpanAttribute('browser.element.selector', '.global-spinner')
-		expect(completedSpan).toHaveSpanAttribute('browser.element.id', 'spinner-first')
-		expect(completedSpan).toHaveSpanAttribute('browser.element.completion', 'completed')
+		expect(completedSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_SELECTOR, '.global-spinner')
+		expect(completedSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_ID, 'spinner-first')
+		expect(completedSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_COMPLETION, 'completed')
 	})
 
 	test('emits independently-timed spans for multiple elements, leaving one still open', async ({ recordPage }) => {
@@ -62,21 +63,25 @@ test.describe('blocking-element', () => {
 		const blockingElementSpans = recordPage.receivedSpans.filter((span) => span.name === 'blockingElement')
 		expect(blockingElementSpans).toHaveLength(2)
 
-		const earlySpan = blockingElementSpans.find((span) => span.attributes['browser.element.id'] === 'spinner-early')
-		const lateSpan = blockingElementSpans.find((span) => span.attributes['browser.element.id'] === 'spinner-late')
+		const earlySpan = blockingElementSpans.find(
+			(span) => span.attributes[RumSemConv.BROWSER_ELEMENT_ID] === 'spinner-early',
+		)
+		const lateSpan = blockingElementSpans.find(
+			(span) => span.attributes[RumSemConv.BROWSER_ELEMENT_ID] === 'spinner-late',
+		)
 		expect(earlySpan).toBeDefined()
 		expect(lateSpan).toBeDefined()
-		expect(earlySpan).toHaveSpanAttribute('browser.element.selector', '.global-spinner')
-		expect(earlySpan).toHaveSpanAttribute('browser.element.completion', 'completed')
-		expect(lateSpan).toHaveSpanAttribute('browser.element.selector', '.global-spinner')
-		expect(lateSpan).toHaveSpanAttribute('browser.element.completion', 'completed')
+		expect(earlySpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_SELECTOR, '.global-spinner')
+		expect(earlySpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_COMPLETION, 'completed')
+		expect(lateSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_SELECTOR, '.global-spinner')
+		expect(lateSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_COMPLETION, 'completed')
 
 		// spinner-late stayed visible longer than spinner-early (300ms vs 100ms removal delay).
 		expect(hrTimeToMicroseconds(lateSpan!.duration)).toBeGreaterThan(hrTimeToMicroseconds(earlySpan!.duration))
 
 		// spinner-open-ended never gets removed, so its span never ends/exports.
 		const openEndedSpan = blockingElementSpans.find(
-			(span) => span.attributes['browser.element.id'] === 'spinner-open-ended',
+			(span) => span.attributes[RumSemConv.BROWSER_ELEMENT_ID] === 'spinner-open-ended',
 		)
 		expect(openEndedSpan).toBeUndefined()
 	})
@@ -91,11 +96,11 @@ test.describe('blocking-element', () => {
 		const blockingElementSpans = recordPage.receivedSpans.filter((span) => span.name === 'blockingElement')
 		expect(blockingElementSpans).toHaveLength(1)
 		expect(blockingElementSpans[0]).toHaveSpanAttribute(
-			'browser.element.selector',
+			RumSemConv.BROWSER_ELEMENT_SELECTOR,
 			'.global-spinner,[data-loading]',
 		)
-		expect(blockingElementSpans[0]).toHaveSpanAttribute('browser.element.id', 'spinner-multi-selector')
-		expect(blockingElementSpans[0]).toHaveSpanAttribute('browser.element.completion', 'completed')
+		expect(blockingElementSpans[0]).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_ID, 'spinner-multi-selector')
+		expect(blockingElementSpans[0]).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_COMPLETION, 'completed')
 	})
 
 	test('emits spans via the navigationMetrics.blockingSelectors fallback with default blockingElement config', async ({
@@ -109,7 +114,7 @@ test.describe('blocking-element', () => {
 
 		const blockingElementSpans = recordPage.receivedSpans.filter((span) => span.name === 'blockingElement')
 		expect(blockingElementSpans).toHaveLength(1)
-		expect(blockingElementSpans[0]).toHaveSpanAttribute('browser.element.selector', '.global-spinner')
+		expect(blockingElementSpans[0]).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_SELECTOR, '.global-spinner')
 	})
 
 	test('emits no spans when instrumentations.blockingElement is disabled, independent of navigationMetrics', async ({
@@ -158,9 +163,9 @@ test.describe('blocking-element', () => {
 		// own span for the exact same element, both fed by one shared MutationObserver scan.
 		const blockingElementSpan = recordPage.receivedSpans.find((span) => span.name === 'blockingElement')
 		expect(blockingElementSpan).toBeDefined()
-		expect(blockingElementSpan).toHaveSpanAttribute('browser.element.id', 'spinner-shared-observer')
-		expect(blockingElementSpan).toHaveSpanAttribute('browser.element.selector', '.global-spinner')
-		expect(blockingElementSpan).toHaveSpanAttribute('browser.element.completion', 'completed')
+		expect(blockingElementSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_ID, 'spinner-shared-observer')
+		expect(blockingElementSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_SELECTOR, '.global-spinner')
+		expect(blockingElementSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_COMPLETION, 'completed')
 	})
 
 	test('applies a urlOverride blocking selector after a route change', async ({ recordPage }) => {
@@ -176,8 +181,8 @@ test.describe('blocking-element', () => {
 		// The base-config spinner (matches .global-spinner, not .override-spinner) never gets a span,
 		// since the urlOverride resolved for #override-page only tracks .override-spinner.
 		const [span] = blockingElementSpans
-		expect(span).toHaveSpanAttribute('browser.element.id', 'spinner-override-page')
-		expect(span).toHaveSpanAttribute('browser.element.selector', '.override-spinner')
+		expect(span).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_ID, 'spinner-override-page')
+		expect(span).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_SELECTOR, '.override-spinner')
 	})
 
 	test('interrupts an open span as completion="visibility_hidden" on tab hide, then reopens it on tab show', async ({
@@ -200,8 +205,8 @@ test.describe('blocking-element', () => {
 		await recordPage.collectCapturedBeaconSpans()
 
 		const hiddenSpan = recordPage.receivedBeaconSpans.find((item) => item.name === 'blockingElement')
-		expect(hiddenSpan).toHaveSpanAttribute('browser.element.id', 'spinner-persistent')
-		expect(hiddenSpan).toHaveSpanAttribute('browser.element.completion', 'visibility_hidden')
+		expect(hiddenSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_ID, 'spinner-persistent')
+		expect(hiddenSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_COMPLETION, 'visibility_hidden')
 
 		// The spinner never left the DOM, so returning to visible resyncs and reopens a fresh span for
 		// it — confirmed by hiding again and observing a second, independent span.
@@ -214,7 +219,7 @@ test.describe('blocking-element', () => {
 		await recordPage.collectCapturedBeaconSpans()
 
 		const secondHiddenSpan = recordPage.receivedBeaconSpans.find((item) => item.name === 'blockingElement')
-		expect(secondHiddenSpan).toHaveSpanAttribute('browser.element.id', 'spinner-persistent')
-		expect(secondHiddenSpan).toHaveSpanAttribute('browser.element.completion', 'visibility_hidden')
+		expect(secondHiddenSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_ID, 'spinner-persistent')
+		expect(secondHiddenSpan).toHaveSpanAttribute(RumSemConv.BROWSER_ELEMENT_COMPLETION, 'visibility_hidden')
 	})
 })

@@ -15,8 +15,10 @@
  * limitations under the License.
  *
  */
+
 import { hrTimeToMicroseconds } from '@opentelemetry/core'
 import { expect } from '@playwright/test'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { MAX_LOAF_SCRIPT_SUMMARIES } from '../../../../web/src/instrumentations/loaf/constants'
 import { isLongAnimationFrameSupported } from '../../../../web/src/instrumentations/loaf/support'
@@ -37,46 +39,50 @@ test.describe('long animation frame', () => {
 
 		const loafSpan = getLoafSpans(recordPage)[0]
 		const attributes = loafSpan.attributes
-		expect(loafSpan).toHaveSpanAttribute('component', 'splunk-loaf')
-		expect(loafSpan).toHaveSpanAttribute('loaf.name', LOAF_SPAN_NAME)
-		expect(loafSpan).toHaveSpanAttribute('loaf.entry_type', LOAF_SPAN_NAME)
-		expect(loafSpan).toHaveNumericAttribute('loaf.duration')
-		expect(loafSpan).toHaveNumericAttribute('loaf.blocking_duration')
-		expect(loafSpan).toHaveNumericAttribute('loaf.render_start')
-		expect(loafSpan).toHaveNumericAttribute('loaf.style_and_layout_start')
-		expect(loafSpan).toHaveNumericAttribute('loaf.first_ui_event_timestamp')
-		expect(loafSpan).toHaveNumericAttribute('loaf.entry_start_time')
-		expect(loafSpan).toHaveNumericAttribute('loaf.script_count')
+		expect(loafSpan).toHaveSpanAttribute(RumSemConv.COMPONENT, 'splunk-loaf')
+		expect(loafSpan).toHaveSpanAttribute(RumSemConv.LOAF_NAME, LOAF_SPAN_NAME)
+		expect(loafSpan).toHaveSpanAttribute(RumSemConv.LOAF_ENTRY_TYPE, LOAF_SPAN_NAME)
+		expect(loafSpan).toHaveNumericAttribute(RumSemConv.LOAF_DURATION)
+		expect(loafSpan).toHaveNumericAttribute(RumSemConv.LOAF_BLOCKING_DURATION)
+		expect(loafSpan).toHaveNumericAttribute(RumSemConv.LOAF_RENDER_START)
+		expect(loafSpan).toHaveNumericAttribute(RumSemConv.LOAF_STYLE_AND_LAYOUT_START)
+		expect(loafSpan).toHaveNumericAttribute(RumSemConv.LOAF_FIRST_UI_EVENT_TIMESTAMP)
+		expect(loafSpan).toHaveNumericAttribute(RumSemConv.LOAF_ENTRY_START_TIME)
+		expect(loafSpan).toHaveNumericAttribute(RumSemConv.LOAF_SCRIPT_COUNT)
 
-		const duration = Number.parseFloat(String(attributes['loaf.duration']))
-		const entryStartTime = Number.parseFloat(String(attributes['loaf.entry_start_time']))
-		const scriptCount = Number.parseFloat(String(attributes['loaf.script_count']))
+		const duration = Number.parseFloat(String(attributes[RumSemConv.LOAF_DURATION]))
+		const entryStartTime = Number.parseFloat(String(attributes[RumSemConv.LOAF_ENTRY_START_TIME]))
+		const scriptCount = Number.parseFloat(String(attributes[RumSemConv.LOAF_SCRIPT_COUNT]))
 		expect(scriptCount).toBeGreaterThan(0)
 		const exportedScriptIndexes = getExportedScriptIndexes(attributes, scriptCount)
 		expect(exportedScriptIndexes.length).toBeGreaterThan(0)
 		expect(exportedScriptIndexes.length).toBeLessThanOrEqual(MAX_LOAF_SCRIPT_SUMMARIES)
 
 		for (const index of exportedScriptIndexes) {
-			expect(loafSpan).toHaveNumericAttribute(`loaf.script[${index}].duration`)
-			expect(loafSpan).toHaveNumericAttribute(`loaf.script[${index}].execution_start`)
-			expect(loafSpan).toHaveNumericAttribute(`loaf.script[${index}].forced_style_and_layout_duration`)
-			expect(loafSpan).toHaveStringAttribute(`loaf.script[${index}].invoker`)
-			expect(loafSpan).toHaveStringAttribute(`loaf.script[${index}].invoker_type`)
-			expect(loafSpan).toHaveNumericAttribute(`loaf.script[${index}].pause_duration`)
-			expect(loafSpan).toHaveNumericAttribute(`loaf.script[${index}].source_char_position`)
-			expect(loafSpan).toHaveStringAttribute(`loaf.script[${index}].source_url`)
-			expect(loafSpan).toHaveStringAttribute(`loaf.script[${index}].source_function_name`)
-			expect(loafSpan).toHaveNumericAttribute(`loaf.script[${index}].start_time`)
+			expect(loafSpan).toHaveNumericAttribute(`${RumSemConv.LOAF_SCRIPT}[${index}].duration`)
+			expect(loafSpan).toHaveNumericAttribute(`${RumSemConv.LOAF_SCRIPT}[${index}].execution_start`)
+			expect(loafSpan).toHaveNumericAttribute(
+				`${RumSemConv.LOAF_SCRIPT}[${index}].forced_style_and_layout_duration`,
+			)
+			expect(loafSpan).toHaveStringAttribute(`${RumSemConv.LOAF_SCRIPT}[${index}].invoker`)
+			expect(loafSpan).toHaveStringAttribute(`${RumSemConv.LOAF_SCRIPT}[${index}].invoker_type`)
+			expect(loafSpan).toHaveNumericAttribute(`${RumSemConv.LOAF_SCRIPT}[${index}].pause_duration`)
+			expect(loafSpan).toHaveNumericAttribute(`${RumSemConv.LOAF_SCRIPT}[${index}].source_char_position`)
+			expect(loafSpan).toHaveStringAttribute(`${RumSemConv.LOAF_SCRIPT}[${index}].source_url`)
+			expect(loafSpan).toHaveStringAttribute(`${RumSemConv.LOAF_SCRIPT}[${index}].source_function_name`)
+			expect(loafSpan).toHaveNumericAttribute(`${RumSemConv.LOAF_SCRIPT}[${index}].start_time`)
 
-			const scriptDuration = Number.parseFloat(String(attributes[`loaf.script[${index}].duration`]))
-			const scriptStartTime = Number.parseFloat(String(attributes[`loaf.script[${index}].start_time`]))
+			const scriptDuration = Number.parseFloat(String(attributes[`${RumSemConv.LOAF_SCRIPT}[${index}].duration`]))
+			const scriptStartTime = Number.parseFloat(
+				String(attributes[`${RumSemConv.LOAF_SCRIPT}[${index}].start_time`]),
+			)
 			const scriptOffset = scriptStartTime - entryStartTime
 			expect(scriptOffset).toBeGreaterThanOrEqual(0)
 			expect(scriptOffset).toBeLessThanOrEqual(duration)
 			expect(scriptOffset + scriptDuration).toBeLessThanOrEqual(duration + 1)
 		}
 
-		expect(attributes[`loaf.script[${MAX_LOAF_SCRIPT_SUMMARIES}].duration`]).toBeUndefined()
+		expect(attributes[`${RumSemConv.LOAF_SCRIPT}[${MAX_LOAF_SCRIPT_SUMMARIES}].duration`]).toBeUndefined()
 	})
 
 	test('reports buffered LoAF entries', async ({ recordPage }) => {
@@ -86,7 +92,7 @@ test.describe('long animation frame', () => {
 		await recordPage.waitForSpans((spans) => spans.some((span) => span.name === LOAF_SPAN_NAME))
 
 		const loafSpan = getLoafSpans(recordPage)[0]
-		const duration = Number.parseFloat(String(loafSpan.attributes['loaf.duration']))
+		const duration = Number.parseFloat(String(loafSpan.attributes[RumSemConv.LOAF_DURATION]))
 		expect(duration).toBeGreaterThanOrEqual(50)
 		expect(hrTimeToMicroseconds(loafSpan.duration)).toBeCloseTo(duration * 1000, 0)
 	})
@@ -136,6 +142,6 @@ function getLoafSpans(recordPage: RecordPage) {
 
 function getExportedScriptIndexes(attributes: Record<string, unknown>, scriptCount: number): number[] {
 	return Array.from({ length: scriptCount }, (_, index) => index).filter(
-		(index) => attributes[`loaf.script[${index}].duration`] !== undefined,
+		(index) => attributes[`${RumSemConv.LOAF_SCRIPT}[${index}].duration`] !== undefined,
 	)
 }

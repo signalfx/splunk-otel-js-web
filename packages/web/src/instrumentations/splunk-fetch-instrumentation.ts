@@ -21,6 +21,7 @@ import { diag, ROOT_CONTEXT } from '@opentelemetry/api'
 import { isTracingSuppressed, suppressTracing } from '@opentelemetry/core'
 import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch'
 import { getResource } from '@opentelemetry/sdk-trace-web'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
 import { setBrowserNavigationPageAttributes } from '../managers/navigation-metrics-manager/navigation-relevance'
@@ -61,7 +62,7 @@ export class SplunkFetchInstrumentation extends FetchInstrumentation {
 		config.applyCustomAttributesOnSpan = function (span, request, result) {
 			// Temporary return to old span name until cleared by backend
 			span.updateName(`HTTP ${(request.method || 'GET').toUpperCase()}`)
-			span.setAttribute('component', 'fetch')
+			span.setAttribute(RumSemConv.COMPONENT, 'fetch')
 
 			const navigationActivity = navigationActivities.get(span)
 			if (navigationActivity) {
@@ -109,8 +110,8 @@ export class SplunkFetchInstrumentation extends FetchInstrumentation {
 				// Record parent span reference so the relationship is not lost
 				if (span && parentContext?.traceId) {
 					span.setAttributes({
-						'link.interaction.spanId': parentContext.spanId,
-						'link.interaction.traceId': parentContext.traceId,
+						[RumSemConv.LINK_INTERACTION_SPAN_ID]: parentContext.spanId,
+						[RumSemConv.LINK_INTERACTION_TRACE_ID]: parentContext.traceId,
 					})
 				}
 			} else {

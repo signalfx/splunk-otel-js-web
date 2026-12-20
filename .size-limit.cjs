@@ -27,6 +27,11 @@ module.exports = [
 		name: 'artifacts/splunk-otel-web.js',
 		path: './packages/web/dist/artifacts/splunk-otel-web.js',
 	},
+	{
+		limit: '120 kB',
+		name: 'web/cjs',
+		path: './packages/web/dist/cjs/index.js',
+	},
 
 	{
 		limit: '110 kB',

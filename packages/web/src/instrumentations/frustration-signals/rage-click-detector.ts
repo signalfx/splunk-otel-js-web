@@ -17,6 +17,7 @@
  */
 
 import { Tracer } from '@opentelemetry/api'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { PrivacyManager } from '../../managers'
 import { isElement, isNode, SplunkOtelWebConfig } from '../../types'
@@ -148,17 +149,17 @@ export class RageClickDetector {
 			if (!ignored) {
 				const startTime = Date.now()
 				const span = this.tracer.startSpan('frustration', { startTime })
-				span.setAttribute('frustration_type', 'rage')
-				span.setAttribute('interaction_type', 'click')
-				span.setAttribute('component', 'user-interaction')
-				span.setAttribute('target_xpath', getElementXPath(target, true))
+				span.setAttribute(RumSemConv.FRUSTRATION_TYPE, 'rage')
+				span.setAttribute(RumSemConv.INTERACTION_TYPE, 'click')
+				span.setAttribute(RumSemConv.COMPONENT, 'user-interaction')
+				span.setAttribute(RumSemConv.TARGET_XPATH, getElementXPath(target, true))
 
 				const textValue = getTextFromNode(
 					target,
 					(node) => !PrivacyManager.shouldMaskTextNode(node, this.otelConfig.privacy),
 				)
 
-				span.setAttribute('target_text', textValue || `<${target.nodeName.toLowerCase()}>`)
+				span.setAttribute(RumSemConv.TARGET_TEXT, textValue || `<${target.nodeName.toLowerCase()}>`)
 
 				captureElementDataAttributes(span, target, resolveDataAttributesToCapture(this.otelConfig))
 

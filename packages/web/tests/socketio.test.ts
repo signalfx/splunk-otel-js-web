@@ -17,6 +17,8 @@
  */
 
 import { SpanKind } from '@opentelemetry/api'
+import * as OtelIncubatingSemConv from '@opentelemetry/semantic-conventions/incubating'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 import { io } from 'socket.io-client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -48,17 +50,19 @@ describe('can produce websocket events', () => {
 
 		await new Promise((resolve) => setTimeout(resolve, 1000))
 
-		const sioSpans = capturer.spans.filter((span) => span.attributes['messaging.system'] === 'socket.io')
+		const sioSpans = capturer.spans.filter(
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_MESSAGING_SYSTEM] === 'socket.io',
+		)
 
 		expect(sioSpans).toHaveLength(1)
 
 		expect(sioSpans[0].name).toBe('hello send')
 		expect(sioSpans[0].kind).toBe(SpanKind.PRODUCER)
-		expect(sioSpans[0]).toHaveSpanAttribute('messaging.destination', '/')
+		expect(sioSpans[0]).toHaveSpanAttribute(RumSemConv.MESSAGING_DESTINATION, '/')
 
-		expect(sioSpans[0]).toHaveSpanAttribute('messaging.socket.io.namespace', '/')
+		expect(sioSpans[0]).toHaveSpanAttribute(RumSemConv.MESSAGING_SOCKET_IO_NAMESPACE, '/')
 
-		expect(sioSpans[0]).toHaveSpanAttribute('messaging.socket.io.event_name', 'hello')
+		expect(sioSpans[0]).toHaveSpanAttribute(RumSemConv.MESSAGING_SOCKET_IO_EVENT_NAME, 'hello')
 
 		socket.disconnect()
 	})
@@ -76,17 +80,19 @@ describe('can produce websocket events', () => {
 			})
 		})
 
-		const sioSpans = capturer.spans.filter((span) => span.attributes['messaging.system'] === 'socket.io')
+		const sioSpans = capturer.spans.filter(
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_MESSAGING_SYSTEM] === 'socket.io',
+		)
 
 		expect(sioSpans).toHaveLength(2)
 
 		expect(sioSpans[0].name).toBe('ping send')
 		expect(sioSpans[1].name).toBe('pong receive')
 		expect(sioSpans[1].kind).toBe(SpanKind.CONSUMER)
-		expect(sioSpans[1]).toHaveSpanAttribute('messaging.destination', '/')
+		expect(sioSpans[1]).toHaveSpanAttribute(RumSemConv.MESSAGING_DESTINATION, '/')
 
-		expect(sioSpans[1]).toHaveSpanAttribute('messaging.socket.io.namespace', '/')
-		expect(sioSpans[1]).toHaveSpanAttribute('messaging.socket.io.event_name', 'pong')
+		expect(sioSpans[1]).toHaveSpanAttribute(RumSemConv.MESSAGING_SOCKET_IO_NAMESPACE, '/')
+		expect(sioSpans[1]).toHaveSpanAttribute(RumSemConv.MESSAGING_SOCKET_IO_EVENT_NAME, 'pong')
 
 		socket.disconnect()
 	})
@@ -143,7 +149,9 @@ describe('window global io', () => {
 
 		await new Promise((resolve) => setTimeout(resolve, 1000))
 
-		const sioSpans = capturer?.spans.filter((span) => span.attributes['messaging.system'] === 'socket.io')
+		const sioSpans = capturer?.spans.filter(
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_MESSAGING_SYSTEM] === 'socket.io',
+		)
 
 		expect(sioSpans).toHaveLength(1)
 
@@ -179,7 +187,9 @@ describe('window global io (loaded after init)', () => {
 
 		await new Promise((resolve) => setTimeout(resolve, 1000))
 
-		const sioSpans = capturer.spans.filter((span) => span.attributes['messaging.system'] === 'socket.io')
+		const sioSpans = capturer.spans.filter(
+			(span) => span.attributes[OtelIncubatingSemConv.ATTR_MESSAGING_SYSTEM] === 'socket.io',
+		)
 		expect(sioSpans).toHaveLength(1)
 
 		socket.disconnect()

@@ -17,6 +17,7 @@
  */
 
 import { diag } from '@opentelemetry/api'
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { isElement } from '../types'
 
@@ -222,7 +223,7 @@ export class ElementVisibilityObserver {
 	}
 
 	private isElementVisible(element: Element): boolean {
-		if (!element.isConnected || element.hasAttribute('hidden') || element.getClientRects().length === 0) {
+		if (!element.isConnected || element.hasAttribute(RumSemConv.HIDDEN) || element.getClientRects().length === 0) {
 			return false
 		}
 
