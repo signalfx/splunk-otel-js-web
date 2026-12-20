@@ -16,6 +16,8 @@
  *
  */
 
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
+
 export const BLOCKING_ELEMENT_MODULE_NAME = 'splunk-blocking-element'
 export const BLOCKING_ELEMENT_SPAN_NAME = 'blockingElement'
 
@@ -36,4 +38,3 @@ export const MAX_OPEN_ELEMENT_SPANS = 1000
 
 /** Default for maxElementSpanDuration: forcibly ends a span open this long with completion="timeout". */
 export const DEFAULT_MAX_ELEMENT_SPAN_DURATION = 180_000
-import * as RumSemConv from '@splunk/rum-semantic-conventions'

@@ -16,6 +16,8 @@
  *
  */
 
+import * as RumSemConv from '@splunk/rum-semantic-conventions'
+
 declare global {
 	interface Window {
 		syntheticsRunId: string | undefined
@@ -23,13 +25,13 @@ declare global {
 	}
 }
 
-export const SYNTHETICS_RUN_ID_ATTRIBUTE = 'Synthetics-RunId'
+export const SYNTHETICS_RUN_ID_ATTRIBUTE = RumSemConv.SYNTHETICS_RUN_ID
 
 export function getSyntheticsRunId(): string | undefined {
 	return window.syntheticsRunId
 }
 
-export const SYNTHETICS_TEST_ID_ATTRIBUTE = 'Synthetics-TestId'
+export const SYNTHETICS_TEST_ID_ATTRIBUTE = RumSemConv.SYNTHETICS_TEST_ID
 
 export function getSyntheticsTestId(): string | undefined {
 	return window.syntheticsTestId

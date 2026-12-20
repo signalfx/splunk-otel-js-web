@@ -16,28 +16,16 @@
  *
  */
 import * as OtelSemConv from '@opentelemetry/semantic-conventions'
-/**
- *
- * Copyright 2020-2026 Splunk Inc.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- *
- */
 import { expect } from '@playwright/test'
 import * as RumSemConv from '@splunk/rum-semantic-conventions'
 
 import { test } from '../../utils/test'
 import { VERSION } from '../../version'
+
+const RUM_ATTRIBUTE_KEY_CONTRACT = {
+	documentLoad: ['app', 'environment', 'splunk.rumVersion'],
+	sessionStart: ['splunk.rumSessionId'],
+} as const
 
 test.describe('init', () => {
 	test('No spans sent when no beacon url set', async ({ recordPage }) => {
@@ -120,6 +108,9 @@ test.describe('init', () => {
 		expect(documentLoadSpans[0]).toHaveSpanAttribute(OtelSemConv.ATTR_TELEMETRY_SDK_LANGUAGE, 'webjs')
 		expect(documentLoadSpans[0]).toHaveSpanAttribute(OtelSemConv.ATTR_TELEMETRY_SDK_VERSION, VERSION)
 		expect(documentLoadSpans[0]).toHaveSpanAttribute(RumSemConv.SPLUNK_RUM_VERSION, VERSION)
+		for (const key of RUM_ATTRIBUTE_KEY_CONTRACT.documentLoad) {
+			expect(Object.keys(documentLoadSpans[0].attributes)).toContain(key)
+		}
 	})
 
 	test('session.start span is emitted for new sessions', async ({ recordPage }) => {
@@ -133,6 +124,9 @@ test.describe('init', () => {
 
 		// Verify the span has a session ID
 		expect(sessionStartSpans[0]).toHaveSpanAttribute(RumSemConv.SPLUNK_RUM_SESSION_ID)
+		for (const key of RUM_ATTRIBUTE_KEY_CONTRACT.sessionStart) {
+			expect(Object.keys(sessionStartSpans[0].attributes)).toContain(key)
+		}
 
 		// Clear received spans
 		recordPage.clearReceivedSpans()

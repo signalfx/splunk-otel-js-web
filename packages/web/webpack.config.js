@@ -239,7 +239,7 @@ const makeLibConfig = (env, argv, { moduleType, outDir, outputModule, tsconfigFi
 
 const cjsConfig = (env, argv) =>
 	makeLibConfig(env, argv, {
-		moduleType: 'commonjs',
+		moduleType: 'es6',
 		outDir: './dist/cjs',
 		outputModule: false,
 		tsconfigFile: 'tsconfig.cjs.json',

@@ -114,7 +114,7 @@ enum SpanName {
 // Return span or undefined if session replay should not be recorded
 const createSessionReplaySpanIfAllowed = (spanName: SpanName, sessionId: string | undefined): Span | undefined => {
 	if (!tracer) {
-		tracer = trace.getTracer(RumSemConv.SPLUNK_SESSION_REPLAY, VERSION)
+		tracer = trace.getTracer('splunk.sessionReplay', VERSION)
 	}
 
 	// Check if session is managed by native SDK
