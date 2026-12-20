@@ -73,6 +73,10 @@ jobs:
               if: steps.paths.outputs.run == 'true'
               run: pnpm run semconv:check
 
+            - name: Check generated client-side semantic conventions
+              if: steps.paths.outputs.run == 'true'
+              run: pnpm run semconv:client-side:check
+
     unit-tests:
         name: Unit Tests
         uses: ./.github/workflows/tests-unit.yml
