@@ -5,6 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 source "${SCRIPT_DIR}/versions.env"
+source "${ROOT_DIR}/scripts/semconv/weaver.env"
 OUTPUT_DIR="${SEMCONV_OUTPUT_DIR:-${ROOT_DIR}/packages/otel-client-side-semantic-conventions}"
 
 TEMP_DIR="$(mktemp -d)"
@@ -24,7 +25,7 @@ docker run --rm \
 	-v "${SCRIPT_DIR}/templates:/weaver/templates" \
 	-v "${OUTPUT_DIR}:/output" \
 	-w /output \
-	otel/weaver:v${WEAVER_VERSION} \
+	otel/weaver:v${WEAVER_VERSION}@${WEAVER_IMAGE_DIGEST} \
 	registry generate \
 	--registry=/source \
 	--v2 \
