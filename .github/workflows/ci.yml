@@ -20,9 +20,6 @@ jobs:
             - name: Setup
               uses: ./.github/actions/setup
 
-            - name: Check generated semantic conventions
-              run: pnpm run semconv:check
-
             - run: pnpm run version:check
 
             - name: Size check
@@ -33,6 +30,48 @@ jobs:
 
             - name: Lint docs
               run: pnpm run lint:markdown
+
+    semantic-conventions:
+        name: Semantic convention generation check
+        runs-on: ubuntu-latest
+        permissions: read-all
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #7.0.1
+              with:
+                  fetch-depth: 0
+
+            - name: Check relevant paths
+              id: paths
+              shell: bash
+              run: |
+                  if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+                      base="${{ github.event.pull_request.base.sha }}"
+                  else
+                      base="${{ github.event.before }}"
+                  fi
+
+                  changed_files="${RUNNER_TEMP}/semantic-convention-changed-files"
+
+                  if [[ -z "${base}" || "${base}" =~ ^0+$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+                      echo "run=true" >> "${GITHUB_OUTPUT}"
+                  elif ! git diff --name-only "${base}" "${GITHUB_SHA}" > "${changed_files}"; then
+                      echo "run=true" >> "${GITHUB_OUTPUT}"
+                  elif grep -Eq '^(scripts/semconv/|packages/(rum-semantic-conventions|otel-client-side-semantic-conventions)/|\.github/(workflows/ci\.yml|actions/setup/action\.yml)$|package\.json$|pnpm-lock\.yaml$)' "${changed_files}"; then
+                      echo "run=true" >> "${GITHUB_OUTPUT}"
+                  else
+                      echo "run=false" >> "${GITHUB_OUTPUT}"
+                  fi
+
+            - name: Setup
+              if: steps.paths.outputs.run == 'true'
+              uses: ./.github/actions/setup
+              with:
+                  build: 'false'
+
+            - name: Check generated semantic conventions
+              if: steps.paths.outputs.run == 'true'
+              run: pnpm run semconv:check
 
     unit-tests:
         name: Unit Tests
