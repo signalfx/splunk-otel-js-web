@@ -1,5 +1,10 @@
 name: 'Setup'
-description: 'Checkout repository, setup node, install deps, build'
+description: 'Install workspace dependencies and optionally build'
+inputs:
+    build:
+        description: 'Whether to run the workspace build after installing dependencies'
+        required: false
+        default: 'true'
 runs:
     using: 'composite'
     steps:
@@ -28,5 +33,6 @@ runs:
           run: pnpm install --frozen-lockfile
 
         - name: Build
+          if: inputs.build == 'true'
           shell: bash
           run: pnpm run build

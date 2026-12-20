@@ -1,0 +1,15 @@
+{
+	"name": "@splunk/rum-semantic-conventions",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Locally generated Splunk RUM attribute constants for the JS Web workspace",
+	"main": "./src/attribute-keys.ts",
+	"types": "./src/attribute-keys.d.ts",
+	"exports": {
+		".": {
+			"types": "./src/attribute-keys.d.ts",
+			"default": "./src/attribute-keys.ts"
+		}
+	},
+	"sideEffects": false
+}

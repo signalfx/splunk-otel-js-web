@@ -15,12 +15,13 @@
  * limitations under the License.
  *
  */
-import { accessSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 export const getPackageRoots = () => {
 	const appRoot = process.cwd()
 	const packagesDir = path.resolve(appRoot, 'packages')
+	const generatedSemanticConventionPackages = new Set(['@splunk/rum-semantic-conventions'])
 
 	return readdirSync(packagesDir, { withFileTypes: true })
 		.filter((dirent) => {
@@ -28,12 +29,15 @@ export const getPackageRoots = () => {
 				return false
 			}
 
-			try {
-				accessSync(path.resolve(packagesDir, dirent.name, 'package.json'))
-				return true
-			} catch {
+			const packageJsonPath = path.resolve(packagesDir, dirent.name, 'package.json')
+			if (!existsSync(packageJsonPath)) {
 				return false
 			}
+
+			const { name } = JSON.parse(readFileSync(packageJsonPath, 'utf8'))
+
+			// Generated semantic convention packages use their own independent versions.
+			return !generatedSemanticConventionPackages.has(name)
 		})
 		.map((dirent) => path.resolve(packagesDir, dirent.name))
 }
