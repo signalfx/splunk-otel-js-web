@@ -57,8 +57,9 @@ describe('SplunkOTLPTraceExporter', () => {
 		})
 		const span = provider.getTracer('exporter-test').startSpan('redacted', {
 			attributes: {
-				'url.full': TEST_IMAGE_URL,
 				'splunk.rumSessionId': 'test-session',
+				'splunk.rumSessionId': 'test-session',
+				'url.full': TEST_IMAGE_URL,
 				'zDropped': 'over the attribute limit',
 			},
 		})
@@ -249,8 +250,9 @@ describe('SplunkZipkinExporter', () => {
 
 		const dummySpan = buildDummySpan({
 			attributes: {
-				'url.full': TEST_IMAGE_URL,
 				'service.name': 'my-service',
+				'service.name': 'my-service',
+				'url.full': TEST_IMAGE_URL,
 			},
 			name: 'asd',
 		})

@@ -19,12 +19,12 @@
 import { context, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
 import {
+	MessagingDestinationKindValues,
+	MessagingOperationValues,
 	SEMATTRS_MESSAGING_DESTINATION,
 	SEMATTRS_MESSAGING_DESTINATION_KIND,
 	SEMATTRS_MESSAGING_OPERATION,
 	SEMATTRS_MESSAGING_SYSTEM,
-	MessagingDestinationKindValues,
-	MessagingOperationValues,
 } from '@opentelemetry/semantic-conventions'
 
 import { SessionManager } from '../managers'
@@ -193,8 +193,7 @@ export class SplunkSocketIoClientInstrumentation extends InstrumentationBase {
 							const span = inst.tracer.startSpan(`${eventName} ${MessagingOperationValues.RECEIVE}`, {
 								attributes: {
 									[SEMATTRS_MESSAGING_DESTINATION]: this.nsp,
-									[SEMATTRS_MESSAGING_DESTINATION_KIND]:
-										MessagingDestinationKindValues.TOPIC,
+									[SEMATTRS_MESSAGING_DESTINATION_KIND]: MessagingDestinationKindValues.TOPIC,
 									[SEMATTRS_MESSAGING_OPERATION]: MessagingOperationValues.RECEIVE,
 									[SEMATTRS_MESSAGING_SYSTEM]: 'socket.io',
 									[SocketIoInstrumentationAttributes.SOCKET_IO_EVENT_NAME]: eventName,
