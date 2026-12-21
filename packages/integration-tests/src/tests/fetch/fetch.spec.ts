@@ -49,8 +49,8 @@ test.describe('fetch', () => {
 		expect(responseEnd).toBeDefined()
 		expect(responseEnd).toBeLessThan(blockedUntil - 250)
 
-		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes['http.url'] === url))
-		const fetchSpan = recordPage.receivedSpans.find((span) => span.attributes['http.url'] === url)
+		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes['url.full'] === url))
+		const fetchSpan = recordPage.receivedSpans.find((span) => span.attributes['url.full'] === url)
 		expect(fetchSpan).toBeDefined()
 		const spanEnd = fetchSpan!.endTime[0] * 1000 + fetchSpan!.endTime[1] / 1_000_000
 		expect(Math.abs(spanEnd - responseEnd!)).toBeLessThan(2)
