@@ -167,7 +167,7 @@ test.describe('navigation-metrics', () => {
 		const fetchSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.attributes['component'] === 'fetch' &&
-				span.attributes['http.url'] === `http://localhost:3000${fetchUrl}`,
+				span.attributes['url.full'] === `http://localhost:3000${fetchUrl}`,
 		)
 
 		expect(routeChangeSpans).toHaveLength(1)
@@ -210,7 +210,7 @@ test.describe('navigation-metrics', () => {
 		const xhrSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.attributes['component'] === 'xml-http-request' &&
-				span.attributes['http.url'] === `http://localhost:3000${xhrUrl}`,
+				span.attributes['url.full'] === `http://localhost:3000${xhrUrl}`,
 		)
 
 		expect(routeChangeSpans).toHaveLength(1)
@@ -244,8 +244,8 @@ test.describe('navigation-metrics', () => {
 		const imageResourceSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).includes('/user-interaction/assets/splunk-black.png'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).includes('/user-interaction/assets/splunk-black.png'),
 		)
 
 		expect(routeChangeSpans).toHaveLength(1)
@@ -272,13 +272,13 @@ test.describe('navigation-metrics', () => {
 		await recordPage.locator('#btnFetchAfterPct').click()
 		await recordPage.waitForSpans((spans) =>
 			spans.some(
-				(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data?resource=after-pct-fetch',
+				(span) => span.attributes['url.full'] === 'http://localhost:3000/some-data?resource=after-pct-fetch',
 			),
 		)
 
 		const routeChangeSpan = recordPage.receivedSpans.find((span) => span.name === 'routeChange')
 		const afterPctFetchSpan = recordPage.receivedSpans.find(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data?resource=after-pct-fetch',
+			(span) => span.attributes['url.full'] === 'http://localhost:3000/some-data?resource=after-pct-fetch',
 		)
 
 		expectDefined(routeChangeSpan)
@@ -296,16 +296,16 @@ test.describe('navigation-metrics', () => {
 		await recordPage.waitForSpans(
 			(spans) =>
 				spans.filter((span) => span.name === 'routeChange').length === 1 &&
-				spans.some((span) => String(span.attributes['http.url']).includes('resource=override-slow-fetch')) &&
-				spans.some((span) => String(span.attributes['http.url']).includes('resource=override-slow-xhr')),
+				spans.some((span) => String(span.attributes['url.full']).includes('resource=override-slow-fetch')) &&
+				spans.some((span) => String(span.attributes['url.full']).includes('resource=override-slow-xhr')),
 		)
 
 		const routeChangeSpan = recordPage.receivedSpans.find((span) => span.name === 'routeChange')
 		const fetchSpan = recordPage.receivedSpans.find((span) =>
-			String(span.attributes['http.url']).includes('resource=override-slow-fetch'),
+			String(span.attributes['url.full']).includes('resource=override-slow-fetch'),
 		)
 		const xhrSpan = recordPage.receivedSpans.find((span) =>
-			String(span.attributes['http.url']).includes('resource=override-slow-xhr'),
+			String(span.attributes['url.full']).includes('resource=override-slow-xhr'),
 		)
 
 		expectDefined(routeChangeSpan)
@@ -350,7 +350,7 @@ test.describe('navigation-metrics', () => {
 					spans.filter((span) => span.name === 'routeChange').length === 2 &&
 					spans.some(
 						(span) =>
-							span.attributes['component'] === component && span.attributes['http.url'] === requestUrl,
+							span.attributes['component'] === component && span.attributes['url.full'] === requestUrl,
 					),
 			)
 
@@ -362,7 +362,7 @@ test.describe('navigation-metrics', () => {
 				(span) => span.name === 'routeChange' && String(span.attributes['location.href']).includes('#page1'),
 			)
 			const requestSpan = recordPage.receivedSpans.find(
-				(span) => span.attributes['component'] === component && span.attributes['http.url'] === requestUrl,
+				(span) => span.attributes['component'] === component && span.attributes['url.full'] === requestUrl,
 			)
 
 			expectDefined(navigationASpan)

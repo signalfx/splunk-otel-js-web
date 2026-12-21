@@ -31,7 +31,7 @@ import {
 	SpanExporter,
 	SpanProcessor,
 } from '@opentelemetry/sdk-trace'
-import { SemanticResourceAttributes } from '@opentelemetry/semantic-conventions'
+import { ATTR_TELEMETRY_SDK_NAME, ATTR_TELEMETRY_SDK_VERSION } from '@opentelemetry/semantic-conventions'
 
 import { InternalEventTarget, SplunkOtelWebEventTarget } from './event-target'
 import { type SplunkExporterConfig } from './exporters/common'
@@ -618,8 +618,8 @@ export const SplunkRum: SplunkOtelWebType = {
 			const resourceAttrs: Attributes = {
 				...SDK_INFO,
 				'app': applicationName,
-				[SemanticResourceAttributes.TELEMETRY_SDK_NAME]: '@splunk/otel-web',
-				[SemanticResourceAttributes.TELEMETRY_SDK_VERSION]: VERSION,
+				[ATTR_TELEMETRY_SDK_NAME]: '@splunk/otel-web',
+				[ATTR_TELEMETRY_SDK_VERSION]: VERSION,
 				// Splunk specific attributes
 				'splunk.rumVersion': VERSION,
 				'splunk.scriptInstance': instanceId,

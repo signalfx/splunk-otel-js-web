@@ -19,9 +19,12 @@
 import { context, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
 import {
+	ATTR_MESSAGING_DESTINATION,
+	ATTR_MESSAGING_DESTINATION_KIND,
+	ATTR_MESSAGING_OPERATION,
+	ATTR_MESSAGING_SYSTEM,
 	MessagingDestinationKindValues,
 	MessagingOperationValues,
-	SemanticAttributes,
 } from '@opentelemetry/semantic-conventions'
 
 import { SessionManager } from '../managers'
@@ -146,9 +149,9 @@ export class SplunkSocketIoClientInstrumentation extends InstrumentationBase {
 				function (this: SocketIOSocket, eventName: string, ...args) {
 					const span = inst.tracer.startSpan(`${eventName} send`, {
 						attributes: {
-							[SemanticAttributes.MESSAGING_DESTINATION]: this.nsp,
-							[SemanticAttributes.MESSAGING_DESTINATION_KIND]: MessagingDestinationKindValues.TOPIC,
-							[SemanticAttributes.MESSAGING_SYSTEM]: 'socket.io',
+							[ATTR_MESSAGING_DESTINATION]: this.nsp,
+							[ATTR_MESSAGING_DESTINATION_KIND]: MessagingDestinationKindValues.TOPIC,
+							[ATTR_MESSAGING_SYSTEM]: 'socket.io',
 							[SocketIoInstrumentationAttributes.SOCKET_IO_EVENT_NAME]: eventName,
 							[SocketIoInstrumentationAttributes.SOCKET_IO_NAMESPACE]: this.nsp,
 						},
@@ -189,11 +192,11 @@ export class SplunkSocketIoClientInstrumentation extends InstrumentationBase {
 						wrappedListener = function (this: SocketIOSocket, ...args: unknown[]) {
 							const span = inst.tracer.startSpan(`${eventName} ${MessagingOperationValues.RECEIVE}`, {
 								attributes: {
-									[SemanticAttributes.MESSAGING_DESTINATION]: this.nsp,
-									[SemanticAttributes.MESSAGING_DESTINATION_KIND]:
+									[ATTR_MESSAGING_DESTINATION]: this.nsp,
+									[ATTR_MESSAGING_DESTINATION_KIND]:
 										MessagingDestinationKindValues.TOPIC,
-									[SemanticAttributes.MESSAGING_OPERATION]: MessagingOperationValues.RECEIVE,
-									[SemanticAttributes.MESSAGING_SYSTEM]: 'socket.io',
+									[ATTR_MESSAGING_OPERATION]: MessagingOperationValues.RECEIVE,
+									[ATTR_MESSAGING_SYSTEM]: 'socket.io',
 									[SocketIoInstrumentationAttributes.SOCKET_IO_EVENT_NAME]: eventName,
 									[SocketIoInstrumentationAttributes.SOCKET_IO_NAMESPACE]: this.nsp,
 								},

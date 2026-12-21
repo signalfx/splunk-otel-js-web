@@ -196,12 +196,12 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 		}
 
 		const documentFetchSpan = exposedInstrumentation._startSpan('documentFetch', PTN.FETCH_START, entries)
-		documentFetchSpan.setAttribute('http.url', location.href)
+		documentFetchSpan.setAttribute('url.full', location.href)
 		documentFetchSpan.setAttribute('location.href', location.href)
 		exposedInstrumentation._endSpan(documentFetchSpan, PTN.RESPONSE_END, entries)
 
 		const documentLoadSpan = exposedInstrumentation._startSpan('documentLoad', PTN.FETCH_START, entries)
-		documentLoadSpan.setAttribute('http.url', location.href)
+		documentLoadSpan.setAttribute('url.full', location.href)
 		documentLoadSpan.setAttribute('location.href', location.href)
 		exposedInstrumentation._endSpan(documentLoadSpan, PTN.LOAD_EVENT_END, entries)
 		exposedInstrumentation._initResourceSpan(
@@ -224,14 +224,14 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 		)
 
 		const pageLoadSpan = setCurrentNavigationSpan.mock.calls[0][0] as Span
-		expect(pageLoadSpan.attributes['http.url']).toBe(initialUrl)
+		expect(pageLoadSpan.attributes['url.full']).toBe(initialUrl)
 		expect(pageLoadSpan.attributes['location.href']).toBe(initialUrl)
-		expect(documentFetchSpan.attributes['http.url']).toBe(initialUrl)
-		expect(documentLoadSpan.attributes['http.url']).toBe(initialUrl)
+		expect(documentFetchSpan.attributes['url.full']).toBe(initialUrl)
+		expect(documentLoadSpan.attributes['url.full']).toBe(initialUrl)
 		expect(documentFetchSpan.attributes['location.href']).toBe(initialUrl)
 		expect(documentLoadSpan.attributes['location.href']).toBe(initialUrl)
 		expect(resourceFetchSpans).toHaveLength(1)
-		expect(resourceFetchSpans[0].attributes['http.url']).toBe('https://example.com/app.css')
+		expect(resourceFetchSpans[0].attributes['url.full']).toBe('https://example.com/app.css')
 		expect(resourceFetchSpans[0].attributes['location.href']).toBe(initialUrl)
 		history.replaceState({}, '', initialUrl)
 	})
@@ -249,15 +249,15 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 			_startSpan(spanName: string, performanceName: string, entries: PerformanceEntries): Span
 		}
 		const documentFetchSpan = exposedInstrumentation._startSpan('documentFetch', PTN.FETCH_START, entries)
-		documentFetchSpan.setAttribute('http.url', location.href)
+		documentFetchSpan.setAttribute('url.full', location.href)
 		exposedInstrumentation._endSpan(documentFetchSpan, PTN.RESPONSE_END, entries)
 
 		const documentLoadSpan = exposedInstrumentation._startSpan('documentLoad', PTN.FETCH_START, entries)
-		documentLoadSpan.setAttribute('http.url', location.href)
+		documentLoadSpan.setAttribute('url.full', location.href)
 		exposedInstrumentation._endSpan(documentLoadSpan, PTN.LOAD_EVENT_END, entries)
 
-		expect(documentFetchSpan.attributes['http.url']).toBe(location.href)
-		expect(documentLoadSpan.attributes['http.url']).toBe(location.href)
+		expect(documentFetchSpan.attributes['url.full']).toBe(location.href)
+		expect(documentLoadSpan.attributes['url.full']).toBe(location.href)
 	})
 
 	it('uses the initial document URL after a route change without experimental pageLoad telemetry', () => {
@@ -289,12 +289,12 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 		}
 
 		const documentFetchSpan = exposedInstrumentation._startSpan('documentFetch', PTN.FETCH_START, entries)
-		documentFetchSpan.setAttribute('http.url', location.href)
+		documentFetchSpan.setAttribute('url.full', location.href)
 		documentFetchSpan.setAttribute('location.href', location.href)
 		exposedInstrumentation._endSpan(documentFetchSpan, PTN.RESPONSE_END, entries)
 
 		const documentLoadSpan = exposedInstrumentation._startSpan('documentLoad', PTN.FETCH_START, entries)
-		documentLoadSpan.setAttribute('http.url', location.href)
+		documentLoadSpan.setAttribute('url.full', location.href)
 		documentLoadSpan.setAttribute('location.href', location.href)
 		exposedInstrumentation._endSpan(documentLoadSpan, PTN.LOAD_EVENT_END, entries)
 		exposedInstrumentation._initResourceSpan(
@@ -316,12 +316,12 @@ describe('SplunkDocumentLoadInstrumentation', () => {
 			documentLoadSpan,
 		)
 
-		expect(documentFetchSpan.attributes['http.url']).toBe(initialUrl)
+		expect(documentFetchSpan.attributes['url.full']).toBe(initialUrl)
 		expect(documentFetchSpan.attributes['location.href']).toBe(initialUrl)
-		expect(documentLoadSpan.attributes['http.url']).toBe(initialUrl)
+		expect(documentLoadSpan.attributes['url.full']).toBe(initialUrl)
 		expect(documentLoadSpan.attributes['location.href']).toBe(initialUrl)
 		expect(resourceFetchSpans).toHaveLength(1)
-		expect(resourceFetchSpans[0].attributes['http.url']).toBe('https://example.com/app.css')
+		expect(resourceFetchSpans[0].attributes['url.full']).toBe('https://example.com/app.css')
 		expect(resourceFetchSpans[0].attributes['location.href']).toBe(initialUrl)
 		history.replaceState({}, '', initialUrl)
 	})

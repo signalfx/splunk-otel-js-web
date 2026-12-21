@@ -76,7 +76,7 @@ export class SplunkFetchInstrumentation extends FetchInstrumentation {
 				if (result.url) {
 					const url = parseUrl(result.url)
 					span.setAttribute('http.host', url.host)
-					span.setAttribute('http.scheme', url.protocol.slice(0, -1))
+					span.setAttribute('url.scheme', url.protocol.slice(0, -1))
 				}
 
 				if (result.type === 'opaque') {

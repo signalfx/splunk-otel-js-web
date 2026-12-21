@@ -19,7 +19,6 @@
 import { context, Context, ROOT_CONTEXT } from '@opentelemetry/api'
 import { isUrlIgnored } from '@opentelemetry/core'
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
-import { SemanticAttributes } from '@opentelemetry/semantic-conventions'
 import { addSpanNetworkEvents } from '@opentelemetry/web-common'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
@@ -140,8 +139,8 @@ export class SplunkPostDocLoadResourceInstrumentation extends InstrumentationBas
 		}
 
 		span.setAttribute('component', MODULE_NAME)
-		span.setAttribute(SemanticAttributes.HTTP_URL, entry.name)
-		span.setAttribute(SemanticAttributes.HTTP_METHOD, 'GET')
+		span.setAttribute('url.full', entry.name)
+		span.setAttribute('http.request.method', 'GET')
 		setBrowserNavigationPageAttributes(span, this.navigationMetricsManager, entry.fetchStart, {
 			monitorTypes: getPctMonitorTypes(entry.initiatorType),
 			type: 'resource',

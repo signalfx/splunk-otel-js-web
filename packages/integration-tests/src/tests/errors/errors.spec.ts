@@ -34,12 +34,12 @@ test.describe('errors', () => {
 				spans.some(
 					(span) =>
 						span.name === 'resourceFetch' &&
-						String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+						String(span.attributes['url.full']).endsWith('/nonexistent.png'),
 				),
 		)
 		const errorSpans = recordPage.receivedSpans.filter((span) => span.name === 'eventListener.error')
 		const resourceSpans = recordPage.receivedSpans.filter(
-			(span) => span.name === 'resourceFetch' && String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+			(span) => span.name === 'resourceFetch' && String(span.attributes['url.full']).endsWith('/nonexistent.png'),
 		)
 
 		expect(errorSpans).toHaveLength(1)
@@ -64,14 +64,14 @@ test.describe('errors', () => {
 		await recordPage.waitForSpans((spans) =>
 			spans.some(
 				(span) =>
-					span.name === 'resourceFetch' && String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+					span.name === 'resourceFetch' && String(span.attributes['url.full']).endsWith('/nonexistent.png'),
 			),
 		)
 		await recordPage.waitForTimeoutAndFlushData(500)
 
 		const errorSpans = recordPage.receivedSpans.filter((span) => span.name === 'eventListener.error')
 		const resourceSpans = recordPage.receivedSpans.filter(
-			(span) => span.name === 'resourceFetch' && String(span.attributes['http.url']).endsWith('/nonexistent.png'),
+			(span) => span.name === 'resourceFetch' && String(span.attributes['url.full']).endsWith('/nonexistent.png'),
 		)
 
 		expect(errorSpans).toHaveLength(0)

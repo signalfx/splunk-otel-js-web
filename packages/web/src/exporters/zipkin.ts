@@ -157,8 +157,8 @@ export class SplunkZipkinExporter implements SpanExporter {
 		// Remove inaccurate CORS timings
 		const zero = performance.timeOrigin * 1000
 		if (
-			span.tags['http.url'] &&
-			!(span.tags['http.url'] as string).startsWith(location.origin) &&
+			span.tags['url.full'] &&
+			!(span.tags['url.full'] as string).startsWith(location.origin) &&
 			span.timestamp > zero &&
 			span.annotations
 		) {

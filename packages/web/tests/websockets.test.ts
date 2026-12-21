@@ -63,7 +63,7 @@ describe('can produce websocket events', () => {
 		expect(wsSpans).toHaveLength(3)
 
 		wsSpans.forEach((span) => {
-			expect(span).toHaveSpanAttribute('http.url', 'ws://127.0.0.1:8979/')
+			expect(span).toHaveSpanAttribute('url.full', 'ws://127.0.0.1:8979/')
 		})
 		expect(wsSpans[0].name).toBe('connect')
 		expect(wsSpans[0].kind).toBe(SpanKind.CLIENT)
@@ -110,7 +110,7 @@ describe('can produce websocket events', () => {
 		await new Promise((resolve) => setTimeout(resolve, 1000))
 		const wsSpans = capturer.spans.filter((span) => span.attributes.component === 'websocket')
 		expect(wsSpans).toHaveLength(1)
-		expect(wsSpans[0]).toHaveSpanAttribute('http.url', 'ws://127.0.0.1:31874/')
+		expect(wsSpans[0]).toHaveSpanAttribute('url.full', 'ws://127.0.0.1:31874/')
 		expect(wsSpans[0]).toHaveSpanAttribute('component', 'websocket')
 		expect(wsSpans[0].name).toBe('connect')
 		expect(wsSpans[0]).toHaveSpanAttribute('error', true)

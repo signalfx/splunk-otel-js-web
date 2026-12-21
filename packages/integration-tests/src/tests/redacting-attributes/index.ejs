@@ -7,7 +7,7 @@
   <script>
     SplunkRumOptions.exporter.onAttributesSerializing = function (attributes) {
       return Object.keys(attributes).reduce(function (acc, key) {
-        acc[key] = key === 'http.url' || key === 'location.href' ? '[redacted]' : attributes[key];
+        acc[key] = key === 'url.full' || key === 'location.href' ? '[redacted]' : attributes[key];
         return acc;
       }, {});
     };

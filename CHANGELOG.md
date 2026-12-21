@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+**`@splunk/otel-web`**
+
+#### Upgrade custom OpenTelemetry integrations for SDK 3 and API 1.10
+
+Browser RUM agent v4 upgrades to OpenTelemetry SDK 3 and API 1.10. Standard `SplunkRum.init()` settings and built-in
+sampling and exporter options carry forward. Applications with custom OpenTelemetry integrations must review the
+[migration guide](docs/opentelemetry-sdk-3-migration.md). In particular, update span fields, resource and processor
+APIs, SDK imports and constructors, and narrow attribute values typed as `unknown`. Fetch response hooks must not read
+the response body. Sanitizers supporting both older and v4 agents should redact `http.url` and `url.full`, and review
+other URL-valued attributes such as `location.href`.
+
 ## 3.3.0
 
 ### Upgrade impact

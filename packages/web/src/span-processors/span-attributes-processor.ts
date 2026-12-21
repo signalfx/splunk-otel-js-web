@@ -85,20 +85,16 @@ export class SpanAttributesProcessor implements SpanProcessor {
 			return
 		}
 
-		// The RUM backend and existing URL redaction hooks use the legacy HTTP keys.
 		const attributes = span.attributes
-		if (attributes['url.full'] !== undefined) {
-			attributes['http.url'] ??= attributes['url.full']
-			delete attributes['url.full']
-		}
-
 		const method = attributes['http.request.method_original'] ?? attributes['http.request.method']
 		if (method !== undefined) {
+			// Keep the legacy key for RUM backend compatibility while retaining the stable OTel attribute.
 			attributes['http.method'] ??= method
 		}
 
 		const status = attributes['http.response.status_code']
 		if (status !== undefined) {
+			// Keep the legacy key for RUM backend compatibility while retaining the stable OTel attribute.
 			attributes['http.status_code'] ??= status
 		}
 	}

@@ -17,7 +17,7 @@
  */
 
 import { type Span, SpanStatusCode } from '@opentelemetry/api'
-import { SemanticAttributes } from '@opentelemetry/semantic-conventions'
+import { ATTR_HTTP_RESPONSE_STATUS_CODE } from '@opentelemetry/semantic-conventions'
 
 export const BROWSER_RESOURCE_CROSS_ORIGIN_TIMING_RESTRICTED_ATTRIBUTE =
 	'browser.resource.cross_origin_timing_restricted'
@@ -224,7 +224,7 @@ export function setResourceTimingStatus(span: Span, resource: PerformanceResourc
 		return
 	}
 
-	span.setAttribute(SemanticAttributes.HTTP_STATUS_CODE, resource.responseStatus)
+	span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, resource.responseStatus)
 
 	if (resource.responseStatus >= 400) {
 		span.setStatus({ code: SpanStatusCode.ERROR })

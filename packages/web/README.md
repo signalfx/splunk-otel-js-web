@@ -439,8 +439,11 @@ SplunkRum.init({
 		otlp: true, // Use OTLP instead of Zipkin
 		onAttributesSerializing: (attributes, span) => {
 			// Remove or hash sensitive data
-			if (attributes['http.url']) {
-				attributes['http.url'] = sanitizeUrl(attributes['http.url'])
+			for (const key of ['url.full', 'http.url', 'location.href']) {
+				const value = attributes[key]
+				if (typeof value === 'string') {
+					attributes[key] = sanitizeUrl(value)
+				}
 			}
 			return attributes
 		},

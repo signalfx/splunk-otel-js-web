@@ -772,7 +772,7 @@ describe('test xhr', () => {
 
 		const span = capturer.spans.find(
 			(s) =>
-				(s.attributes.component === 'xml-http-request' && (s.attributes['http.url'] as string)) ===
+				(s.attributes.component === 'xml-http-request' && (s.attributes['url.full'] as string)) ===
 				location.href,
 		)
 		expectDefined(span)
@@ -780,7 +780,7 @@ describe('test xhr', () => {
 		expect(span).toHaveSpanAttribute('component', 'xml-http-request')
 		expect((span.attributes['http.response_content_length'] as number) > 0).toBeTruthy()
 		// expect(span.attributes['link.spanId']).toBe('0000000000000002')
-		expect(span).toHaveSpanAttribute('http.url', location.href)
+		expect(span).toHaveSpanAttribute('url.full', location.href)
 
 		capturer.clear()
 	})
@@ -816,7 +816,7 @@ describe('test fetch', () => {
 		// assert.ok(fetchSpan.attributes['http.response_content_length'] > 0, 'Checking response_content_length.');
 
 		// expect(fetchSpan.attributes['link.spanId']).toBe('0000000000000002')
-		expect(fetchSpan).toHaveSpanAttribute('http.url', location.href)
+		expect(fetchSpan).toHaveSpanAttribute('url.full', location.href)
 	})
 })
 

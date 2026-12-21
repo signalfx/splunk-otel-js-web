@@ -29,7 +29,7 @@ test.describe('redacting-attributes', () => {
 		const receivedSpans = recordPage.receivedSpans
 		const clickSpans = receivedSpans.filter((span) => span.name === 'click')
 
-		expect(clickSpans.every((s) => s.attributes['http.url'] === '[redacted]')).toBe(true)
+		expect(clickSpans.every((s) => s.attributes['url.full'] === '[redacted]')).toBe(true)
 	})
 
 	test('keeps legacy URL redaction and preserves the application response body', async ({ recordPage }) => {
@@ -42,7 +42,7 @@ test.describe('redacting-attributes', () => {
 
 		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes.component === 'fetch'))
 		const fetchSpan = recordPage.receivedSpans.find((span) => span.attributes.component === 'fetch')
-		expect(fetchSpan?.attributes['http.url']).toBe('[redacted]')
+		expect(fetchSpan?.attributes['url.full']).toBe('[redacted]')
 		expect(fetchSpan?.attributes['test.fetch.response.status']).toBe(200)
 		expect(fetchSpan?.attributes).not.toHaveProperty('url.full')
 		expect(JSON.stringify(fetchSpan)).not.toContain('redaction-probe')

@@ -26,7 +26,6 @@ import {
 	ResourceFetchCustomAttributeFunction,
 } from '@opentelemetry/instrumentation-document-load'
 import { Span } from '@opentelemetry/sdk-trace'
-import { SemanticAttributes, SEMATTRS_HTTP_URL } from '@opentelemetry/semantic-conventions'
 import { addSpanNetworkEvents, PerformanceEntries, PerformanceTimingNames as PTN } from '@opentelemetry/web-common'
 
 import { ensurePageLoadMetricsAtLeastDocumentLoadTime, NavigationMetricsManager, SessionManager } from '../managers'
@@ -230,7 +229,7 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 			const isInitialNavigationSpan =
 				exposedSpan.name === AttributeNames.DOCUMENT_LOAD || exposedSpan.name === AttributeNames.DOCUMENT_FETCH
 			if (span && isInitialNavigationSpan) {
-				span.setAttribute(SEMATTRS_HTTP_URL, this.initialDocumentUrl)
+				span.setAttribute('url.full', this.initialDocumentUrl)
 				span.setAttribute('location.href', this.initialDocumentUrl)
 			}
 
@@ -281,12 +280,12 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 						typeof navEntries[0].responseStatus === 'number' &&
 						navEntries[0].responseStatus > 0
 					) {
-						span.setAttribute(SemanticAttributes.HTTP_STATUS_CODE, navEntries[0].responseStatus)
+						span.setAttribute('http.response.status_code', navEntries[0].responseStatus)
 					}
 				}
 
 				captureTraceParentFromPerformanceEntries(entries, span)
-				span.setAttribute(SemanticAttributes.HTTP_METHOD, 'GET')
+				span.setAttribute('http.request.method', 'GET')
 			}
 
 			if (span && exposedSpan.name === AttributeNames.DOCUMENT_LOAD) {
@@ -362,7 +361,7 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 					reportedResources.add(resource)
 				}
 
-				span.setAttribute(SEMATTRS_HTTP_URL, resource.name)
+				span.setAttribute('url.full', resource.name)
 				span.setAttribute('location.href', this.initialDocumentUrl)
 
 				const cacheHitResult = isCacheHit(resource)
@@ -428,9 +427,9 @@ export class SplunkDocumentLoadInstrumentation extends DocumentLoadInstrumentati
 			startTime: this.navigationStartTimeMillis,
 		})
 		this.pageLoadSpan.setAttribute('component', this.component)
-		this.pageLoadSpan.setAttribute(SEMATTRS_HTTP_URL, this.initialDocumentUrl)
+		this.pageLoadSpan.setAttribute('url.full', this.initialDocumentUrl)
 		this.pageLoadSpan.setAttribute('location.href', this.initialDocumentUrl)
-		this.pageLoadSpan.setAttribute(SemanticAttributes.HTTP_USER_AGENT, navigator.userAgent)
+		this.pageLoadSpan.setAttribute('user_agent.original', navigator.userAgent)
 		const startTime = this.navigationStartTimeMillis
 		if (startTime !== undefined) {
 			navigationVisibilityRecorder.startCapture(

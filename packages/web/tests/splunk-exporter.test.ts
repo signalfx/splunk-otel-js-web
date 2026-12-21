@@ -57,7 +57,7 @@ describe('SplunkOTLPTraceExporter', () => {
 		})
 		const span = provider.getTracer('exporter-test').startSpan('redacted', {
 			attributes: {
-				'http.url': TEST_IMAGE_URL,
+				'url.full': TEST_IMAGE_URL,
 				'splunk.rumSessionId': 'test-session',
 				'zDropped': 'over the attribute limit',
 			},
@@ -69,7 +69,7 @@ describe('SplunkOTLPTraceExporter', () => {
 		const exporter = new SplunkOTLPTraceExporter({
 			beaconSender: xhrSender,
 			onAttributesSerializing: (attributes) => {
-				delete attributes['http.url']
+				delete attributes['url.full']
 				return attributes
 			},
 			url: 'https://localhost',
@@ -83,7 +83,7 @@ describe('SplunkOTLPTraceExporter', () => {
 		const exportedSpan = JSON.parse(payload).resourceSpans[0].scopeSpans[0].spans[0]
 		expect(exportedSpan).toMatchObject({ droppedAttributesCount: 1, droppedEventsCount: 1 })
 		expect(payload).not.toContain(TEST_IMAGE_URL)
-		expect(captured[0].attributes['http.url']).toBe(TEST_IMAGE_URL)
+		expect(captured[0].attributes['url.full']).toBe(TEST_IMAGE_URL)
 		await provider.shutdown()
 	})
 })
@@ -191,7 +191,7 @@ describe('SplunkZipkinExporter', () => {
 
 		const dummySpan = buildDummySpan({
 			attributes: {
-				'http.url': TEST_IMAGE_URL,
+				'url.full': TEST_IMAGE_URL,
 			},
 			name: 'asd',
 		})
@@ -228,7 +228,7 @@ describe('SplunkZipkinExporter', () => {
 
 		const dummySpan = buildDummySpan({
 			attributes: {
-				'http.url': TEST_IMAGE_URL,
+				'url.full': TEST_IMAGE_URL,
 			},
 			name: 'asd',
 		})
@@ -249,7 +249,7 @@ describe('SplunkZipkinExporter', () => {
 
 		const dummySpan = buildDummySpan({
 			attributes: {
-				'http.url': TEST_IMAGE_URL,
+				'url.full': TEST_IMAGE_URL,
 				'service.name': 'my-service',
 			},
 			name: 'asd',

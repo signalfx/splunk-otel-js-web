@@ -80,8 +80,8 @@ test.describe('docload', () => {
 			(span) =>
 				span.name === 'resourceFetch' &&
 				span.attributes.component === 'document-load' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.png?delay=300'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('splunk-black.png?delay=300'),
 		)
 
 		expectDefined(pageLoadSpan)
@@ -107,7 +107,7 @@ test.describe('docload', () => {
 		const resources = ['css-font-img.css', 'splunk-black.png?delay=300', 'iframe.ejs', 'splunk.woff']
 		for (const urlEnd of resources) {
 			const resourceSpan = recordPage.receivedSpans.find(
-				(span) => span.attributes['http.url'] && String(span.attributes['http.url']).endsWith(urlEnd),
+				(span) => span.attributes['url.full'] && String(span.attributes['url.full']).endsWith(urlEnd),
 			)
 
 			expect(resourceSpan, `${urlEnd} span should exist`).toBeDefined()
@@ -120,8 +120,8 @@ test.describe('docload', () => {
 			const resourceSpans = recordPage.receivedSpans.filter(
 				(span) =>
 					span.attributes['component'] === 'document-load' &&
-					typeof span.attributes['http.url'] === 'string' &&
-					String(span.attributes['http.url']).endsWith(urlEnd),
+					typeof span.attributes['url.full'] === 'string' &&
+					String(span.attributes['url.full']).endsWith(urlEnd),
 			)
 
 			expect(resourceSpans, `${urlEnd} is not captured`).toHaveLength(0)
@@ -139,14 +139,14 @@ test.describe('docload', () => {
 		const scriptFetchSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.name === 'resourceFetch' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).includes('splunk-otel-web.js'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).includes('splunk-otel-web.js'),
 		)
 		const brokenImageFetchSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.name === 'resourceFetch' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).includes('/nosuchimage.jpg'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).includes('/nosuchimage.jpg'),
 		)
 
 		expect(scriptFetchSpans).toHaveLength(1)
@@ -220,9 +220,9 @@ test.describe('docload', () => {
 		}
 
 		expect(docFetchSpans[0]).toHaveSpanAttribute('component', 'document-load')
-		expect(docFetchSpans[0]).toHaveSpanAttribute('http.url', 'http://localhost:3000/docload/docload.ejs')
+		expect(docFetchSpans[0]).toHaveSpanAttribute('url.full', 'http://localhost:3000/docload/docload.ejs')
 		expect(docFetchSpans[0]).toHaveSpanAttribute('location.href', 'http://localhost:3000/docload/docload.ejs')
-		expect(docLoadSpans[0]).toHaveSpanAttribute('http.url', 'http://localhost:3000/docload/docload.ejs')
+		expect(docLoadSpans[0]).toHaveSpanAttribute('url.full', 'http://localhost:3000/docload/docload.ejs')
 		expect(docLoadSpans[0]).toHaveSpanAttribute('location.href', 'http://localhost:3000/docload/docload.ejs')
 
 		timesMakeSense(docFetchSpans[0].events, 'domainLookupStart', 'domainLookupEnd')
@@ -268,7 +268,7 @@ test.describe('docload', () => {
 			(spans) =>
 				spans.some((span) => span.name === 'pageLoad') &&
 				spans.some((span) => span.name === 'documentLoad') &&
-				spans.some((span) => span.attributes.component === 'fetch' && span.attributes['http.url'] === fetchUrl),
+				spans.some((span) => span.attributes.component === 'fetch' && span.attributes['url.full'] === fetchUrl),
 		)
 
 		const readyStateAtFetch = await recordPage.evaluate(
@@ -281,7 +281,7 @@ test.describe('docload', () => {
 		const pageLoadSpan = recordPage.receivedSpans.find((span) => span.name === 'pageLoad')
 		const documentLoadSpan = recordPage.receivedSpans.find((span) => span.name === 'documentLoad')
 		const fetchSpan = recordPage.receivedSpans.find(
-			(span) => span.attributes.component === 'fetch' && span.attributes['http.url'] === fetchUrl,
+			(span) => span.attributes.component === 'fetch' && span.attributes['url.full'] === fetchUrl,
 		)
 
 		expect(readyStateAtFetch).toBe('loading')
@@ -298,7 +298,7 @@ test.describe('docload', () => {
 
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'documentFetch').length === 1)
 		const ignoredResourceFetchSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/non-impactful-resource.jpg',
+			(span) => span.attributes['url.full'] === 'http://localhost:3000/non-impactful-resource.jpg',
 		)
 
 		expect(ignoredResourceFetchSpans).toHaveLength(0)
@@ -313,7 +313,7 @@ test.describe('docload', () => {
 		const ignoredResourceSpan = recordPage.receivedSpans.find(
 			(span) =>
 				span.name === 'resourceFetch' &&
-				span.attributes['http.url'] === 'http://localhost:3000/non-impactful-resource.jpg',
+				span.attributes['url.full'] === 'http://localhost:3000/non-impactful-resource.jpg',
 		)
 
 		expectDefined(docLoadSpan)
@@ -338,7 +338,7 @@ test.describe('docload', () => {
 					(span) =>
 						span.name === 'resourceFetch' &&
 						span.attributes['component'] === 'document-load' &&
-						span.attributes['http.url'] === resourceUrl,
+						span.attributes['url.full'] === resourceUrl,
 				),
 		)
 
@@ -349,7 +349,7 @@ test.describe('docload', () => {
 			(span) =>
 				span.name === 'resourceFetch' &&
 				span.attributes['component'] === 'document-load' &&
-				span.attributes['http.url'] === resourceUrl,
+				span.attributes['url.full'] === resourceUrl,
 		)
 
 		expectDefined(docLoadSpan)

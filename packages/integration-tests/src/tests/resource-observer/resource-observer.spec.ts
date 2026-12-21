@@ -26,47 +26,47 @@ test.describe('resource observer', () => {
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'guard-span').length === 1)
 		const agentSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-otel-web.js'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('splunk-otel-web.js'),
 		)
 		const audioSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('image.png?media=audio'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('image.png?media=audio'),
 		)
 		const imageSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('image.png?noCache=true'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('image.png?noCache=true'),
 		)
 		const imageBlackSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.svg?delay=100'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('splunk-black.svg?delay=100'),
 		)
 		const scriptSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('test.js'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('test.js'),
 		)
 		const videoSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('image.png?media=video'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('image.png?media=video'),
 		)
 		const cssSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('css-font-img.css?postload=true'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('css-font-img.css?postload=true'),
 		)
 		const fontSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk.woff'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('splunk.woff'),
 		)
 
 		expect(agentSpans).toHaveLength(1)
@@ -77,27 +77,27 @@ test.describe('resource observer', () => {
 		expect(imageBlackSpans).toHaveLength(1)
 		expect(imageBlackSpans[0].events.length).toBe(8)
 		expect(imageBlackSpans[0]).toHaveSpanAttribute(
-			'http.url',
+			'url.full',
 			'http://localhost:3000/resource-observer/assets/splunk-black.svg?delay=100',
 		)
 		expect(imageBlackSpans[0]).toHaveSpanAttribute('http.cache.hit', false)
 
 		expect(scriptSpans).toHaveLength(1)
 		expect(scriptSpans[0].events.length).toBe(8)
-		expect(scriptSpans[0]).toHaveSpanAttribute('http.url', 'http://localhost:3000/resource-observer/assets/test.js')
+		expect(scriptSpans[0]).toHaveSpanAttribute('url.full', 'http://localhost:3000/resource-observer/assets/test.js')
 		expect(scriptSpans[0]).toHaveSpanAttribute('http.cache.hit', false)
 
 		expect(cssSpans).toHaveLength(1)
 		expect(cssSpans[0]).toHaveSpanAttribute('component', 'splunk-post-doc-load-resource')
 		expect(cssSpans[0]).toHaveSpanAttribute(
-			'http.url',
+			'url.full',
 			'http://localhost:3000/resource-observer/assets/css-font-img.css?postload=true',
 		)
 
 		expect(fontSpans).toHaveLength(1)
 		expect(fontSpans[0]).toHaveSpanAttribute('component', 'splunk-post-doc-load-resource')
 		expect(fontSpans[0]).toHaveSpanAttribute(
-			'http.url',
+			'url.full',
 			'http://localhost:3000/resource-observer/assets/splunk.woff',
 		)
 	})
@@ -127,16 +127,16 @@ test.describe('resource observer', () => {
 				spans.some(
 					(span) =>
 						span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-						typeof span.attributes['http.url'] === 'string' &&
-						String(span.attributes['http.url']).endsWith('splunk-black.svg?afterRouteChange=true'),
+						typeof span.attributes['url.full'] === 'string' &&
+						String(span.attributes['url.full']).endsWith('splunk-black.svg?afterRouteChange=true'),
 				),
 		)
 
 		const routeResourceSpans = recordPage.receivedSpans.filter(
 			(span) =>
 				span.attributes['component'] === 'splunk-post-doc-load-resource' &&
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.svg?afterRouteChange=true'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('splunk-black.svg?afterRouteChange=true'),
 		)
 
 		expect(routeResourceSpans).toHaveLength(1)
@@ -150,13 +150,13 @@ test.describe('resource observer', () => {
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'guard-span').length === 1)
 		const imageBlackSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.svg'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('splunk-black.svg'),
 		)
 		const scriptSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('test.js'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('test.js'),
 		)
 
 		expect(imageBlackSpans).toHaveLength(0)
@@ -169,8 +169,8 @@ test.describe('resource observer', () => {
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'guard-span').length === 1)
 		const imageBlackSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.svg'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('splunk-black.svg'),
 		)
 
 		expect(imageBlackSpans).toHaveLength(1)
@@ -191,8 +191,8 @@ test.describe('resource observer', () => {
 		await recordPage.waitForSpans((spans) => spans.filter((span) => span.name === 'guard-span').length === 1)
 		const imageSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('image.png?noCache=true'),
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('image.png?noCache=true'),
 		)
 
 		expect(imageSpans).toHaveLength(2)
@@ -208,15 +208,15 @@ test.describe('resource observer', () => {
 
 		const imageRootSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.png') &&
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('splunk-black.png') &&
 				span.attributes['component'] === 'splunk-post-doc-load-resource',
 		)
 		const imageParentSpans = recordPage.receivedSpans.filter((span) => span.name === 'image-parent')
 		const imageChildSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('splunk-black.svg') &&
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('splunk-black.svg') &&
 				span.attributes['component'] === 'splunk-post-doc-load-resource',
 		)
 
@@ -233,15 +233,15 @@ test.describe('resource observer', () => {
 
 		const scriptRootSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('test.js') &&
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('test.js') &&
 				span.attributes['component'] === 'splunk-post-doc-load-resource',
 		)
 		const scriptParentSpans = recordPage.receivedSpans.filter((span) => span.name === 'script-parent')
 		const scriptChildSpans = recordPage.receivedSpans.filter(
 			(span) =>
-				typeof span.attributes['http.url'] === 'string' &&
-				String(span.attributes['http.url']).endsWith('test-alt.js') &&
+				typeof span.attributes['url.full'] === 'string' &&
+				String(span.attributes['url.full']).endsWith('test-alt.js') &&
 				span.attributes['component'] === 'splunk-post-doc-load-resource',
 		)
 

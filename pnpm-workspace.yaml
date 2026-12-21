@@ -12,7 +12,7 @@ catalog:
   '@opentelemetry/otlp-transformer': 0.302.0
   '@opentelemetry/resources': 3.1.2
   '@opentelemetry/sdk-trace': 3.1.2
-  '@opentelemetry/semantic-conventions': 1.39.0
+  '@opentelemetry/semantic-conventions': 1.45.0
   '@opentelemetry/web-common': 0.302.0
 
 onlyBuiltDependencies:
