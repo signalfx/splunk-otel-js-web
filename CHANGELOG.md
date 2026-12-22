@@ -13,7 +13,9 @@ sampling and exporter options carry forward. Applications with custom OpenTeleme
 [migration guide](docs/opentelemetry-sdk-3-migration.md). In particular, update span fields, resource and processor
 APIs, SDK imports and constructors, and narrow attribute values typed as `unknown`. Fetch response hooks must not read
 the response body. Sanitizers supporting both older and v4 agents should redact `http.url` and `url.full`, and review
-other URL-valued attributes such as `location.href`.
+other URL-valued attributes such as `location.href`. Fetch, XHR, and resource network spans now emit
+`http.request.method` and `http.response.status_code`; the legacy `http.method` and `http.status_code` aliases are no
+longer emitted. Update custom instrumentation and downstream consumers that read those aliases.
 
 ## 3.3.0
 

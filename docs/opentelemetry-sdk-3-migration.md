@@ -12,7 +12,9 @@ Splunk Browser RUM agent v4 and its Session Replay recorder move to OpenTelemetr
 
 ## 2. Review other `SplunkRum` APIs and provider access
 
-- The agent owns its global provider registration when it initializes. If your application owns a separate provider, register it through the OpenTelemetry API. Do not call `WebTracerProvider.register()` on SDK 3 providers.
+- The agent registers its own global provider, context manager, and propagator during initialization. If your application owns a separate SDK 3 provider, register those globals explicitly with `trace.setGlobalTracerProvider(provider)`,
+  `context.setGlobalContextManager(contextManager)`, and `propagation.setGlobalPropagator(propagator)`. Do not call
+  `WebTracerProvider.register()` on SDK 3 providers.
 - Agent initialization owns context hooks, the span emitter, and provider resource/processor settings. Use `spanProcessors` for custom processors and `SplunkRum.resource` for the agent resource.
 - The agent's page-hide flush uses its own processor. For processors you create, configure batch options on the processor and pass `{ timeoutMillis }` to each `forceFlush()` call; `forceFlushTimeoutMillis` is removed.
 - Move span limits from `tracer.generalLimits` or browser `window.OTEL_*` settings into `tracer.spanLimits`. Set batch timing and queue limits on the processor you create.
@@ -23,7 +25,7 @@ Splunk Browser RUM agent v4 and its Session Replay recorder move to OpenTelemetr
 - Import trace SDK classes and types from `@opentelemetry/sdk-trace`. Construct processors with an options object, such as `new SimpleSpanProcessor({ exporter })` or `new BatchSpanProcessor({ exporter, scheduledDelayMillis: 1000 })`. Use `tracer.startSpan()`; the SDK `Span` class is no longer available as a value.
 - Replace `span.parentSpanId` with `span.parentSpanContext?.spanId` and `span.instrumentationLibrary` with `span.instrumentationScope`. Replace `IResource` with the `Resource` type and `new Resource(...)` with `resourceFromAttributes()`, `defaultResource()`, or `emptyResource()`.
 - Import `AlwaysOnSampler` and `AlwaysOffSampler` from `@opentelemetry/sdk-trace`, not `@opentelemetry/core`. Use public package imports; deep imports are unsupported, and build tools must resolve package export maps.
-- Use current HTTP semantic attributes such as `url.full`, `url.scheme`, `http.request.method`, and `http.response.status_code`. The RUM backend accepts the legacy HTTP names for existing data and query inputs; new agent spans emit the stable names. Update custom instrumentation and exporters that read legacy URL keys.
+- Use current HTTP semantic attributes such as `url.full`, `url.scheme`, `http.request.method`, and `http.response.status_code`. Fetch, XHR, and resource network spans no longer emit the legacy `http.method` or `http.status_code` aliases. Update custom instrumentation, queries, and exporters that read those attributes. The RUM backend continues to accept legacy names for existing data and query inputs. Update URL consumers to use `url.full`; older v3 spans may still carry `http.url`.
 - When your application also installs OpenTelemetry, align browser API copies to 1.10 and choose one owner for global trace, context, and propagation registration. A registry created earlier by API 1.9 can prevent API 1.10 from registering. Verify page load order, manual-span correlation, and teardown on a shared page.
 - Use Node.js 22.15.0 or later for SDK 3 build tooling. The agent continues to publish both ES module and CommonJS browser bundles.
 

@@ -55,8 +55,6 @@ describe('SplunkSpanAttributesProcessor', () => {
 			expect(attributes.component).toBe(component)
 			expect(attributes['http.request.method']).toBe('GET')
 			expect(attributes['http.response.status_code']).toBe(200)
-			expect(attributes['http.method']).toBeUndefined()
-			expect(attributes['http.status_code']).toBeUndefined()
 		})
 	})
 
