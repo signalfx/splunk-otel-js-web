@@ -251,6 +251,27 @@ describe('test init', () => {
 			expect(baggage?.getEntry('feature')?.metadata?.toString()).toBe('metadata')
 		})
 
+		it('injects baggage after initialization', () => {
+			SplunkRum.init({
+				applicationName: 'app',
+				beaconEndpoint: 'https://127.0.0.1:8888/inject-baggage',
+				rumAccessToken: undefined,
+			})
+
+			const contextWithBaggage = propagation.setBaggage(
+				ROOT_CONTEXT,
+				propagation.createBaggage({
+					feature: { value: 'beta' },
+					tenant: { value: 'acme' },
+				}),
+			)
+			const carrier: Record<string, string> = {}
+			propagation.inject(contextWithBaggage, carrier)
+
+			expect(carrier.baggage).toContain('tenant=acme')
+			expect(carrier.baggage).toContain('feature=beta')
+		})
+
 		it('drops oversized baggage after initialization', () => {
 			SplunkRum.init({
 				applicationName: 'app',

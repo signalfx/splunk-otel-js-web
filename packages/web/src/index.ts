@@ -17,7 +17,7 @@
  */
 
 import { Attributes, diag, DiagConsoleLogger, type DiagLogger, DiagLogLevel } from '@opentelemetry/api'
-import { CompositePropagator, SDK_INFO, W3CTraceContextPropagator } from '@opentelemetry/core'
+import { CompositePropagator, SDK_INFO, W3CBaggagePropagator, W3CTraceContextPropagator } from '@opentelemetry/core'
 import { registerInstrumentations } from '@opentelemetry/instrumentation'
 import { defaultResource, type Resource, resourceFromAttributes } from '@opentelemetry/resources'
 import {
@@ -61,7 +61,6 @@ import {
 	UserInteractionEventsConfig,
 } from './instrumentations'
 import { ElementVisibilityObserver } from './observers/element-visibility-observer'
-import { SafeW3CBaggagePropagator } from './safe-w3c-baggage-propagator'
 import { BrowserInstanceService } from './services/browser-instance-service'
 import { SessionBasedSampler } from './session-based-sampler'
 import { SpanAttributesProcessor, SpanEmitterProcessor } from './span-processors'
@@ -833,7 +832,7 @@ export const SplunkRum: SplunkOtelWebType = {
 					onBeforeContextStart: () => _postDocLoadInstrumentation?.onBeforeContextChange(),
 				}),
 				propagator: new CompositePropagator({
-					propagators: [new W3CTraceContextPropagator(), new SafeW3CBaggagePropagator()],
+					propagators: [new W3CTraceContextPropagator(), new W3CBaggagePropagator()],
 				}),
 			})
 
