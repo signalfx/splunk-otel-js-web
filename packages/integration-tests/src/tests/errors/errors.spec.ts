@@ -51,7 +51,8 @@ test.describe('errors', () => {
 		expect(errorSpans[0]).toHaveSpanAttribute('error.message', 'Failed to load <img src="/nonexistent.png" />')
 		expect(resourceSpans.length).toBeGreaterThanOrEqual(1)
 		if (browserName !== 'webkit') {
-			expect(Number.parseInt(String(resourceSpans[0].attributes['http.status_code']))).toBe(404)
+			expect(resourceSpans[0]).toHaveSpanAttribute('http.response.status_code', 404)
+			expect(resourceSpans[0].attributes['http.status_code']).toBeUndefined()
 			expect(resourceSpans[0].status.code).toBe(SpanStatusCode.ERROR)
 		}
 	})
@@ -77,7 +78,8 @@ test.describe('errors', () => {
 		expect(errorSpans).toHaveLength(0)
 		expect(resourceSpans.length).toBeGreaterThanOrEqual(1)
 		if (browserName !== 'webkit') {
-			expect(Number.parseInt(String(resourceSpans[0].attributes['http.status_code']))).toBe(404)
+			expect(resourceSpans[0]).toHaveSpanAttribute('http.response.status_code', 404)
+			expect(resourceSpans[0].attributes['http.status_code']).toBeUndefined()
 			expect(resourceSpans[0].status.code).toBe(SpanStatusCode.ERROR)
 		}
 	})

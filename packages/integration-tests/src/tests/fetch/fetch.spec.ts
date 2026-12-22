@@ -70,9 +70,11 @@ test.describe('fetch', () => {
 
 		expect(fetchSpans).toHaveLength(1)
 		expect(fetchSpans[0]).toHaveSpanAttribute('component', 'fetch')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_code', 200)
+		expect(fetchSpans[0]).toHaveSpanAttribute('http.response.status_code', 200)
+		expect(fetchSpans[0].attributes['http.status_code']).toBeUndefined()
 		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_text', 'OK')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.method', 'GET')
+		expect(fetchSpans[0]).toHaveSpanAttribute('http.request.method', 'GET')
+		expect(fetchSpans[0].attributes['http.method']).toBeUndefined()
 		expect(fetchSpans[0]).toHaveSpanAttribute('url.full', 'http://localhost:3000/some-data')
 		expect(fetchSpans[0]).toHaveSpanAttribute('http.response_content_length', 49)
 		expect(fetchSpans[0].attributes['browser.resource.cross_origin_timing_restricted']).toBeUndefined()
@@ -231,9 +233,11 @@ test.describe('fetch', () => {
 
 		expect(fetchSpans).toHaveLength(1)
 		expect(fetchSpans[0]).toHaveSpanAttribute('component', 'fetch')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_code', 200)
+		expect(fetchSpans[0]).toHaveSpanAttribute('http.response.status_code', 200)
+		expect(fetchSpans[0].attributes['http.status_code']).toBeUndefined()
 		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_text', 'OK')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.method', 'GET')
+		expect(fetchSpans[0]).toHaveSpanAttribute('http.request.method', 'GET')
+		expect(fetchSpans[0].attributes['http.method']).toBeUndefined()
 		expect(fetchSpans[0]).toHaveSpanAttribute('http.host', 'localhost:3001')
 
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)

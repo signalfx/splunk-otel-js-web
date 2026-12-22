@@ -29,7 +29,6 @@ import { BROWSER_NAVIGATION_OPERATION_ATTRIBUTE } from '../managers/navigation-m
 // Without this tolerance, [firefox] cookies > Connectivity events are captured can drop documentFetch spans.
 const SESSION_START_TIME_SKEW_TOLERANCE_MS = 1000
 
-const DOCUMENT_LOAD_SCOPE = '@opentelemetry/instrumentation-document-load'
 const NETWORK_COMPONENTS = new Map([
 	['@opentelemetry/instrumentation-fetch', 'fetch'],
 	['@opentelemetry/instrumentation-xml-http-request', 'xml-http-request'],
@@ -79,26 +78,6 @@ export class SpanAttributesProcessor implements SpanProcessor {
 		}
 	}
 
-	onEnding(span: Span): void {
-		const scope = span.instrumentationScope.name
-		if (!NETWORK_COMPONENTS.has(scope) && scope !== DOCUMENT_LOAD_SCOPE) {
-			return
-		}
-
-		const attributes = span.attributes
-		const method = attributes['http.request.method_original'] ?? attributes['http.request.method']
-		if (method !== undefined) {
-			// Keep the legacy key for RUM backend compatibility while retaining the stable OTel attribute.
-			attributes['http.method'] ??= method
-		}
-
-		const status = attributes['http.response.status_code']
-		if (status !== undefined) {
-			// Keep the legacy key for RUM backend compatibility while retaining the stable OTel attribute.
-			attributes['http.status_code'] ??= status
-		}
-	}
-
 	onStart(span: Span): void {
 		if (this.navigationMetricsManager && span.attributes[BROWSER_NAVIGATION_OPERATION_ATTRIBUTE] === undefined) {
 			const startTime = hrTimeToMilliseconds(span.startTime) - performance.timeOrigin
@@ -114,7 +93,7 @@ export class SpanAttributesProcessor implements SpanProcessor {
 
 		span.setAttributes(this._globalAttributes)
 
-		// Upstream no longer supplies component. Set it before the emitter dispatches start events.
+		// Set component before span-start listeners route network events.
 		const component = NETWORK_COMPONENTS.get(span.instrumentationScope.name)
 		if (component) {
 			span.setAttribute('component', component)

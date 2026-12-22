@@ -60,7 +60,6 @@ export class SplunkFetchInstrumentation extends FetchInstrumentation {
 		config.applyCustomAttributesOnSpan = function (span, request, result) {
 			// Temporary return to old span name until cleared by backend
 			span.updateName(`HTTP ${(request.method || 'GET').toUpperCase()}`)
-			span.setAttribute('component', 'fetch')
 
 			const navigationActivity = navigationActivities.get(span)
 			if (navigationActivity) {

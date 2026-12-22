@@ -34,6 +34,32 @@ describe('SplunkSpanAttributesProcessor', () => {
 	const userManager = new UserManager('anonymousTracking', storageManager)
 	const sessionManager = new SessionManager(storageManager)
 
+	describe('network span attributes', () => {
+		it.each([
+			['@opentelemetry/instrumentation-fetch', 'fetch'],
+			['@opentelemetry/instrumentation-xml-http-request', 'xml-http-request'],
+		])('keeps stable HTTP attributes without adding legacy aliases for %s', async (scope, component) => {
+			const processor = new SpanAttributesProcessor(sessionManager, userManager, {}, true, false)
+			const { exporter, provider } = createTestTracer(processor)
+			const tracer = provider.getTracer(scope)
+			const span = tracer.startSpan('network-span', {
+				attributes: {
+					'http.request.method': 'GET',
+					'http.response.status_code': 200,
+				},
+			})
+			span.end()
+			await provider.forceFlush()
+
+			const attributes = exporter.getFinishedSpans()[0].attributes
+			expect(attributes.component).toBe(component)
+			expect(attributes['http.request.method']).toBe('GET')
+			expect(attributes['http.response.status_code']).toBe(200)
+			expect(attributes['http.method']).toBeUndefined()
+			expect(attributes['http.status_code']).toBeUndefined()
+		})
+	})
+
 	describe('setting global attribute', () => {
 		it('should set attributes via constructor', () => {
 			const processor = new SpanAttributesProcessor(sessionManager, userManager, {

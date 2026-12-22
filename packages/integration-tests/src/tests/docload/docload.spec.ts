@@ -198,7 +198,8 @@ test.describe('docload', () => {
 		expect(scriptFetchSpans[0]).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.pctRelevant, true)
 		if (browserName !== 'webkit') {
 			// Webkit does not support https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/responseStatus
-			expect(Number.parseInt(String(scriptFetchSpans[0].attributes['http.status_code']))).toBe(200)
+			expect(scriptFetchSpans[0]).toHaveSpanAttribute('http.response.status_code', 200)
+			expect(scriptFetchSpans[0].attributes['http.status_code']).toBeUndefined()
 			expect(scriptFetchSpans[0]).toHaveSpanAttribute('http.cache.hit', false)
 		}
 
@@ -216,7 +217,8 @@ test.describe('docload', () => {
 		expect(brokenImageFetchSpans[0]).toHaveSpanAttribute(BROWSER_NAVIGATION_ATTRIBUTES.pctRelevant, true)
 		if (browserName !== 'webkit') {
 			// Webkit does not support https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/responseStatus
-			expect(Number.parseInt(String(brokenImageFetchSpans[0].attributes['http.status_code']))).toBe(404)
+			expect(brokenImageFetchSpans[0]).toHaveSpanAttribute('http.response.status_code', 404)
+			expect(brokenImageFetchSpans[0].attributes['http.status_code']).toBeUndefined()
 		}
 
 		expect(docFetchSpans[0]).toHaveSpanAttribute('component', 'document-load')
@@ -235,7 +237,8 @@ test.describe('docload', () => {
 		expect(docFetchSpans[0]).toHaveSpanAttribute('link.spanId')
 		if (browserName !== 'webkit') {
 			// Webkit does not support https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/responseStatus
-			expect(Number.parseInt(String(docFetchSpans[0].attributes['http.status_code']))).toBe(200)
+			expect(docFetchSpans[0]).toHaveSpanAttribute('http.response.status_code', 200)
+			expect(docFetchSpans[0].attributes['http.status_code']).toBeUndefined()
 		}
 
 		expect(Number.parseInt(String(scriptFetchSpans[0].attributes['http.response_content_length']))).toBeGreaterThan(
