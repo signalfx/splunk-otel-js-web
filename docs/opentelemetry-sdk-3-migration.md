@@ -1,6 +1,6 @@
 # Migrate custom OpenTelemetry code for Browser RUM agent v4
 
-Splunk Browser RUM agent v4 and its Session Replay recorder move to OpenTelemetry SDK 3 and API 1.10. Load matching agent and recorder versions. Standard `SplunkRum.init()` settings and the agent's built-in sampling and exporter options carry forward. Review custom integrations in these three places before upgrading.
+Splunk Browser RUM agent v4 and its Session Replay recorder move to OpenTelemetry SDK 3 and API 1.10. Load matching agent and recorder versions. Standard `SplunkRum.init()` settings and the agent's built-in sampling and exporter options carry forward. Review custom integrations in each of these three areas before upgrading.
 
 ## 1. Review `SplunkRum.init()` hooks and processors
 
