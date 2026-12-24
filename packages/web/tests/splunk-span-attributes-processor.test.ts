@@ -16,12 +16,7 @@
  *
  */
 
-import {
-	AlwaysOffSampler,
-	BasicTracerProvider,
-	InMemorySpanExporter,
-	SimpleSpanProcessor,
-} from '@opentelemetry/sdk-trace-base'
+import { AlwaysOffSampler, InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { describe, expect, it } from 'vitest'
 
 import { NavigationMetricsManager, SessionManager, StorageManager, UserManager } from '../src/managers'
@@ -38,6 +33,30 @@ describe('SplunkSpanAttributesProcessor', () => {
 	})
 	const userManager = new UserManager('anonymousTracking', storageManager)
 	const sessionManager = new SessionManager(storageManager)
+
+	describe('network span attributes', () => {
+		it.each([
+			['@opentelemetry/instrumentation-fetch', 'fetch'],
+			['@opentelemetry/instrumentation-xml-http-request', 'xml-http-request'],
+		])('keeps stable HTTP attributes without adding legacy aliases for %s', async (scope, component) => {
+			const processor = new SpanAttributesProcessor(sessionManager, userManager, {}, true, false)
+			const { exporter, provider } = createTestTracer(processor)
+			const tracer = provider.getTracer(scope)
+			const span = tracer.startSpan('network-span', {
+				attributes: {
+					'http.request.method': 'GET',
+					'http.response.status_code': 200,
+				},
+			})
+			span.end()
+			await provider.forceFlush()
+
+			const attributes = exporter.getFinishedSpans()[0].attributes
+			expect(attributes.component).toBe(component)
+			expect(attributes['http.request.method']).toBe('GET')
+			expect(attributes['http.response.status_code']).toBe(200)
+		})
+	})
 
 	describe('setting global attribute', () => {
 		it('should set attributes via constructor', () => {
@@ -172,7 +191,7 @@ describe('SplunkSpanAttributesProcessor', () => {
 				navigationMetricsManager,
 			)
 			const { exporter, provider, tracer } = createTestTracer(processor)
-			const sampledOutProvider = new BasicTracerProvider({ sampler: new AlwaysOffSampler() })
+			const sampledOutProvider = new TracerProvider({ sampler: new AlwaysOffSampler() })
 			const sampledOutRouteChangeSpan = sampledOutProvider
 				.getTracer('sampled-out-route-change-test')
 				.startSpan(BROWSER_NAVIGATION_ROUTE_CHANGE_OPERATION, { startTime: performance.timeOrigin + 200 })
@@ -202,9 +221,7 @@ describe('SplunkSpanAttributesProcessor', () => {
 
 function createTestTracer(processor: SpanAttributesProcessor) {
 	const exporter = new InMemorySpanExporter()
-	const provider = new BasicTracerProvider()
-	provider.addSpanProcessor(processor)
-	provider.addSpanProcessor(new SimpleSpanProcessor(exporter))
+	const provider = new TracerProvider({ spanProcessors: [processor, new SimpleSpanProcessor({ exporter })] })
 
 	return {
 		exporter,

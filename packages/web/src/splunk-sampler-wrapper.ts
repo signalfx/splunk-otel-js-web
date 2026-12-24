@@ -17,7 +17,7 @@
  */
 
 import { Attributes, Context, Link, SpanKind } from '@opentelemetry/api'
-import { Sampler, SamplingResult } from '@opentelemetry/sdk-trace-web'
+import { Sampler, SamplingResult } from '@opentelemetry/sdk-trace'
 
 export class SplunkSamplerWrapper implements Sampler {
 	constructor(

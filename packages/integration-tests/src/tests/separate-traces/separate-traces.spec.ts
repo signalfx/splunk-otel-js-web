@@ -22,12 +22,12 @@ import { test } from '../../utils/test'
 
 const isTestXhrSpan = (span: ExportedTestSpan) =>
 	span.attributes['component'] === 'xml-http-request' &&
-	(String(span.attributes['http.url']).includes('/some-data') ||
-		String(span.attributes['http.url']).includes('/no-server-timings'))
+	(String(span.attributes['url.full']).includes('/some-data') ||
+		String(span.attributes['url.full']).includes('/no-server-timings'))
 
 const isTraceparentXhrSpan = (span: ExportedTestSpan) =>
 	span.attributes['component'] === 'xml-http-request' &&
-	String(span.attributes['http.url']).includes('/echo-traceparent')
+	String(span.attributes['url.full']).includes('/echo-traceparent')
 
 test.describe('separateTraces configuration', () => {
 	test.describe('XHR with separateTraces: true', () => {

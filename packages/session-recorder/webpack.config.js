@@ -53,6 +53,16 @@ const getBaseConfig = (env, argv) => {
 		module: {
 			rules: [
 				{
+					include: /[\\/]node_modules[\\/]@opentelemetry[\\/]/,
+					test: /\.m?js$/,
+					use: [
+						{
+							loader: 'swc-loader',
+							options: { env: swcEnv, jsc: { externalHelpers: true } },
+						},
+					],
+				},
+				{
 					generator: {
 						filename: 'background-service.html',
 					},
@@ -169,9 +179,6 @@ const cjsConfig = (env, argv) => {
 									parser: {
 										syntax: 'typescript',
 									},
-								},
-								module: {
-									type: 'commonjs',
 								},
 							},
 						},

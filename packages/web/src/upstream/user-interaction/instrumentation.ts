@@ -263,10 +263,10 @@ export class UserInteractionInstrumentation<
 				{
 					attributes: {
 						[AttributeNames.EVENT_TYPE]: eventName,
-						[AttributeNames.HTTP_URL]: window.location.href,
 						[AttributeNames.TARGET_ELEMENT]: element.tagName,
 						[AttributeNames.TARGET_INTERACTIVE]: interactive,
 						[AttributeNames.TARGET_XPATH]: xpath,
+						[AttributeNames.URL_FULL]: window.location.href,
 						component: this.moduleName,
 					},
 				},

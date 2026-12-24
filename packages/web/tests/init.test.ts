@@ -16,9 +16,9 @@
  *
  */
 
-import { context, diag, propagation, ROOT_CONTEXT, trace } from '@opentelemetry/api'
+import { context, diag, DiagConsoleLogger, propagation, ROOT_CONTEXT, trace } from '@opentelemetry/api'
 import { addHrTimes, hrTimeToMilliseconds, millisToHrTime, timeInputToHrTime } from '@opentelemetry/core'
-import * as tracing from '@opentelemetry/sdk-trace-base'
+import * as tracing from '@opentelemetry/sdk-trace'
 import { expectDefined } from '@test-utils/assertions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -55,13 +55,9 @@ type FrustrationSignalsConfig = {
 }
 
 const doesBeaconUrlEndWith = (suffix: string) => {
-	const sps = (SplunkRum.provider?.getActiveSpanProcessor() as any)._spanProcessors
-	const exporterProcessor = sps.find(
-		(spanProcessor: any) => spanProcessor?._exporter?.beaconUrl || spanProcessor?._exporter?.url,
-	)
-	expectDefined(exporterProcessor, 'Unable to find exporter span processor.')
-	// TODO: refactor to make beaconUrl field private
-	const beaconUrl = exporterProcessor._exporter.beaconUrl || exporterProcessor._exporter.url
+	const exporter = (SplunkRum._processor as any)?._exporter
+	expectDefined(exporter, 'Unable to find the trace exporter.')
+	const beaconUrl = exporter.beaconUrl || exporter.url
 	expect(beaconUrl.endsWith(suffix), `Checking beaconUrl if (${beaconUrl}) ends with ${suffix}`).toBeTruthy()
 }
 
@@ -253,6 +249,27 @@ describe('test init', () => {
 			expect(baggage?.getEntry('tenant')?.value).toBe('acme')
 			expect(baggage?.getEntry('feature')?.value).toBe('beta')
 			expect(baggage?.getEntry('feature')?.metadata?.toString()).toBe('metadata')
+		})
+
+		it('injects baggage after initialization', () => {
+			SplunkRum.init({
+				applicationName: 'app',
+				beaconEndpoint: 'https://127.0.0.1:8888/inject-baggage',
+				rumAccessToken: undefined,
+			})
+
+			const contextWithBaggage = propagation.setBaggage(
+				ROOT_CONTEXT,
+				propagation.createBaggage({
+					feature: { value: 'beta' },
+					tenant: { value: 'acme' },
+				}),
+			)
+			const carrier: Record<string, string> = {}
+			propagation.inject(contextWithBaggage, carrier)
+
+			expect(carrier.baggage).toContain('tenant=acme')
+			expect(carrier.baggage).toContain('feature=beta')
 		})
 
 		it('drops oversized baggage after initialization', () => {
@@ -624,6 +641,31 @@ describe('test init', () => {
 	})
 
 	describe('multiple instance protection', () => {
+		it.each(['1.9.1', '1.10.0'])('preserves a host tracer provider registered with API %s', (version) => {
+			const hostProvider = new tracing.TracerProvider()
+			const hostLogger = new DiagConsoleLogger()
+			const globalApi = { diag: hostLogger, trace: hostProvider, version }
+			setGlobalOtelApi(globalApi)
+			const warn = vi.spyOn(console, 'warn')
+
+			try {
+				init()
+				expect(SplunkRum.inited).toBe(true)
+				expect(SplunkRum.provider?.getTracer('rum').startSpan('rum-test').isRecording()).toBe(true)
+				expect(getGlobalOtelApi().trace).toBe(hostProvider)
+				expect(warn).toHaveBeenCalledWith(
+					expect.stringContaining('OpenTelemetry globals could not be registered'),
+				)
+
+				SplunkRum.deinit()
+				expect(getGlobalOtelApi().trace).toBe(hostProvider)
+				expect(getGlobalOtelApi().diag).toBe(hostLogger)
+			} finally {
+				delete getGlobalOtelApi()['diag']
+				warn.mockRestore()
+			}
+		})
+
 		it('sets the global version flag', () => {
 			init()
 			expect(SplunkRum.inited).toBeTruthy()
@@ -751,7 +793,7 @@ describe('test xhr', () => {
 
 		const span = capturer.spans.find(
 			(s) =>
-				(s.attributes.component === 'xml-http-request' && (s.attributes['http.url'] as string)) ===
+				(s.attributes.component === 'xml-http-request' && (s.attributes['url.full'] as string)) ===
 				location.href,
 		)
 		expectDefined(span)
@@ -759,7 +801,7 @@ describe('test xhr', () => {
 		expect(span).toHaveSpanAttribute('component', 'xml-http-request')
 		expect((span.attributes['http.response_content_length'] as number) > 0).toBeTruthy()
 		// expect(span.attributes['link.spanId']).toBe('0000000000000002')
-		expect(span).toHaveSpanAttribute('http.url', location.href)
+		expect(span).toHaveSpanAttribute('url.full', location.href)
 
 		capturer.clear()
 	})
@@ -795,7 +837,7 @@ describe('test fetch', () => {
 		// assert.ok(fetchSpan.attributes['http.response_content_length'] > 0, 'Checking response_content_length.');
 
 		// expect(fetchSpan.attributes['link.spanId']).toBe('0000000000000002')
-		expect(fetchSpan).toHaveSpanAttribute('http.url', location.href)
+		expect(fetchSpan).toHaveSpanAttribute('url.full', location.href)
 	})
 })
 

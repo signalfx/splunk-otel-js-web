@@ -15,9 +15,10 @@
  * limitations under the License.
  *
  */
+import { hrTimeToMilliseconds } from '@opentelemetry/core'
 import { expect } from '@playwright/test'
 
-import { test } from '../../utils/test'
+import { expectDefined, test } from '../../utils/test'
 
 test.describe('long task', () => {
 	test('reports a long task', async ({ browserName, recordPage }) => {
@@ -72,13 +73,20 @@ test.describe('long task', () => {
 		}
 
 		await recordPage.goTo('/long-task/buffered.ejs')
-		await recordPage.waitForSpans((spans) => spans.some((span) => span.name === 'longtask'))
-		const longTaskSpans = recordPage.receivedSpans.filter((span) => span.name === 'longtask')
+		const initializedAt = await recordPage.evaluate(
+			() => (window as Window & { bufferedScenarioReady?: Promise<number> }).bufferedScenarioReady,
+		)
+		expectDefined(initializedAt)
 
-		// Browser initialization may produce additional longtasks beyond the one explicitly generated in buffered.ejs
-		expect(longTaskSpans.length).toBeGreaterThanOrEqual(1)
-		const longTaskSpanDuration = Number.parseFloat(String(longTaskSpans[0].attributes['longtask.duration']))
-		expect(longTaskSpans[0]).toHaveSpanDuration(longTaskSpanDuration * 1000)
+		await recordPage.waitForSpans((spans) =>
+			spans.some((span) => span.name === 'longtask' && hrTimeToMilliseconds(span.startTime) < initializedAt),
+		)
+		const bufferedSpan = recordPage.receivedSpans.find(
+			(span) => span.name === 'longtask' && hrTimeToMilliseconds(span.startTime) < initializedAt,
+		)
+		expectDefined(bufferedSpan)
+		const longTaskSpanDuration = Number.parseFloat(String(bufferedSpan.attributes['longtask.duration']))
+		expect(bufferedSpan).toHaveSpanDuration(longTaskSpanDuration * 1000)
 	})
 
 	test('can be disabled', async ({ browserName, recordPage }) => {

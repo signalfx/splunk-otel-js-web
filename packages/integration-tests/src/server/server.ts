@@ -17,6 +17,7 @@
  */
 import * as fs from 'node:fs'
 import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
 
 import cors from '@fastify/cors'
 import fastifyStatic from '@fastify/static'
@@ -89,6 +90,23 @@ fastify.register(function (f) {
 
 fastify.post('/api/v2/spans', (request, reply) => {
 	reply.send('')
+})
+
+void fastify.register((replayServer, _options, done) => {
+	replayServer.removeContentTypeParser('application/json')
+	replayServer.addContentTypeParser('application/json', { parseAs: 'buffer' }, (_request, body, done) =>
+		done(null, body),
+	)
+	replayServer.post<{ Body: Buffer }>('/api/v1/rumreplay', (request) => {
+		const body = gunzipSync(request.body, { maxOutputLength: 2 * 1024 * 1024 }).toString()
+		const { resourceLogs } = JSON.parse(body) as {
+			resourceLogs: Array<{ resource: { attributes: Array<{ key: string; value: { stringValue?: string } }> } }>
+		}
+		const sessionId = resourceLogs[0]?.resource.attributes.find(({ key }) => key === 'splunk.rumSessionId')?.value
+			.stringValue
+		return { sessionId }
+	})
+	done()
 })
 
 fastify.post('/echo', (request, reply) => {

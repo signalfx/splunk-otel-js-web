@@ -16,12 +16,7 @@
  *
  */
 
-import {
-	BasicTracerProvider,
-	InMemorySpanExporter,
-	type ReadableSpan,
-	SimpleSpanProcessor,
-} from '@opentelemetry/sdk-trace-base'
+import { InMemorySpanExporter, type ReadableSpan, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NavigationMetricsManager } from '../managers'
@@ -50,14 +45,14 @@ const setDocumentVisibilityState = (state: DocumentVisibilityState): void => {
 describe('SplunkBlockingElementInstrumentation', () => {
 	let elementVisibilityObserver: ElementVisibilityObserver
 	let exporter: InMemorySpanExporter
-	let provider: BasicTracerProvider
+	let provider: TracerProvider
 	let instrumentation: SplunkBlockingElementInstrumentation | undefined
 
 	const getFinishedSpans = (): ReadableSpan[] => exporter.getFinishedSpans()
 
 	beforeEach(() => {
 		exporter = new InMemorySpanExporter()
-		provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] })
+		provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
 		elementVisibilityObserver = new ElementVisibilityObserver()
 		instrumentation = undefined
 	})

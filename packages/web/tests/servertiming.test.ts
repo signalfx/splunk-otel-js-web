@@ -16,7 +16,7 @@
  *
  */
 
-import { PerformanceEntries } from '@opentelemetry/sdk-trace-web'
+import { PerformanceEntries } from '@opentelemetry/web-common'
 import { describe, expect, it } from 'vitest'
 
 import { captureTraceParent, captureTraceParentFromPerformanceEntries } from '../src/servertiming'

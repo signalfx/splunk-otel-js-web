@@ -16,7 +16,7 @@
  *
  */
 
-import { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace'
 
 export class SpanCapturer implements SpanProcessor {
 	public captureSessionStart = false

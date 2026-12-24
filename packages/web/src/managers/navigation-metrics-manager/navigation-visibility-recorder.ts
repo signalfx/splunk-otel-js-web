@@ -17,13 +17,7 @@
  */
 
 import type { Span, TimeInput } from '@opentelemetry/api'
-import {
-	getTimeOrigin,
-	hrTimeDuration,
-	hrTimeToMilliseconds,
-	millisToHrTime,
-	timeInputToHrTime,
-} from '@opentelemetry/core'
+import { hrTimeDuration, hrTimeToMilliseconds, millisToHrTime, timeInputToHrTime } from '@opentelemetry/core'
 
 type VisibilityTransition = {
 	hidden: boolean
@@ -49,7 +43,7 @@ type HiddenRange = {
 // Normalize only recorder inputs; keep interval calculations on the performance.now() clock.
 function toPerformanceTime(time: TimeInput): number {
 	const milliseconds = typeof time === 'number' ? time : hrTimeToMilliseconds(timeInputToHrTime(time))
-	const origin = getTimeOrigin()
+	const origin = performance.timeOrigin ?? performance.timing?.fetchStart ?? Date.now() - performance.now()
 	if (milliseconds < origin) {
 		return milliseconds
 	}

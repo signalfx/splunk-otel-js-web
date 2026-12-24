@@ -16,7 +16,7 @@
  *
  */
 
-import { SpanAttributes } from '@opentelemetry/api'
+import { Attributes } from '@opentelemetry/api'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import SplunkRum from '../src'
@@ -86,7 +86,7 @@ describe('SplunkOtelWeb', () => {
 				rumAccessToken: '<token>',
 			})
 
-			let receivedAttributes: SpanAttributes | undefined
+			let receivedAttributes: Attributes | undefined
 			SplunkRum.addEventListener('global-attributes-changed', ({ payload }) => {
 				receivedAttributes = payload.attributes
 			})

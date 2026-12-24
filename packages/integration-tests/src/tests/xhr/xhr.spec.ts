@@ -24,18 +24,18 @@ test.describe('xhr', () => {
 		await recordPage.goTo('/xhr/xhr-basic.ejs')
 		await recordPage.waitForSpans(
 			(spans) =>
-				spans.filter((span) => span.attributes['http.url'] === 'http://localhost:3000/some-data').length === 1,
+				spans.filter((span) => span.attributes['url.full'] === 'http://localhost:3000/some-data').length === 1,
 		)
 		const xhrSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data',
+			(span) => span.attributes['url.full'] === 'http://localhost:3000/some-data',
 		)
 
 		expect(xhrSpans).toHaveLength(1)
 		expect(xhrSpans[0]).toHaveSpanAttribute('component', 'xml-http-request')
-		expect(xhrSpans[0]).toHaveSpanAttribute('http.status_code', 200)
+		expect(xhrSpans[0]).toHaveSpanAttribute('http.response.status_code', 200)
 		expect(xhrSpans[0]).toHaveSpanAttribute('http.status_text', 'OK')
-		expect(xhrSpans[0]).toHaveSpanAttribute('http.method', 'GET')
-		expect(xhrSpans[0]).toHaveSpanAttribute('http.url', 'http://localhost:3000/some-data')
+		expect(xhrSpans[0]).toHaveSpanAttribute('http.request.method', 'GET')
+		expect(xhrSpans[0]).toHaveSpanAttribute('url.full', 'http://localhost:3000/some-data')
 		expect(xhrSpans[0]).toHaveSpanAttribute('http.response_content_length', 49)
 		expect(xhrSpans[0].attributes['browser.resource.cross_origin_timing_restricted']).toBeUndefined()
 		expect(xhrSpans[0]).toHaveSpanAttribute('link.traceId')
@@ -66,7 +66,7 @@ test.describe('xhr', () => {
 		})
 
 		await recordPage.waitForSpans((spans) =>
-			resourceUrls.every((url) => spans.some((span) => span.attributes['http.url'] === url)),
+			resourceUrls.every((url) => spans.some((span) => span.attributes['url.full'] === url)),
 		)
 		const timingEntries = await recordPage.evaluate(
 			(urls) =>
@@ -85,12 +85,12 @@ test.describe('xhr', () => {
 			resourceUrls,
 		)
 		const resourceSpans = recordPage.receivedSpans.filter((span) =>
-			resourceUrls.includes(String(span.attributes['http.url'])),
+			resourceUrls.includes(String(span.attributes['url.full'])),
 		)
 		expect(resourceSpans).toHaveLength(2)
 
-		const timingRestrictedSpan = resourceSpans.find((span) => span.attributes['http.url'] === resourceUrls[0])
-		const timingExposedSpan = resourceSpans.find((span) => span.attributes['http.url'] === resourceUrls[1])
+		const timingRestrictedSpan = resourceSpans.find((span) => span.attributes['url.full'] === resourceUrls[0])
+		const timingExposedSpan = resourceSpans.find((span) => span.attributes['url.full'] === resourceUrls[1])
 		const [restrictedEntry, exposedEntry] = timingEntries
 		expect(restrictedEntry?.requestStart).toBe(0)
 		expect(restrictedEntry?.responseStart).toBe(0)
@@ -126,7 +126,7 @@ test.describe('xhr', () => {
 		await recordPage.waitForTimeout(1000)
 
 		const xhrSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data',
+			(span) => span.attributes['url.full'] === 'http://localhost:3000/some-data',
 		)
 
 		expect(xhrSpans).toHaveLength(0)
@@ -139,7 +139,7 @@ test.describe('xhr', () => {
 
 		const xhrSpans = recordPage.receivedSpans.filter((span) =>
 			['http://localhost:3000/some-data', 'http://localhost:3000/no-server-timings'].includes(
-				String(span.attributes['http.url']),
+				String(span.attributes['url.full']),
 			),
 		)
 		const guardSpans = recordPage.receivedSpans.filter((span) => span.name === 'guard-span')

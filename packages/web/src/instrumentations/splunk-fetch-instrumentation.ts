@@ -17,16 +17,16 @@
  */
 
 import * as api from '@opentelemetry/api'
-import { diag, ROOT_CONTEXT } from '@opentelemetry/api'
+import { ROOT_CONTEXT } from '@opentelemetry/api'
 import { isTracingSuppressed, suppressTracing } from '@opentelemetry/core'
 import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch'
-import { getResource } from '@opentelemetry/sdk-trace-web'
+import { getResource, parseUrl } from '@opentelemetry/web-common'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
 import { setBrowserNavigationPageAttributes } from '../managers/navigation-metrics-manager/navigation-relevance'
 import { captureTraceParent } from '../servertiming'
 import { SplunkFetchInstrumentationConfig, SplunkOtelWebConfig } from '../types'
-import { observeResourceTimingBufferFull, setResourceTimingDiagnostics } from '../utils/resource-timing'
+import { observeResourceTimingBufferFull, setResourceTimingAttributes } from '../utils/resource-timing'
 import { overrideSpanEndTimeWithResponseEnd } from './fetch-span-end-time'
 
 type FetchSpanData = {
@@ -36,7 +36,6 @@ type FetchSpanData = {
 }
 
 type ExposedSuper = {
-	_addHeaders: (options: Request | RequestInit, spanUrl: string) => void
 	_createSpan: (url: string, options: Partial<Request | RequestInit>) => api.Span | undefined
 	_findResourceAndAddNetworkEvents: (span: api.Span, spanData: FetchSpanData, endTime: api.HrTime) => void
 	_usedResources: WeakSet<PerformanceResourceTiming>
@@ -61,7 +60,6 @@ export class SplunkFetchInstrumentation extends FetchInstrumentation {
 		config.applyCustomAttributesOnSpan = function (span, request, result) {
 			// Temporary return to old span name until cleared by backend
 			span.updateName(`HTTP ${(request.method || 'GET').toUpperCase()}`)
-			span.setAttribute('component', 'fetch')
 
 			const navigationActivity = navigationActivities.get(span)
 			if (navigationActivity) {
@@ -73,9 +71,16 @@ export class SplunkFetchInstrumentation extends FetchInstrumentation {
 			}
 
 			if (span && result instanceof Response && result.headers) {
+				span.setAttribute('http.status_text', result.statusText)
+				if (result.url) {
+					const url = parseUrl(result.url)
+					span.setAttribute('http.host', url.host)
+					span.setAttribute('url.scheme', url.protocol.slice(0, -1))
+				}
+
 				if (result.type === 'opaque') {
 					opaqueFetchSpans.add(span)
-					setResourceTimingDiagnostics(span, undefined, { opaqueResponse: true })
+					setResourceTimingAttributes(span, undefined, { opaqueResponse: true })
 				}
 
 				const st = result.headers.get('Server-Timing')
@@ -84,9 +89,7 @@ export class SplunkFetchInstrumentation extends FetchInstrumentation {
 				}
 			}
 
-			if (origCustomAttrs) {
-				origCustomAttrs(span, request, result)
-			}
+			origCustomAttrs?.(span, request, result)
 		}
 
 		super(config)
@@ -145,25 +148,11 @@ export class SplunkFetchInstrumentation extends FetchInstrumentation {
 				'fetch',
 			)
 			if (!opaqueFetchSpans.has(span)) {
-				setResourceTimingDiagnostics(span, mainRequest)
+				setResourceTimingAttributes(span, mainRequest)
 			}
 
 			_superFindResourceAndAddNetworkEvents(span, spanData, endTime)
 			overrideSpanEndTimeWithResponseEnd(span, mainRequest?.responseEnd)
-		}
-
-		const _superAddHeaders = (this as unknown as ExposedSuper)._addHeaders.bind(this)
-		;(this as unknown as ExposedSuper)._addHeaders = (options, spanUrl) => {
-			// Fix: Fetch instrumentation currently can't handle headers array
-			try {
-				if (options.headers && Array.isArray(options.headers)) {
-					;(options as RequestInit).headers = new Headers(options.headers)
-				}
-			} catch (error) {
-				diag.error('Error fixing headers', error)
-			}
-
-			return _superAddHeaders(options, spanUrl)
 		}
 	}
 

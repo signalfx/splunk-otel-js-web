@@ -18,7 +18,7 @@
 
 import { Attributes, diag } from '@opentelemetry/api'
 import { hrTimeToMilliseconds } from '@opentelemetry/core'
-import { Span, SpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { Span, SpanProcessor } from '@opentelemetry/sdk-trace'
 
 import type { SessionState } from '../managers/session-manager/session-state'
 
@@ -28,6 +28,11 @@ import { BROWSER_NAVIGATION_OPERATION_ATTRIBUTE } from '../managers/navigation-m
 // Firefox can report navigation timings slightly before performance.timeOrigin.
 // Without this tolerance, [firefox] cookies > Connectivity events are captured can drop documentFetch spans.
 const SESSION_START_TIME_SKEW_TOLERANCE_MS = 1000
+
+const NETWORK_COMPONENTS = new Map([
+	['@opentelemetry/instrumentation-fetch', 'fetch'],
+	['@opentelemetry/instrumentation-xml-http-request', 'xml-http-request'],
+])
 
 export class SpanAttributesProcessor implements SpanProcessor {
 	private readonly _globalAttributes: Attributes
@@ -87,6 +92,12 @@ export class SpanAttributesProcessor implements SpanProcessor {
 		}
 
 		span.setAttributes(this._globalAttributes)
+
+		// Set component before span-start listeners route network events.
+		const component = NETWORK_COMPONENTS.get(span.instrumentationScope.name)
+		if (component) {
+			span.setAttribute('component', component)
+		}
 
 		const sessionState = this.sessionManager.getSessionState()
 

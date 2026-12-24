@@ -65,7 +65,7 @@ export class SplunkWebSocketInstrumentation extends InstrumentationBase<SplunkWe
 						kind: SpanKind.CLIENT,
 					})
 					if (url) {
-						connectSpan.setAttribute('http.url', stringUrl)
+						connectSpan.setAttribute('url.full', stringUrl)
 					}
 
 					if (protocols) {
@@ -273,7 +273,7 @@ export class SplunkWebSocketInstrumentation extends InstrumentationBase<SplunkWe
 		const span = this.tracer.startSpan(name, { kind: spanKind })
 		span.setAttribute('component', 'websocket')
 		span.setAttribute('protocol', ws.protocol)
-		span.setAttribute('http.url', ws.url)
+		span.setAttribute('url.full', ws.url)
 		// FIXME anything else?
 		return span
 	}

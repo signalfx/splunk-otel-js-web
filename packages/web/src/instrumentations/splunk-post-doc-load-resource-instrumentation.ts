@@ -19,8 +19,7 @@
 import { context, Context, ROOT_CONTEXT } from '@opentelemetry/api'
 import { isUrlIgnored } from '@opentelemetry/core'
 import { InstrumentationBase, InstrumentationConfig } from '@opentelemetry/instrumentation'
-import { addSpanNetworkEvents } from '@opentelemetry/sdk-trace-web'
-import { SemanticAttributes } from '@opentelemetry/semantic-conventions'
+import { addSpanNetworkEvents } from '@opentelemetry/web-common'
 
 import { NavigationMetricsManager, SessionManager } from '../managers'
 import { setBrowserNavigationPageAttributes } from '../managers/navigation-metrics-manager/navigation-relevance'
@@ -28,9 +27,10 @@ import { getPctMonitorTypes } from '../managers/navigation-metrics-manager/resou
 import { SplunkOtelWebConfig } from '../types'
 import { isCacheHit } from '../utils/cache'
 import {
+	getReportedResourceTimings,
 	getResourceElementUrl,
 	observeResourceTimingBufferFull,
-	setResourceTimingDiagnostics,
+	setResourceTimingAttributes,
 	setResourceTimingRenderBlocking,
 	setResourceTimingStatus,
 } from '../utils/resource-timing'
@@ -57,6 +57,8 @@ export class SplunkPostDocLoadResourceInstrumentation extends InstrumentationBas
 
 	private performanceObserver: PerformanceObserver | undefined
 
+	private readonly reportedResources: WeakSet<PerformanceResourceTiming>
+
 	private urlToContextMap: Record<string, Context>
 
 	constructor(
@@ -76,6 +78,7 @@ export class SplunkPostDocLoadResourceInstrumentation extends InstrumentationBas
 		)
 		super(MODULE_NAME, VERSION, processedConfig)
 		this.config = processedConfig
+		this.reportedResources = getReportedResourceTimings(otelConfig)
 		this.urlToContextMap = {}
 		observeResourceTimingBufferFull()
 	}
@@ -117,7 +120,7 @@ export class SplunkPostDocLoadResourceInstrumentation extends InstrumentationBas
 	}
 
 	private _createSpan(entry: PerformanceResourceTiming) {
-		if (isUrlIgnored(entry.name, this.config.ignoreUrls)) {
+		if (this.reportedResources.has(entry) || isUrlIgnored(entry.name, this.config.ignoreUrls)) {
 			return
 		}
 
@@ -131,9 +134,13 @@ export class SplunkPostDocLoadResourceInstrumentation extends InstrumentationBas
 			},
 			this.urlToContextMap[targetUrl.toString()],
 		)
+		if (span.isRecording()) {
+			this.reportedResources.add(entry)
+		}
+
 		span.setAttribute('component', MODULE_NAME)
-		span.setAttribute(SemanticAttributes.HTTP_URL, entry.name)
-		span.setAttribute(SemanticAttributes.HTTP_METHOD, 'GET')
+		span.setAttribute('url.full', entry.name)
+		span.setAttribute('http.request.method', 'GET')
 		setBrowserNavigationPageAttributes(span, this.navigationMetricsManager, entry.fetchStart, {
 			monitorTypes: getPctMonitorTypes(entry.initiatorType),
 			type: 'resource',
@@ -145,7 +152,7 @@ export class SplunkPostDocLoadResourceInstrumentation extends InstrumentationBas
 			span.setAttribute('http.cache.hit', cacheHit)
 		}
 
-		setResourceTimingDiagnostics(span, entry)
+		setResourceTimingAttributes(span, entry)
 
 		setResourceTimingRenderBlocking(span, entry)
 		addSpanNetworkEvents(span, entry)

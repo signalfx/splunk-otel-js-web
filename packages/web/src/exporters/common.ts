@@ -16,8 +16,8 @@
  *
  */
 
-import { Attributes } from '@opentelemetry/api'
-import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import { Attributes, diag } from '@opentelemetry/api'
+import { ReadableSpan } from '@opentelemetry/sdk-trace'
 
 export interface SplunkExporterConfig {
 	beaconSender?: (url: string, data: string, headers?: Record<string, string>) => void
@@ -26,8 +26,22 @@ export interface SplunkExporterConfig {
 	xhrSender?: (url: string, data: string, headers?: Record<string, string>) => void
 }
 
-export function NOOP_ATTRIBUTES_TRANSFORMER(attributes: Attributes): Attributes {
-	return attributes
+export function filterSessionSpans(spans: ReadableSpan[]): ReadableSpan[] {
+	const sessionSpans = spans.filter((span) => Boolean(span.attributes['splunk.rumSessionId']))
+	if (sessionSpans.length !== spans.length) {
+		diag.debug(
+			'Some spans were dropped because they are missing the splunk.rumSessionId attribute. This usually means the session has reached its maximum allowed duration.',
+		)
+	}
+
+	return sessionSpans
+}
+
+export function getExportAttributes(
+	span: ReadableSpan,
+	transform: SplunkExporterConfig['onAttributesSerializing'],
+): Attributes {
+	return transform ? transform({ ...span.attributes }, span) : span.attributes
 }
 export function NATIVE_XHR_SENDER(url: string, data: string, headers?: Record<string, string>): void {
 	const xhr = new XMLHttpRequest()

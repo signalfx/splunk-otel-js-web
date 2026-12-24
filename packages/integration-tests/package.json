@@ -24,7 +24,7 @@
 		"@fastify/static": "^11.0.0",
 		"@opentelemetry/api": "catalog:",
 		"@opentelemetry/core": "catalog:",
-		"@opentelemetry/sdk-trace-base": "catalog:",
+		"@opentelemetry/sdk-trace": "catalog:",
 		"@playwright/test": "^1.63.0",
 		"@splunk/otel-web": "workspace:*",
 		"@splunk/otel-web-session-recorder": "workspace:*",

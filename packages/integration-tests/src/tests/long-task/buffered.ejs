@@ -9,15 +9,25 @@
       const startingTimestamp = performance.now();
       while (performance.now() - startingTimestamp < LONGTASK_DURATION) {}
     };
-
-    generateLongTask();
   </script>
-  <%- renderAgent() %>
+  <%- renderAgent({}, true) %>
 </head>
 <body>
   <h1>Longtask tracking test</h1>
 
   <pre id="scenarioDisplay"></pre>
-  <script>scenarioDisplay.innerHTML = scenario.innerHTML;</script>
+  <script>
+    scenarioDisplay.innerHTML = scenario.innerHTML;
+    window.bufferedScenarioReady = new Promise((resolve) => {
+      const observer = new PerformanceObserver(() => {
+        observer.disconnect();
+        const initializedAt = Date.now();
+        SplunkRum.init(window.SplunkRumOptions);
+        resolve(initializedAt);
+      });
+      observer.observe({ type: 'longtask' });
+      setTimeout(generateLongTask, 0);
+    });
+  </script>
 </body>
 </html>

@@ -21,5 +21,5 @@ export enum AttributeNames {
 	TARGET_ELEMENT = 'target_element',
 	TARGET_INTERACTIVE = 'target_interactive',
 	TARGET_XPATH = 'target_xpath',
-	HTTP_URL = 'http.url',
+	URL_FULL = 'url.full',
 }

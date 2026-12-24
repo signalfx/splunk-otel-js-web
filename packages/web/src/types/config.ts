@@ -19,8 +19,7 @@ import { Attributes } from '@opentelemetry/api'
 import { InstrumentationConfig } from '@opentelemetry/instrumentation'
 import { FetchInstrumentationConfig } from '@opentelemetry/instrumentation-fetch'
 import { XMLHttpRequestInstrumentationConfig } from '@opentelemetry/instrumentation-xml-http-request'
-import { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace-base'
-import { WebTracerConfig } from '@opentelemetry/sdk-trace-web'
+import { ReadableSpan, SpanProcessor, TracerProviderOptions } from '@opentelemetry/sdk-trace'
 
 import type { SpanEmitterProcessor } from '../span-processors/span-emitter-processor'
 
@@ -378,7 +377,10 @@ export interface SplunkOtelWebConfig {
 	/**
 	 * Config options passed to web tracer
 	 */
-	tracer?: WebTracerConfig
+	tracer?: TracerProviderOptions & {
+		/** Whether to include OpenTelemetry's default resource attributes. Defaults to true. */
+		mergeResourceWithDefaults?: boolean
+	}
 
 	user?: {
 		/**

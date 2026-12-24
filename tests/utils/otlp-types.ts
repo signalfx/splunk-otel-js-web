@@ -18,7 +18,7 @@
 
 import type { Attributes, HrTime } from '@opentelemetry/api'
 import { hrTimeDuration } from '@opentelemetry/core'
-import type { TimedEvent } from '@opentelemetry/sdk-trace-base'
+import type { TimedEvent } from '@opentelemetry/sdk-trace'
 
 import type { ExportedTestSpan } from './test-span'
 

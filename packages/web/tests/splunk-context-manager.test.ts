@@ -63,7 +63,7 @@ describe('async context propagation', () => {
 
 		expect(capturer.spans).toHaveLength(2)
 		const [childSpan, parentSpan] = capturer.spans
-		expect(childSpan.parentSpanId).toBe(parentSpan.spanContext().spanId)
+		expect(childSpan.parentSpanContext?.spanId).toBe(parentSpan.spanContext().spanId)
 		expect(childSpan.spanContext().traceId).toBe(parentSpan.spanContext().traceId)
 	})
 
@@ -78,7 +78,7 @@ describe('async context propagation', () => {
 
 					expect(capturer.spans).toHaveLength(2)
 					const [childSpan, parentSpan] = capturer.spans
-					expect(childSpan.parentSpanId).toBe(parentSpan.spanContext().spanId)
+					expect(childSpan.parentSpanContext?.spanId).toBe(parentSpan.spanContext().spanId)
 					expect(childSpan.spanContext().traceId).toBe(parentSpan.spanContext().traceId)
 					resolve()
 				})
@@ -106,7 +106,7 @@ describe('async context propagation', () => {
 
 		expect(capturer.spans).toHaveLength(2)
 		const [childSpan, parentSpan] = capturer.spans
-		expect(childSpan.parentSpanId).toBe(parentSpan.spanContext().spanId)
+		expect(childSpan.parentSpanContext?.spanId).toBe(parentSpan.spanContext().spanId)
 		expect(childSpan.spanContext().traceId).toBe(parentSpan.spanContext().traceId)
 	})
 
@@ -127,7 +127,7 @@ describe('async context propagation', () => {
 
 		expect(capturer.spans).toHaveLength(2)
 		const [childSpan, parentSpan] = capturer.spans
-		expect(childSpan.parentSpanId).toBe(parentSpan.spanContext().spanId)
+		expect(childSpan.parentSpanContext?.spanId).toBe(parentSpan.spanContext().spanId)
 		expect(childSpan.spanContext().traceId).toBe(parentSpan.spanContext().traceId)
 	})
 
@@ -157,7 +157,7 @@ describe('async context propagation', () => {
 
 		expect(capturer.spans).toHaveLength(2)
 		const [childSpan, parentSpan] = capturer.spans
-		expect(childSpan.parentSpanId).toBe(parentSpan.spanContext().spanId)
+		expect(childSpan.parentSpanContext?.spanId).toBe(parentSpan.spanContext().spanId)
 		expect(childSpan.spanContext().traceId).toBe(parentSpan.spanContext().traceId)
 	})
 
@@ -182,7 +182,7 @@ describe('async context propagation', () => {
 
 		expect(capturer.spans).toHaveLength(2)
 		const [childSpan, parentSpan] = capturer.spans
-		expect(childSpan.parentSpanId).toBe(parentSpan.spanContext().spanId)
+		expect(childSpan.parentSpanContext?.spanId).toBe(parentSpan.spanContext().spanId)
 		expect(childSpan.spanContext().traceId).toBe(parentSpan.spanContext().traceId)
 	})
 
@@ -208,7 +208,7 @@ describe('async context propagation', () => {
 
 		expect(capturer.spans).toHaveLength(2)
 		const [childSpan, parentSpan] = capturer.spans
-		expect(childSpan.parentSpanId).toBe(parentSpan.spanContext().spanId)
+		expect(childSpan.parentSpanContext?.spanId).toBe(parentSpan.spanContext().spanId)
 		expect(childSpan.spanContext().traceId).toBe(parentSpan.spanContext().traceId)
 	})
 
@@ -234,7 +234,7 @@ describe('async context propagation', () => {
 
 		expect(capturer.spans).toHaveLength(2)
 		const [childSpan, parentSpan] = capturer.spans
-		expect(childSpan.parentSpanId).toBe(parentSpan.spanContext().spanId)
+		expect(childSpan.parentSpanContext?.spanId).toBe(parentSpan.spanContext().spanId)
 		expect(childSpan.spanContext().traceId).toBe(parentSpan.spanContext().traceId)
 	})
 })

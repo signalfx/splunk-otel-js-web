@@ -19,7 +19,7 @@
 import { HrTime, Span } from '@opentelemetry/api'
 import { addHrTimes, hrTimeToMilliseconds, millisToHrTime } from '@opentelemetry/core'
 import { InstrumentationBase } from '@opentelemetry/instrumentation'
-import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import { ReadableSpan } from '@opentelemetry/sdk-trace'
 import {
 	AttributionReportOpts,
 	INPAttributionReportOpts,

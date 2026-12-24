@@ -16,19 +16,57 @@
  *
  */
 
-import { context, propagation, trace } from '@opentelemetry/api'
-import { WebTracerProvider as BaseWebTracerProvider } from '@opentelemetry/sdk-trace-web'
+import { context, type ContextManager, propagation, type TextMapPropagator, trace } from '@opentelemetry/api'
+import { TracerProvider } from '@opentelemetry/sdk-trace'
 
-export class SplunkWebTracerProvider extends BaseWebTracerProvider {
+export class SplunkWebTracerProvider extends TracerProvider {
+	private _unregisterGlobals?: () => void
+
+	registerGlobalApis({
+		contextManager,
+		propagator,
+	}: {
+		contextManager: ContextManager
+		propagator: TextMapPropagator
+	}): void {
+		if (this._unregisterGlobals) {
+			return
+		}
+
+		const registeredTrace = trace.setGlobalTracerProvider(this)
+		const registeredProvider = trace.getTracerProvider()
+		const registeredContext = context.setGlobalContextManager(contextManager)
+		const registeredPropagation = propagation.setGlobalPropagator(propagator)
+
+		if (registeredContext) {
+			contextManager.enable()
+		}
+
+		if (!registeredTrace || !registeredContext || !registeredPropagation) {
+			// OTel also logs registration errors when the existing API accepts our diagnostic logger.
+			console.warn(
+				'[Splunk]: Some OpenTelemetry globals could not be registered. Check for an existing provider or a conflicting OpenTelemetry API version.',
+			)
+		}
+
+		this._unregisterGlobals = () => {
+			if (registeredPropagation) {
+				propagation.disable()
+			}
+
+			if (registeredContext) {
+				context.disable()
+			}
+
+			if (registeredTrace && trace.getTracerProvider() === registeredProvider) {
+				trace.disable()
+			}
+		}
+	}
+
 	shutdown(): Promise<void> {
-		return new Promise<void>((resolve) => {
-			// TODO: upstream
-			// note: BasicTracerProvider registers the propagator given to it in config
-			// if the global propagator is the same as the one we registered, then we should deregister it
-			propagation.disable()
-			context.disable()
-			trace.disable()
-			resolve()
-		}).then(() => super.shutdown())
+		this._unregisterGlobals?.()
+		this._unregisterGlobals = undefined
+		return super.shutdown()
 	}
 }

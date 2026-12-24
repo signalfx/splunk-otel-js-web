@@ -7,9 +7,18 @@
   <script>
     SplunkRumOptions.exporter.onAttributesSerializing = function (attributes) {
       return Object.keys(attributes).reduce(function (acc, key) {
-        acc[key] = /https?\:\/\//.test(attributes[key]) ? '[redacted]' : attributes[key];
+        acc[key] = key === 'url.full' || key === 'location.href' ? '[redacted]' : attributes[key];
         return acc;
       }, {});
+    };
+    SplunkRumOptions.instrumentations = {
+      fetch: {
+        applyCustomAttributesOnSpan: function (span, request, result) {
+          if (result instanceof Response) {
+            span.setAttribute('test.fetch.response.status', result.status);
+          }
+        }
+      }
     };
     SplunkRum.init(SplunkRumOptions);
   </script>

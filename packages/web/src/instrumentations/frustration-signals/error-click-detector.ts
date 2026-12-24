@@ -18,7 +18,7 @@
 
 import { Link, Tracer } from '@opentelemetry/api'
 import { hrTimeToMilliseconds, isUrlIgnored } from '@opentelemetry/core'
-import { ReadableSpan } from '@opentelemetry/sdk-trace-base'
+import { ReadableSpan } from '@opentelemetry/sdk-trace'
 
 import { isString, SplunkOtelWebConfig } from '../../types'
 
@@ -157,7 +157,7 @@ export class ErrorClickDetector {
 
 		for (const [key, value] of Object.entries(clickSpan.attributes)) {
 			if (key.startsWith('data.')) {
-				span.setAttribute(key, value!)
+				span.setAttribute(key, value)
 			}
 		}
 

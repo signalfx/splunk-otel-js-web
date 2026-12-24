@@ -17,7 +17,7 @@
  */
 
 import { Attributes, Context, Link, SpanKind } from '@opentelemetry/api'
-import { AlwaysOffSampler, AlwaysOnSampler, Sampler, SamplingResult } from '@opentelemetry/sdk-trace-web'
+import { AlwaysOffSampler, AlwaysOnSampler, Sampler, SamplingResult } from '@opentelemetry/sdk-trace'
 
 import { getGlobal } from './global-utils'
 import { SplunkOtelWebType } from './index'

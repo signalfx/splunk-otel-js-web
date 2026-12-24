@@ -49,8 +49,8 @@ test.describe('fetch', () => {
 		expect(responseEnd).toBeDefined()
 		expect(responseEnd).toBeLessThan(blockedUntil - 250)
 
-		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes['http.url'] === url))
-		const fetchSpan = recordPage.receivedSpans.find((span) => span.attributes['http.url'] === url)
+		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes['url.full'] === url))
+		const fetchSpan = recordPage.receivedSpans.find((span) => span.attributes['url.full'] === url)
 		expect(fetchSpan).toBeDefined()
 		const spanEnd = fetchSpan!.endTime[0] * 1000 + fetchSpan!.endTime[1] / 1_000_000
 		expect(Math.abs(spanEnd - responseEnd!)).toBeLessThan(2)
@@ -62,18 +62,18 @@ test.describe('fetch', () => {
 
 		await recordPage.waitForSpans(
 			(spans) =>
-				spans.filter((span) => span.attributes['http.url'] === 'http://localhost:3000/some-data').length === 1,
+				spans.filter((span) => span.attributes['url.full'] === 'http://localhost:3000/some-data').length === 1,
 		)
 		const fetchSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data',
+			(span) => span.attributes['url.full'] === 'http://localhost:3000/some-data',
 		)
 
 		expect(fetchSpans).toHaveLength(1)
 		expect(fetchSpans[0]).toHaveSpanAttribute('component', 'fetch')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_code', 200)
+		expect(fetchSpans[0]).toHaveSpanAttribute('http.response.status_code', 200)
 		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_text', 'OK')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.method', 'GET')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.url', 'http://localhost:3000/some-data')
+		expect(fetchSpans[0]).toHaveSpanAttribute('http.request.method', 'GET')
+		expect(fetchSpans[0]).toHaveSpanAttribute('url.full', 'http://localhost:3000/some-data')
 		expect(fetchSpans[0]).toHaveSpanAttribute('http.response_content_length', 49)
 		expect(fetchSpans[0].attributes['browser.resource.cross_origin_timing_restricted']).toBeUndefined()
 		expect(fetchSpans[0]).toHaveSpanAttribute('link.traceId')
@@ -106,7 +106,7 @@ test.describe('fetch', () => {
 		})
 
 		await recordPage.waitForSpans((spans) =>
-			resourceUrls.every((url) => spans.some((span) => span.attributes['http.url'] === url)),
+			resourceUrls.every((url) => spans.some((span) => span.attributes['url.full'] === url)),
 		)
 		const timingEntries = await recordPage.evaluate(
 			(urls) =>
@@ -125,12 +125,12 @@ test.describe('fetch', () => {
 			resourceUrls,
 		)
 		const resourceSpans = recordPage.receivedSpans.filter((span) =>
-			resourceUrls.includes(String(span.attributes['http.url'])),
+			resourceUrls.includes(String(span.attributes['url.full'])),
 		)
 		expect(resourceSpans).toHaveLength(2)
 
-		const timingRestrictedSpan = resourceSpans.find((span) => span.attributes['http.url'] === resourceUrls[0])
-		const timingExposedSpan = resourceSpans.find((span) => span.attributes['http.url'] === resourceUrls[1])
+		const timingRestrictedSpan = resourceSpans.find((span) => span.attributes['url.full'] === resourceUrls[0])
+		const timingExposedSpan = resourceSpans.find((span) => span.attributes['url.full'] === resourceUrls[1])
 		const [restrictedEntry, exposedEntry] = timingEntries
 		expect(restrictedEntry?.requestStart).toBe(0)
 		expect(restrictedEntry?.responseStart).toBe(0)
@@ -171,8 +171,8 @@ test.describe('fetch', () => {
 		})
 		expect(responseType).toBe('opaque')
 
-		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes['http.url'] === opaqueUrl))
-		const opaqueSpan = recordPage.receivedSpans.find((span) => span.attributes['http.url'] === opaqueUrl)
+		await recordPage.waitForSpans((spans) => spans.some((span) => span.attributes['url.full'] === opaqueUrl))
+		const opaqueSpan = recordPage.receivedSpans.find((span) => span.attributes['url.full'] === opaqueUrl)
 		expect(opaqueSpan?.attributes['browser.resource.timing_unavailable_reason']).toBe('opaque_response')
 	})
 
@@ -183,7 +183,7 @@ test.describe('fetch', () => {
 
 		const fetchSpans = recordPage.receivedSpans.filter((span) =>
 			['http://localhost:3000/some-data', 'http://localhost:3000/no-server-timings'].includes(
-				String(span.attributes['http.url']),
+				String(span.attributes['url.full']),
 			),
 		)
 		const guardSpans = recordPage.receivedSpans.filter((span) => span.name === 'guard-span')
@@ -197,7 +197,7 @@ test.describe('fetch', () => {
 		await recordPage.waitForTimeout(1000)
 
 		const xhrSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3000/some-data',
+			(span) => span.attributes['url.full'] === 'http://localhost:3000/some-data',
 		)
 
 		expect(xhrSpans).toHaveLength(0)
@@ -207,7 +207,7 @@ test.describe('fetch', () => {
 		await recordPage.goTo('/fetch/fetch-post.ejs')
 		await recordPage.waitForSpans(
 			(spans) =>
-				spans.filter((span) => span.attributes['http.url'] === 'http://localhost:3000/echo').length === 1,
+				spans.filter((span) => span.attributes['url.full'] === 'http://localhost:3000/echo').length === 1,
 		)
 
 		const resultElementText = await recordPage.locator('#result').textContent()
@@ -222,18 +222,18 @@ test.describe('fetch', () => {
 		await recordPage.goTo(url.toString())
 		await recordPage.waitForSpans(
 			(spans) =>
-				spans.filter((span) => span.attributes['http.url'] === 'http://localhost:3001/some-data').length === 1,
+				spans.filter((span) => span.attributes['url.full'] === 'http://localhost:3001/some-data').length === 1,
 		)
 
 		const fetchSpans = recordPage.receivedSpans.filter(
-			(span) => span.attributes['http.url'] === 'http://localhost:3001/some-data',
+			(span) => span.attributes['url.full'] === 'http://localhost:3001/some-data',
 		)
 
 		expect(fetchSpans).toHaveLength(1)
 		expect(fetchSpans[0]).toHaveSpanAttribute('component', 'fetch')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_code', 200)
+		expect(fetchSpans[0]).toHaveSpanAttribute('http.response.status_code', 200)
 		expect(fetchSpans[0]).toHaveSpanAttribute('http.status_text', 'OK')
-		expect(fetchSpans[0]).toHaveSpanAttribute('http.method', 'GET')
+		expect(fetchSpans[0]).toHaveSpanAttribute('http.request.method', 'GET')
 		expect(fetchSpans[0]).toHaveSpanAttribute('http.host', 'localhost:3001')
 
 		expect(recordPage.receivedErrorSpans).toHaveLength(0)
